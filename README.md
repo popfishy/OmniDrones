@@ -32,6 +32,22 @@ python train.py algo=mappo headless=true task=Transport/TransportHover \
   algo.entropy_coef=0.01 \
   task.action_scale=0.5
 
+python train.py algo=mappo headless=true task=Transport/TransportHover \
+    total_frames=100_000_000 wandb.mode=offline \
+    algo.share_actor=true \
+    algo.num_minibatches=16 \
+    algo.train_every=64 \
+    algo.ppo_epochs=4 \
+    algo.entropy_coef=0.01
+
+python train.py algo=mappo headless=true task=Transport/TransportHover \
+    total_frames=100_000_000 wandb.mode=offline \
+    algo.share_actor=true algo.num_minibatches=16 \
+    algo.train_every=64 algo.ppo_epochs=4 algo.entropy_coef=0.01 \
+    save_interval=500 \
+    ++resume=/home/yjq/OmniDrones/scripts/wandb/offline-run-20260617_194539-zxtmlloe/files/checkpoint_4098048.pt
+
+
 
 # 多机协同搬运 + DifferentialUAV
 python train.py algo=mappo headless=true task=Transport/TransportTrack \

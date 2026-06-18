@@ -173,15 +173,17 @@ def main(cfg):
         base_env.enable_render(True)
         env.eval()
         env.set_seed(seed)
+        policy._deterministic = True
 
         trajs = env.rollout(
             max_steps=base_env.max_episode_length,
-            policy=lambda td: policy(td, deterministic=True),
+            policy=policy,
             callback=Every(record_frame, 2),
             auto_reset=True,
             break_when_any_done=False,
             return_contiguous=False
         )
+        policy._deterministic = False
         base_env.enable_render(not cfg.headless)
         env.reset()
 

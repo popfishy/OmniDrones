@@ -79,6 +79,8 @@ class MAPPOPolicy(object):
         self.act_name = ("agents", "action")
         self.reward_name = ("agents", "reward")
 
+        self._deterministic = False
+
         self.make_actor()
         self.make_critic()
 
@@ -216,7 +218,7 @@ class MAPPOPolicy(object):
         tensordict = self.value_func(critic_input)
         return tensordict
 
-    def __call__(self, tensordict: TensorDict, deterministic: bool = False):
+    def __call__(self, tensordict: TensorDict):
         actor_input = tensordict.select(*self.actor_in_keys, strict=False)
         if "is_init" in actor_input.keys():
             actor_input["is_init"] = expand_right(
@@ -225,11 +227,11 @@ class MAPPOPolicy(object):
         actor_input.batch_size = [*actor_input.batch_size, self.agent_spec.n]
         if self.cfg.share_actor:
             actor_output = self.actor(
-                actor_input, self.actor_params, deterministic=deterministic
+                actor_input, self.actor_params, deterministic=self._deterministic
             )
         else:
             actor_output = vmap(self.actor, in_dims=(1, 0), out_dims=1, randomness="different")(
-                actor_input, self.actor_params, deterministic=deterministic
+                actor_input, self.actor_params, deterministic=self._deterministic
             )
 
         tensordict.update(actor_output)

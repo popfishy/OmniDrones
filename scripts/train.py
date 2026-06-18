@@ -95,9 +95,25 @@ def main(cfg):
         device=base_env.device  # 设备（默认cuda）
     )
 
+    # 断点续训：加载checkpoint恢复策略、优化器和value normalizer
+    resumed_frames = 0
+    resume_path = cfg.get("resume", None)
+    if resume_path is not None:
+        logging.info(f"Loading checkpoint from: {resume_path}")
+        ckpt = torch.load(resume_path, map_location=base_env.device)
+        policy.load_state_dict(ckpt)
+        import re
+        match = re.search(r'checkpoint_(\d+)\.pt', str(resume_path))
+        if match:
+            resumed_frames = int(match.group(1))
+            logging.info(f"Resumed from {resumed_frames:,} frames")
+
     # 批次配置（环境数 × 训练间隔 = 每个批次的帧数）
     frames_per_batch = env.num_envs * int(cfg.algo.train_every)
     total_frames = cfg.get("total_frames", -1) // frames_per_batch * frames_per_batch
+    if resumed_frames > 0:
+        total_frames = max(0, total_frames - resumed_frames)
+        logging.info(f"Remaining frames to train: {total_frames:,}")
     max_iters = cfg.get("max_iters", -1)
     eval_interval = cfg.get("eval_interval", -1) # 评估间隔（每N批次评估一次）
     save_interval = cfg.get("save_interval", -1) # 模型保存间隔
