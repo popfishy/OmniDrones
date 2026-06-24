@@ -20,7 +20,7 @@ For usage and more details, please refer to the [documentation](https://omnidron
 
 ```bash
 # 单机悬停
-python train.py algo=ppo headless=true task=Hover total_frames=200_000_000 wandb.mode=offline
+python train.py algo=ppo headless=true task=Hover total_frames=200_000_000 task.drone_model.name=DifferentialUAV wandb.mode=offline 
 
 # 单机轨迹跟踪
 python train.py algo=ppo headless=true task=Track total_frames=200_000_000 wandb.mode=offline

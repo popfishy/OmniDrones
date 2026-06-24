@@ -1,5 +1,6 @@
-# Lee position controller parameters (tuned for DifferentialUAV)
-# I_xx=0.010, I_yy=0.011, I_zz=0.017, mass=1.8
+# Lee position controller parameters (DifferentialUAV, mass=1.8kg)
+# Inertia使用物理估算值 (非URDF/SolidWorks, 后者严重偏小)
+# I_xx≈0.010, I_yy≈0.011, I_zz≈0.017
 position_gain: [6, 6, 6]
 velocity_gain: [4.7, 4.7, 4.7]
 attitude_gain: [1.0, 1.0, 0.05]

@@ -1,11 +1,11 @@
 name: differential_uav
 inertia:
-  xx: 0.00201696
+  xx: 0.011
   xy: 0.0
   xz: 0.0
-  yy: 0.00450526
+  yy: 0.009
   yz: 0.0
-  zz: 0.00513816
+  zz: 0.016
 mass: 1.8
 l: 0.157
 drag_coef: 0.2

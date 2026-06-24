@@ -85,8 +85,8 @@ print(f"  Nodes:     {cfg.task.net_rows * cfg.task.net_cols} (edges: {cfg.task.n
 
 # ---- Save USD stage for later inspection ----
 import os
-os.makedirs("scripts/outputs", exist_ok=True)
-usd_path = "scripts/outputs/test_net_capture.usd"
+os.makedirs("outputs", exist_ok=True)
+usd_path = "outputs/test_net_capture.usd"
 stage = omni.usd.get_context().get_stage()
 stage.Export(usd_path)
 print(f"\nUSD stage saved to: {usd_path}")
