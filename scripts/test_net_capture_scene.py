@@ -42,9 +42,11 @@ import torch
 from omni_drones.envs.net_capture import NetCapture
 
 # ---- Load task config ----
-task_cfg = OmegaConf.load("cfg/task/NetCapture/NetCapture.yaml")
-base_env = OmegaConf.load("cfg/base/env_base.yaml")
-base_sim = OmegaConf.load("cfg/base/sim_base.yaml")
+import os
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+task_cfg = OmegaConf.load(os.path.join(project_root, "cfg/task/NetCapture/NetCapture.yaml"))
+base_env = OmegaConf.load(os.path.join(project_root, "cfg/base/env_base.yaml"))
+base_sim = OmegaConf.load(os.path.join(project_root, "cfg/base/sim_base.yaml"))
 task_cfg = OmegaConf.merge(base_env, base_sim, task_cfg)
 task_cfg.env.num_envs = args.envs
 
