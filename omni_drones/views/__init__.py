@@ -457,14 +457,31 @@ class RigidPrimView(_RigidPrimView):
         orientations: Optional[torch.Tensor] = None,
         env_indices: Optional[torch.Tensor] = None,
     ) -> None:
-        with disable_warnings(self._physics_sim_view):
-            indices = self._resolve_env_indices(env_indices)
-            poses = self._physics_view.get_transforms()
-            if positions is not None:
-                poses[indices, :3] = positions.reshape(-1, 3)
-            if orientations is not None:
-                poses[indices, 3:] = orientations.reshape(-1, 4)[:, [1, 2, 3, 0]]
-            self._physics_view.set_transforms(poses, indices)
+        indices = self._resolve_env_indices(env_indices)
+        if self._physics_view is not None:
+            # GPU 路径：直接操作 tensor
+            with disable_warnings(self._physics_sim_view):
+                poses = self._physics_view.get_transforms()
+                if positions is not None:
+                    poses[indices, :3] = positions.reshape(-1, 3)
+                if orientations is not None:
+                    poses[indices, 3:] = orientations.reshape(-1, 4)[:, [1, 2, 3, 0]]
+                self._physics_view.set_transforms(poses, indices)
+            return
+        # CPU 回退：_physics_view 被 timeline STOP 清除时走 USD 路径
+        # 如果 orientations 为 None，用 identity 四元数填充（[1,0,0,0] = w,x,y,z）
+        _positions = positions.reshape(-1, 3) if positions is not None else None
+        _orientations = (orientations.reshape(-1, 4) if orientations is not None
+                         else torch.zeros(len(indices), 4, device=positions.device)
+                         if positions is not None else None)
+        if _orientations is not None and orientations is None:
+            _orientations[:, 0] = 1.0  # identity quaternion
+        return _RigidPrimView.set_world_poses(
+            self,
+            positions=_positions,
+            orientations=_orientations,
+            indices=indices,
+        )
 
     def get_velocities(
         self, env_indices: Optional[torch.Tensor] = None, clone: bool = True

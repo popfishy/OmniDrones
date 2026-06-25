@@ -10,7 +10,7 @@ env:
   max_episode_length: 600
 
 drone_model:
-  name: DifferentialUAV
+  name: Hummingbird
   controller: LeePositionController
 
 num_drones: 4

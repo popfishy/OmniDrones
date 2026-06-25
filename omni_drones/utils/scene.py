@@ -149,6 +149,9 @@ def create_rope(
             )
             joint.GetAttribute("physics:localPos0").Set((joint_offset, 0.0, 0.0))
             joint.GetAttribute("physics:localPos1").Set((-joint_offset, 0.0, 0.0))
+            # Lock transX/Y/Z (keep segments chained) and rotX (prevent twist)
+            _lock_d6_trans_and_rotx(joint)
+            # rotY/rotZ: free to bend with spring drives for rope-like dynamics
             joint.GetAttribute("limit:rotY:physics:low").Set(-110)
             joint.GetAttribute("limit:rotY:physics:high").Set(110)
             joint.GetAttribute("limit:rotZ:physics:low").Set(-110)
@@ -298,6 +301,7 @@ def create_net(
             sphere = UsdGeom.Sphere.Define(stage, node_path)
             sphere.CreateRadiusAttr(node_radius)
             sphere.AddTranslateOp().Set(Gf.Vec3f(pos_x, pos_y, 0))
+            sphere.AddOrientOp().Set(Gf.Quatf(1.0))
             sphere.CreateDisplayColorAttr().Set([color])
 
             script_utils.setRigidBody(sphere.GetPrim(), "convexHull", False)

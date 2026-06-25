@@ -27,7 +27,7 @@ import omni.isaac.core.utils.prims as prim_utils
 import omni.physx.scripts.utils as script_utils
 import torch
 
-from omni.isaac.core.prims import RigidPrimView
+from omni_drones.views import RigidPrimView
 from pxr import UsdPhysics
 
 import omni_drones.utils.kit as kit_utils
@@ -138,10 +138,12 @@ class NetCaptureGroup(RobotBase):
             ]
 
             # Rope chain effective length:
-            #   (N-1) * (link_length - link_length/4) = (N-1) * link_length * 0.75
-            # Match drone height to this so the chain naturally reaches the net
-            # with ZERO initial tension in the FixedJoints.
-            z_drone = (self.rope_links - 1) * self.rope_link_length * 0.75
+            #   Each segment i is at local x = i * 0.75 * link_length
+            #   (25% overlap between adjacent capsules).
+            #   N-1 gaps between N segment centers + half-capsule to reach
+            #   the FixedJoint anchor at the net corner surface.
+            #   After xform rotation (0, 90, 0): local +X → world -Z (downward).
+            z_drone = (self.rope_links - 1) * self.rope_link_length * 0.75 + (self.rope_link_length / 2.0)
             drone_translations = self._compute_drone_positions(corner_indices, z_drone)
 
             # ---- 3. Spawn drones (each is its own articulation) + ropes ----
@@ -207,7 +209,7 @@ class NetCaptureGroup(RobotBase):
         # RigidPrimView for net nodes (under the group)
         self.net_nodes_view = RigidPrimView(
             f"{self.prim_paths_expr}/net/node_*",
-            reset_xform_properties=False,
+            reset_xform_properties=True,
             track_contact_forces=track_contact_forces,
         )
         self.net_nodes_view.initialize()
@@ -215,14 +217,14 @@ class NetCaptureGroup(RobotBase):
         # RigidPrimView for net edge capsules
         self.net_edges_view = RigidPrimView(
             f"{self.prim_paths_expr}/net/edge_*/capsule",
-            reset_xform_properties=False,
+            reset_xform_properties=True,
         )
         self.net_edges_view.initialize()
 
         # RigidPrimView for D6 rope segments
         self.rope_segs_view = RigidPrimView(
             f"{self.prim_paths_expr}/rope_*/seg_*",
-            reset_xform_properties=False,
+            reset_xform_properties=True,
         )
         self.rope_segs_view.initialize()
 
