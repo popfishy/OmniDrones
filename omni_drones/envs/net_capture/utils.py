@@ -24,6 +24,7 @@
 from typing import Sequence, Union
 
 import omni.isaac.core.utils.prims as prim_utils
+import omni.isaac.core.utils.stage as stage_utils
 import omni.physx.scripts.utils as script_utils
 import torch
 
@@ -140,10 +141,10 @@ class NetCaptureGroup(RobotBase):
             # Rope chain effective length:
             #   Each segment i is at local x = i * 0.75 * link_length
             #   (25% overlap between adjacent capsules).
-            #   N-1 gaps between N segment centers + half-capsule to reach
-            #   the FixedJoint anchor at the net corner surface.
             #   After xform rotation (0, 90, 0): local +X → world -Z (downward).
-            z_drone = (self.rope_links - 1) * self.rope_link_length * 0.75 + (self.rope_link_length / 2.0)
+            #   FixedJoints anchor at prim CENTERS (createJoint sets localPos1=0).
+            #   Align links[-1] center with net corner center for zero initial force.
+            z_drone = (self.rope_links - 1) * self.rope_link_length * 0.75
             drone_translations = self._compute_drone_positions(corner_indices, z_drone)
 
             # ---- 3. Spawn drones (each is its own articulation) + ropes ----
@@ -153,6 +154,16 @@ class NetCaptureGroup(RobotBase):
                     translations=translation + drone_translations[i],
                     prim_paths=[drone_path],
                 )[0]
+
+                # Remove ArticulationRootAPI so the drone base_link + rotors
+                # become standalone rigid bodies in the same PhysX solver domain
+                # as the rope segments and net nodes.  Otherwise the FixedJoint
+                # between the articulation link (base_link) and the non-articulation
+                # rigid body (rope seg_0) is a cross-domain constraint that PhysX
+                # handles unreliably.
+                stage = stage_utils.get_current_stage()
+                drone_root = stage.GetPrimAtPath(drone_path)
+                drone_root.RemoveAPI(UsdPhysics.ArticulationRootAPI)
 
                 r, c = corner_indices[i]
                 corner_node = net_info["nodes"][r][c]
