@@ -16,7 +16,7 @@ from pxr import Usd, UsdGeom, UsdPhysics, PhysxSchema
 from omni.isaac.core.utils.types import JointsState, ArticulationActions
 from omni.isaac.core.articulations import ArticulationView as _ArticulationView
 from omni.isaac.core.prims import RigidPrimView as _RigidPrimView
-from omni.isaac.core.prims import XFormPrimView
+from omni.isaac.core.prims import XFormPrimView as _XFormPrimView
 from omni.isaac.core.simulation_context import SimulationContext
 import omni
 import functools
@@ -615,6 +615,12 @@ class RigidPrimView(_RigidPrimView):
     def squeeze_(self, dim: int = None):
         self.shape = self._all_indices.reshape(self.shape).squeeze(dim).shape
         return self
+
+
+# 纯视觉 prim（无物理），用于 target 标记等
+class XFormPrimView(_XFormPrimView):
+    """Thin wrapper — only exists for import consistency with ArticulationView/RigidPrimView."""
+    pass
 
 
 @contextmanager

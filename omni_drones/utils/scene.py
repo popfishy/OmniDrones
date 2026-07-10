@@ -23,6 +23,7 @@
 
 from typing import Sequence, Union, Optional
 
+import carb
 import omni.isaac.core.utils.prims as prim_utils
 import omni.isaac.core.utils.stage as stage_utils
 import omni.physx.scripts.utils as script_utils
@@ -166,12 +167,39 @@ def create_rope(
         links.append(capsuleGeom.GetPrim())
 
     if from_prim is not None:
-        joint: Usd.Prim = script_utils.createJoint(stage, "Fixed", from_prim, links[-1])
+        # Fully-locked D6 instead of FixedJoint between net corner and rope bottom.
+        # Put links[-1] (seg_11) as to_prim so createJoint places the joint under
+        # the rope path (NOT inside the net prim hierarchy).
+        joint: Usd.Prim = script_utils.createJoint(stage, "D6", from_prim, links[-1])
         joint.GetAttribute("physics:excludeFromArticulation").Set(exclude_from_articulation)
+        joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(0.0, 0.0, 0.0))
+        joint.GetAttribute("physics:localRot0").Set(Gf.Quatf(1.0))
+        joint.GetAttribute("physics:localPos1").Set(Gf.Vec3f(0.0, 0.0, 0.0))
+        joint.GetAttribute("physics:localRot1").Set(Gf.Quatf(1.0))
+        # Lock ALL 6 DOFs → equivalent to FixedJoint
+        _lock_d6_trans_and_rotx(joint)
+        joint.GetAttribute("limit:rotY:physics:low").Set(1.0)
+        joint.GetAttribute("limit:rotY:physics:high").Set(-1.0)
+        joint.GetAttribute("limit:rotZ:physics:low").Set(1.0)
+        joint.GetAttribute("limit:rotZ:physics:high").Set(-1.0)
 
     if to_prim is not None:
-        joint: Usd.Prim = script_utils.createJoint(stage, "Fixed", links[0], to_prim)
+        # Use a fully-locked D6 joint.  Put to_prim first so createJoint
+        # places the joint prim under the rope hierarchy (nearest writable
+        # parent of links[0]), NOT inside the drone's USD reference.
+        joint = script_utils.createJoint(stage, "D6", to_prim, links[0])
         joint.GetAttribute("physics:excludeFromArticulation").Set(exclude_from_articulation)
+        # Override local anchors — zero offset between body origins.
+        joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(0.0, 0.0, 0.0))
+        joint.GetAttribute("physics:localRot0").Set(Gf.Quatf(1.0))
+        joint.GetAttribute("physics:localPos1").Set(Gf.Vec3f(0.0, 0.0, 0.0))
+        joint.GetAttribute("physics:localRot1").Set(Gf.Quatf(1.0))
+        # Lock ALL 6 DOFs → equivalent to FixedJoint
+        _lock_d6_trans_and_rotx(joint)
+        joint.GetAttribute("limit:rotY:physics:low").Set(1.0)
+        joint.GetAttribute("limit:rotY:physics:high").Set(-1.0)
+        joint.GetAttribute("limit:rotZ:physics:low").Set(1.0)
+        joint.GetAttribute("limit:rotZ:physics:high").Set(-1.0)
 
     return links
 

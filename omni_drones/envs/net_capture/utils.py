@@ -1,6 +1,6 @@
 # MIT License
 #
-# Copyright (c) 2026 Jiaqi Yang, University of Defence Technology
+# Copyright (c) 2026 Jiaqi Yang, University of Defense Technology
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -147,20 +147,23 @@ class NetCaptureGroup(RobotBase):
             z_drone = (self.rope_links - 1) * self.rope_link_length * 0.75
             drone_translations = self._compute_drone_positions(corner_indices, z_drone)
 
-            # ---- 3. Spawn drones (each is its own articulation) + ropes ----
+            # ---- 3. Spawn drones (under Group, matching TransportHover pattern) + ropes ----
             for i in range(self.num_drones):
-                drone_path = f"/World/envs/env_0/{self.drone.name.lower()}_{i}"
+                drone_path = f"{prim_path}/{self.drone.name.lower()}_{i}"
                 drone_prim = self.drone.spawn(
-                    translations=translation + drone_translations[i],
+                    translations=drone_translations[i],
                     prim_paths=[drone_path],
                 )[0]
 
-                # Remove ArticulationRootAPI so the drone base_link + rotors
-                # become standalone rigid bodies in the same PhysX solver domain
-                # as the rope segments and net nodes.  Otherwise the FixedJoint
-                # between the articulation link (base_link) and the non-articulation
-                # rigid body (rope seg_0) is a cross-domain constraint that PhysX
-                # handles unreliably.
+                # Keep ArticulationRootAPI — let the drone remain a PhysX articulation.
+                # The FixedJoint to the rope will be a cross-domain constraint,
+                # which PhysX 5 should handle via excludeFromArticulation=True.
+                #
+                # Previously we removed ArticulationRootAPI, but that caused the
+                # drone's physics body (as part of a USD reference) to behave
+                # unpredictably with FixedJoint localPos=0.
+                # stage = stage_utils.get_current_stage()
+                # drone_root = stage.GetPrimAtPath(drone_path)
                 stage = stage_utils.get_current_stage()
                 drone_root = stage.GetPrimAtPath(drone_path)
                 drone_root.RemoveAPI(UsdPhysics.ArticulationRootAPI)
@@ -187,7 +190,7 @@ class NetCaptureGroup(RobotBase):
                     link_length=self.rope_link_length,
                     color=(0.4, 0.2, 0.1),
                     enable_collision=False,
-                    exclude_from_articulation=True,
+                    exclude_from_articulation=False,
                 )
 
             prims.append(xform)
@@ -214,8 +217,8 @@ class NetCaptureGroup(RobotBase):
             prim_paths_expr = f"/World/envs/.*/{self.name}_.*"
         self.prim_paths_expr = prim_paths_expr
 
-        # Drones live at env level, not under the group
-        self.drone.initialize(f"/World/envs/.*/{self.drone.name.lower()}_*")
+        # Drones now live under the Group, matching TransportHover pattern
+        self.drone.initialize(f"{self.prim_paths_expr}/{self.drone.name.lower()}_*")
 
         # RigidPrimView for net nodes (under the group)
         self.net_nodes_view = RigidPrimView(
