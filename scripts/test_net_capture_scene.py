@@ -77,7 +77,7 @@ print(f"Creating NetCapture scene ({args.envs} env(s))...")
 env = NetCapture(cfg, headless=not args.gui)
 
 # ---- Joint integrity check (pre-physics) ----
-drone_pos, _ = env.drone.get_world_poses()
+drone_pos, drone_rot = env.drone.get_world_poses()
 rope_pos, rope_rot = env.group.rope_segs_view.get_world_poses()
 net_pos, _ = env.group.net_nodes_view.get_world_poses()
 
@@ -110,10 +110,12 @@ def quat_rotate(q, v):
 
 
 def check_joint_integrity(label, anchor_limit):
-    drone_positions, _ = env.drone.get_world_poses()
+    drone_positions, drone_orientations = env.drone.get_world_poses()
     rope_positions, rope_orientations = env.group.rope_segs_view.get_world_poses()
     net_positions, _ = env.group.net_nodes_view.get_world_poses()
     joint_offset = task_cfg.rope_link_length * 3.0 / 8.0
+    endpoint_offset = task_cfg.rope_link_length / 4.0 + task_cfg.rope_link_radius
+    drone_attachment = np.asarray(task_cfg.drone_attachment_offset, dtype=np.float64)
     endpoint_limit = 0.02
     endpoints_intact = True
     anchors_within_limit = True
@@ -131,10 +133,18 @@ def check_joint_integrity(label, anchor_limit):
             seg_pos = rope_positions[seg_indices].cpu().numpy()
             seg_rot = rope_orientations[seg_indices].cpu().numpy()
             drone_p = drone_positions[env_idx, drone_idx, :3].cpu().numpy()
+            drone_q = drone_orientations[env_idx, drone_idx].cpu().numpy()
             corner_p = net_positions[corner_idx, :3].cpu().numpy()
 
-            top_error = np.linalg.norm(drone_p - seg_pos[0])
-            bottom_error = np.linalg.norm(seg_pos[-1] - corner_p)
+            drone_anchor = drone_p + quat_rotate(drone_q, drone_attachment)
+            rope_top_anchor = seg_pos[0] + quat_rotate(
+                seg_rot[0], np.array([-endpoint_offset, 0.0, 0.0])
+            )
+            rope_bottom_anchor = seg_pos[-1] + quat_rotate(
+                seg_rot[-1], np.array([endpoint_offset, 0.0, 0.0])
+            )
+            top_error = np.linalg.norm(drone_anchor - rope_top_anchor)
+            bottom_error = np.linalg.norm(rope_bottom_anchor - corner_p)
             anchor_errors = []
             for seg_idx in range(1, rope_links):
                 anchor_0 = seg_pos[seg_idx - 1] + quat_rotate(

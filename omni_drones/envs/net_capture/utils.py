@@ -46,6 +46,8 @@ class NetCaptureCfg(RobotCfg):
     net_spacing: float = 0.5
     rope_links: int = 12
     rope_link_length: float = 0.06
+    rope_link_radius: float = 0.02
+    drone_attachment_offset: tuple[float, float, float] = (0.0, 0.0, -0.06)
     node_mass: float = 0.01
     corner_mass: float = 0.02
     solver_position_iteration_count: int = 8
@@ -88,6 +90,8 @@ class NetCaptureGroup(RobotBase):
         self.net_spacing = cfg.net_spacing
         self.rope_links = cfg.rope_links
         self.rope_link_length = cfg.rope_link_length
+        self.rope_link_radius = cfg.rope_link_radius
+        self.drone_attachment_offset = tuple(cfg.drone_attachment_offset)
         self.node_mass = cfg.node_mass
         self.corner_mass = cfg.corner_mass
         self.solver_position_iteration_count = cfg.solver_position_iteration_count
@@ -139,13 +143,21 @@ class NetCaptureGroup(RobotBase):
                 (self.net_rows - 1, self.net_cols - 1), # drone_3 → n(R-1, C-1)
             ]
 
-            # Rope chain effective length:
-            #   Each segment i is at local x = i * 0.75 * link_length
-            #   (25% overlap between adjacent capsules).
-            #   After xform rotation (0, 90, 0): local +X → world -Z (downward).
-            #   FixedJoints anchor at prim CENTERS (createJoint sets localPos1=0).
-            #   Align links[-1] center with net corner center for zero initial force.
-            z_drone = (self.rope_links - 1) * self.rope_link_length * 0.75
+            # Rope chain geometry. USD Capsule height is the cylinder length, so
+            # the physical tip is height/2 + radius from the segment centre.
+            # After RotateY(90), local +X points downward in world -Z.
+            center_spacing = self.rope_link_length * 0.75
+            endpoint_offset = self.rope_link_length * 0.25 + self.rope_link_radius
+            rope_span = (
+                (self.rope_links - 1) * center_spacing + 2.0 * endpoint_offset
+            )
+            # Put the top physical tip at the configured drone attachment and
+            # the bottom physical tip at the net-corner centre, with zero
+            # initial endpoint constraint residual.
+            z_drone = rope_span - self.drone_attachment_offset[2]
+            rope_origin_z = (
+                (self.rope_links - 1) * center_spacing + endpoint_offset
+            )
             drone_translations = self._compute_drone_positions(corner_indices, z_drone)
 
             # ---- 3. Spawn drones (under Group, matching TransportHover pattern) + ropes ----
@@ -168,15 +180,11 @@ class NetCaptureGroup(RobotBase):
                 corner_node = net_info["nodes"][r][c]
                 drone_base_link = f"{drone_path}/base_link"
 
-                # Rope xform at drone position.  The chain extends along local X
-                # which (after xform rotation of 90° Y) points downward (world -Z).
-                #   links[0]  = at xform origin (drone height)
-                #   links[-1] = at bottom of chain
-                #   to_prim   = FixedJoint → links[0]  (drone end)
-                #   from_prim = FixedJoint → links[-1] (net-corner end)
-                # We swap the original from/to semantics so the corner connects
-                # to the bottom of the dangling chain.
+                # The rope Xform is the first segment centre, not the drone
+                # centre. Its physical -X tip connects to the drone underside;
+                # the last segment's +X tip connects to the net corner.
                 rope_translation = drone_translations[i].tolist()
+                rope_translation[2] = rope_origin_z
                 scene_utils.create_rope(
                     xform_path=f"{prim_path}/rope_{i}",
                     translation=rope_translation,
@@ -184,6 +192,9 @@ class NetCaptureGroup(RobotBase):
                     to_prim=drone_base_link,        # drone      ↔ links[0]  (top)
                     num_links=self.rope_links,
                     link_length=self.rope_link_length,
+                    link_radius=self.rope_link_radius,
+                    from_local_pos=(0.0, 0.0, 0.0),
+                    to_local_pos=self.drone_attachment_offset,
                     color=(0.4, 0.2, 0.1),
                     enable_collision=False,
                     exclude_from_articulation=False,

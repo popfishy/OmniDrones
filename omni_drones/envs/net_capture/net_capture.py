@@ -144,9 +144,8 @@ class NetCapture(IsaacEnv):
             torch.tensor(init_offset_cfg, device=self.device),
         )
 
-        # Target: 3D point ABOVE initial drone height so drones must fly upward.
-        # Drone z ≈ 3.825 in env frame (3.0 group + 0.825 above net).
-        # Target z ∈ [4.5, 5.5] gives 0.7–1.7 m of upward maneuvering room.
+        # Target: 3D point above the initial net. With the current rope geometry,
+        # drone centres start at z≈3.975 (3.0 group + 0.975 above the net).
         self.target_pos_dist = D.Uniform(
             torch.tensor([-1.0, -1.0, 4.5], device=self.device),
             torch.tensor([1.0, 1.0, 5.5], device=self.device),
@@ -156,8 +155,8 @@ class NetCapture(IsaacEnv):
         self.alpha = 0.8
 
         # Ensure reset_thres > initial net→target distance so the episode
-        # doesn't terminate on frame 0.  Net is at z≈2.34; target spawns at
-        # z ∈ [4.5, 5.5] → initial dist ≥ 2.16 m.
+        # doesn't terminate on frame 0. The net starts at z≈3.0 and the target
+        # spawns at z ∈ [4.5, 5.5].
         self.reset_thres = max(self.reset_thres, 10.0)
 
     def _design_scene(self):
@@ -174,6 +173,10 @@ class NetCapture(IsaacEnv):
             net_spacing=self.cfg.task.net_spacing,
             rope_links=self.cfg.task.rope_links,
             rope_link_length=self.cfg.task.rope_link_length,
+            rope_link_radius=self.cfg.task.get("rope_link_radius", 0.02),
+            drone_attachment_offset=tuple(
+                self.cfg.task.get("drone_attachment_offset", [0.0, 0.0, -0.06])
+            ),
             solver_position_iteration_count=self.cfg.task.get(
                 "solver_position_iteration_count", 8
             ),

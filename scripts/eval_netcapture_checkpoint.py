@@ -236,7 +236,9 @@ class NetCaptureTraceRecorder:
 
 def _trajectory_metrics(arrays, cfg, total_reward: float, terminated: bool):
     drone_pos = arrays["drone_pos"]
+    drone_rot = arrays["drone_rot"]
     rope_pos = arrays["rope_pos"]
+    rope_rot = arrays["rope_rot"]
     net_pos = arrays["net_pos"]
     target_pos = arrays["target_pos"]
 
@@ -254,11 +256,44 @@ def _trajectory_metrics(arrays, cfg, total_reward: float, terminated: bool):
         ],
         axis=1,
     )
-    rope_top_error = np.linalg.norm(rope_pos[:, :, 0] - drone_pos, axis=-1)
-    rope_bottom_error = np.linalg.norm(rope_pos[:, :, -1] - corners, axis=-1)
-    segment_spacing = np.linalg.norm(np.diff(rope_pos, axis=2), axis=-1)
-    expected_spacing = float(cfg.task.rope_link_length) * 0.75
-    rope_spacing_error = np.abs(segment_spacing - expected_spacing)
+    def quat_rotate(q, v):
+        """Rotate vectors by wxyz quaternions, broadcasting leading axes."""
+        q_xyz = q[..., 1:]
+        return v + 2.0 * (
+            q[..., :1] * np.cross(q_xyz, v) + np.cross(q_xyz, np.cross(q_xyz, v))
+        )
+
+    endpoint_offset = (
+        float(cfg.task.rope_link_length) / 4.0
+        + float(cfg.task.get("rope_link_radius", 0.02))
+    )
+    drone_attachment = np.asarray(
+        cfg.task.get("drone_attachment_offset", [0.0, 0.0, -0.06]),
+        dtype=drone_pos.dtype,
+    )
+    drone_anchors = drone_pos + quat_rotate(drone_rot, drone_attachment)
+    rope_top_anchors = rope_pos[:, :, 0] + quat_rotate(
+        rope_rot[:, :, 0],
+        np.asarray([-endpoint_offset, 0.0, 0.0], dtype=rope_pos.dtype),
+    )
+    rope_bottom_anchors = rope_pos[:, :, -1] + quat_rotate(
+        rope_rot[:, :, -1],
+        np.asarray([endpoint_offset, 0.0, 0.0], dtype=rope_pos.dtype),
+    )
+    rope_top_error = np.linalg.norm(rope_top_anchors - drone_anchors, axis=-1)
+    rope_bottom_error = np.linalg.norm(rope_bottom_anchors - corners, axis=-1)
+    joint_offset = float(cfg.task.rope_link_length) * 3.0 / 8.0
+    internal_anchor_0 = rope_pos[:, :, :-1] + quat_rotate(
+        rope_rot[:, :, :-1],
+        np.asarray([joint_offset, 0.0, 0.0], dtype=rope_pos.dtype),
+    )
+    internal_anchor_1 = rope_pos[:, :, 1:] + quat_rotate(
+        rope_rot[:, :, 1:],
+        np.asarray([-joint_offset, 0.0, 0.0], dtype=rope_pos.dtype),
+    )
+    rope_internal_anchor_error = np.linalg.norm(
+        internal_anchor_0 - internal_anchor_1, axis=-1
+    )
 
     max_drone_motion = float(drone_displacement.max())
     max_net_motion = float(net_displacement.max())
@@ -277,9 +312,14 @@ def _trajectory_metrics(arrays, cfg, total_reward: float, terminated: bool):
         "maximum_drone_displacement_m": max_drone_motion,
         "maximum_rope_top_error_m": float(rope_top_error.max()),
         "maximum_rope_bottom_error_m": float(rope_bottom_error.max()),
-        "maximum_rope_spacing_error_m": float(rope_spacing_error.max()),
+        "maximum_rope_internal_anchor_error_m": float(
+            rope_internal_anchor_error.max()
+        ),
         "scene_motion_detected": bool(max(max_drone_motion, max_net_motion) > 0.01),
         "rope_endpoints_within_5cm": bool(max_endpoint_error < 0.05),
+        "rope_internal_anchors_within_5cm": bool(
+            rope_internal_anchor_error.max() < 0.05
+        ),
     }
 
 

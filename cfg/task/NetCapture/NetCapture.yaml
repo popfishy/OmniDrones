@@ -20,7 +20,11 @@ net_rows: 6
 net_cols: 6
 net_spacing: 0.25       # distance between adjacent nodes (m) — 5×5 → 1.0m wide
 rope_links: 12           # segments per rope
-rope_link_length: 0.1    # segment length (m) — total ~1.2m
+rope_link_length: 0.1    # capsule parameter (m); adjacent centres are 0.075m apart
+rope_link_radius: 0.02   # capsule radius (m); physical end-to-end rope span is ~0.915m
+# Local attachment point on each Hummingbird base_link. Its collision/visual
+# geometry extends to z≈-0.0555m, so this places the rope just below the body.
+drone_attachment_offset: [0.0, 0.0, -0.06]
 
 # Dense cyclic D6 graphs need a larger per-body solver budget than the PhysX
 # default, especially during ground impacts. This is cheaper than raising the

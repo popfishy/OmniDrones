@@ -63,6 +63,9 @@ def create_rope(
     to_prim: Union[str, Usd.Prim] = None,
     num_links: int = 24,
     link_length: float = 0.06,
+    link_radius: float = 0.02,
+    from_local_pos: Sequence[float] = (0.0, 0.0, 0.0),
+    to_local_pos: Sequence[float] = (0.0, 0.0, 0.0),
     rope_damping: float = 10.0,
     rope_stiffness: float = 1.0,
     color=(0.4, 0.2, 0.1),
@@ -80,8 +83,8 @@ def create_rope(
     ropeXform = UsdGeom.Xform.Define(stage, xform_path)
     ropeXform.AddTranslateOp().Set(Gf.Vec3f(*translation))
     ropeXform.AddRotateXYZOp().Set(Gf.Vec3f(0, 90, 0))
-    link_radius = 0.02
     joint_offset = link_length / 2 - link_length / 8
+    endpoint_offset = link_length / 4 + link_radius
 
     links = []
     for i in range(num_links):
@@ -105,7 +108,9 @@ def create_rope(
         physxCollisionAPI = PhysxSchema.PhysxCollisionAPI.Apply(capsuleGeom.GetPrim())
         # physxCollisionAPI.CreateRestOffsetAttr().Set(0.0)
         # physxCollisionAPI.CreateContactOffsetAttr().Set(0.02)
-        capsuleGeom.GetPrim().GetAttribute("physics:collisionEnabled")
+        capsuleGeom.GetPrim().GetAttribute("physics:collisionEnabled").Set(
+            enable_collision
+        )
 
         if len(links) > 0:
             # jointPath = f"{link_path}/joint_{i}"
@@ -172,8 +177,10 @@ def create_rope(
         # net node and over-constrain the first/last rope joint.
         joint: Usd.Prim = script_utils.createJoint(stage, "D6", from_prim, links[-1])
         joint.GetAttribute("physics:excludeFromArticulation").Set(exclude_from_articulation)
-        joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(0.0, 0.0, 0.0))
-        joint.GetAttribute("physics:localPos1").Set(Gf.Vec3f(0.0, 0.0, 0.0))
+        joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(*from_local_pos))
+        joint.GetAttribute("physics:localPos1").Set(
+            Gf.Vec3f(endpoint_offset, 0.0, 0.0)
+        )
         # Lock translation and twist, while allowing rope-like bending.
         _lock_d6_trans_and_rotx(joint)
         for dof in ("rotY", "rotZ"):
@@ -189,8 +196,10 @@ def create_rope(
         # forced to share the drone body's orientation.
         joint = script_utils.createJoint(stage, "D6", to_prim, links[0])
         joint.GetAttribute("physics:excludeFromArticulation").Set(exclude_from_articulation)
-        joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(0.0, 0.0, 0.0))
-        joint.GetAttribute("physics:localPos1").Set(Gf.Vec3f(0.0, 0.0, 0.0))
+        joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(*to_local_pos))
+        joint.GetAttribute("physics:localPos1").Set(
+            Gf.Vec3f(-endpoint_offset, 0.0, 0.0)
+        )
         _lock_d6_trans_and_rotx(joint)
         for dof in ("rotY", "rotZ"):
             joint.GetAttribute(f"limit:{dof}:physics:low").Set(-110.0)
@@ -440,4 +449,3 @@ def create_net(
             edges_v.append((capsule.GetPrim(), a, b))
 
     return {"nodes": node_prims, "edges_h": edges_h, "edges_v": edges_v}
-
