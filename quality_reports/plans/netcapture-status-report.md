@@ -2,7 +2,45 @@
 
 **日期:** 2026-07-03
 **分支:** `net_capture`
-**状态:** 绳网物理初始化问题未解决，训练无法进行
+**状态:** 2026-07-16 已完成修复与 GPU 回归；真实 4-env MAPPO 训练路径通过
+
+---
+
+## 0. 2026-07-16 更正
+
+Stage 5 测试曾使用：
+
+```python
+_, rope_pos = rope_view.get_world_poses()
+```
+
+但该 API 返回 `(positions, orientations)`，所以 `rope_pos` 实际是四元数。报告中的 `(0.71, 0, 0.71)`、`(0.99, 0, -0.15)`、`(1.00, -0.01, 0.05)` 三组数据的范数均约为 1，进一步确认它们是姿态四元数的前三项，而不是世界坐标。
+
+因此：
+
+- “复杂约束图触发 GPU PhysX 把所有 rope segments 拉到固定错误坐标”的根因假说没有被现有证据支持。
+- Stage 4 与 Stage 5 的结论不可直接比较：Stage 4 用 XformCache 读取位置，Stage 5 误读了 orientation。
+- 旧 Stage 5 导出的 USD 和视频显示 drone↔rope、rope↔net 端点实际保持连接。
+- 下文保留为历史排查记录，但其中基于“塌缩坐标”的结论均视为过期。
+
+修正后的验证命令：
+
+```bash
+conda run --no-capture-output -n sim \
+  python -u scripts/test_net_capture_scene.py --envs 1 --steps 150 --no-video
+```
+
+通过单环境后再运行 `--envs 4`，并以脚本输出的 top/internal_max/bottom anchor error 为准。
+
+### 0.1 当前验证结论
+
+- 旧 Stage 5 的“塌缩坐标”是 orientation 四元数，不是 position。
+- 修正后 4 环境 post-reset 的 16 根绳全部保持连接，192 个绳段位置均不同。
+- 150 步自由落体中系统正常下落；硬着陆后所有 drone↔rope、rope↔net 端点仍为亚毫米误差。少量内部 D6 约 `5.5 cm` 的残差是撞地后的求解残差，不应标记为“断绳”。
+- 真实 `train.py` MAPPO 冒烟测试已通过：4 env、256 frames、多个 reset、一次策略更新、final eval 和 checkpoint 保存均完成，rollout 约 `551 FPS`。
+- 训练应从 `scripts/` 目录启动；当前 `scripts/train.yaml` 的 Hydra searchpath 为 `file://../cfg`。
+
+下面第 1 节起保留为历史排查记录，其 Stage 5 FAIL 和复杂约束图根因结论已经过期。
 
 ---
 

@@ -23,20 +23,28 @@ parser.add_argument("--duration", type=float, default=120.0,
                     help="Seconds to keep alive (GUI mode only)")
 parser.add_argument("--envs", type=int, default=1,
                     help="Number of environments")
+parser.add_argument("--steps", type=int, default=150,
+                    help="Number of physics steps")
+parser.add_argument("--no-video", action="store_true",
+                    help="Skip frame capture and video encoding")
 args = parser.parse_args()
+# Do not forward this script's CLI flags to Kit/SimulationApp.
+sys.argv = [sys.argv[0]]
 
 # Same initialization as train.py
-import ctypes
-ctypes.CDLL("libX11.so.6").XInitThreads()
+if args.gui:
+    import ctypes
+    ctypes.CDLL("libX11.so.6").XInitThreads()
 
 from omni_drones import init_simulation_app
 from omegaconf import OmegaConf
 
 cfg = OmegaConf.create({
     "headless": not args.gui,
+    "record_video": not args.no_video,
     "sim": {"device": "cuda:0"},
 })
-init_simulation_app(cfg)
+simulation_app = init_simulation_app(cfg)
 
 import omni.usd
 import torch
@@ -56,6 +64,7 @@ cfg = OmegaConf.create({
     "sim": task_cfg.sim,
     "env": task_cfg.env,
     "headless": not args.gui,
+    "record_video": not args.no_video,
     "viewer": {
         "eye": [8., 0., 6.],
         "lookat": [0., 0., 1.],
@@ -67,54 +76,135 @@ cfg = OmegaConf.create({
 print(f"Creating NetCapture scene ({args.envs} env(s))...")
 env = NetCapture(cfg, headless=not args.gui)
 
-print("A1", flush=True)
 # ---- Joint integrity check (pre-physics) ----
-drone_pos = env.drone.get_world_poses()[0]
-print("A2", flush=True)
-_, rope_pos = env.group.rope_segs_view.get_world_poses()
-_, net_pos = env.group.net_nodes_view.get_world_poses()
+drone_pos, _ = env.drone.get_world_poses()
+rope_pos, rope_rot = env.group.rope_segs_view.get_world_poses()
+net_pos, _ = env.group.net_nodes_view.get_world_poses()
 
 drone_n = env.drone.n
-rope_per_env = rope_pos.shape[0] // args.envs
-net_per_env = net_pos.shape[0] // args.envs
+rope_links = task_cfg.rope_links
+corner_indices = [
+    (0, 0),
+    (0, task_cfg.net_cols - 1),
+    (task_cfg.net_rows - 1, 0),
+    (task_cfg.net_rows - 1, task_cfg.net_cols - 1),
+]
+
+assert rope_pos.shape[-1] == 3, "get_world_poses() returns positions first"
+assert rope_rot.shape[-1] == 4, "get_world_poses() returns orientations second"
+
+rope_path_to_idx = {
+    str(path): i for i, path in enumerate(env.group.rope_segs_view.prim_paths)
+}
+net_path_to_idx = {
+    str(path): i for i, path in enumerate(env.group.net_nodes_view.prim_paths)
+}
+
+
+def quat_rotate(q, v):
+    """Rotate a vector by a wxyz quaternion."""
+    q_xyz = q[1:]
+    return v + 2.0 * (
+        q[0] * np.cross(q_xyz, v) + np.cross(q_xyz, np.cross(q_xyz, v))
+    )
+
+
+def check_joint_integrity(label, anchor_limit):
+    drone_positions, _ = env.drone.get_world_poses()
+    rope_positions, rope_orientations = env.group.rope_segs_view.get_world_poses()
+    net_positions, _ = env.group.net_nodes_view.get_world_poses()
+    joint_offset = task_cfg.rope_link_length * 3.0 / 8.0
+    endpoint_limit = 0.02
+    endpoints_intact = True
+    anchors_within_limit = True
+
+    print(f"\n{label} joint integrity:")
+    for env_idx in range(args.envs):
+        for drone_idx, (row, col) in enumerate(corner_indices):
+            prefix = f"/World/envs/env_{env_idx}/Group_0"
+            seg_indices = [
+                rope_path_to_idx[f"{prefix}/rope_{drone_idx}/seg_{seg_idx}"]
+                for seg_idx in range(rope_links)
+            ]
+            corner_idx = net_path_to_idx[f"{prefix}/net/node_{row}_{col}"]
+
+            seg_pos = rope_positions[seg_indices].cpu().numpy()
+            seg_rot = rope_orientations[seg_indices].cpu().numpy()
+            drone_p = drone_positions[env_idx, drone_idx, :3].cpu().numpy()
+            corner_p = net_positions[corner_idx, :3].cpu().numpy()
+
+            top_error = np.linalg.norm(drone_p - seg_pos[0])
+            bottom_error = np.linalg.norm(seg_pos[-1] - corner_p)
+            anchor_errors = []
+            for seg_idx in range(1, rope_links):
+                anchor_0 = seg_pos[seg_idx - 1] + quat_rotate(
+                    seg_rot[seg_idx - 1], np.array([joint_offset, 0.0, 0.0])
+                )
+                anchor_1 = seg_pos[seg_idx] + quat_rotate(
+                    seg_rot[seg_idx], np.array([-joint_offset, 0.0, 0.0])
+                )
+                anchor_errors.append(np.linalg.norm(anchor_0 - anchor_1))
+            max_anchor_error = max(anchor_errors)
+
+            endpoint_pass = top_error < endpoint_limit and bottom_error < endpoint_limit
+            anchor_pass = max_anchor_error < anchor_limit
+            endpoints_intact &= endpoint_pass
+            anchors_within_limit &= anchor_pass
+            if not endpoint_pass:
+                status = "ENDPOINT FAIL"
+            elif not anchor_pass:
+                status = "RESIDUAL"
+            else:
+                status = "PASS"
+            print(
+                f"  env_{env_idx} rope_{drone_idx}: "
+                f"top={top_error:.4f}m, internal_max={max_anchor_error:.4f}m, "
+                f"bottom={bottom_error:.4f}m  {status}"
+            )
+    return endpoints_intact, anchors_within_limit
 
 sys.stdout.flush()
 print("\n\n!!!!!!!! DEBUG START !!!!!!!!", flush=True)
 try:
     print(f"Rope RigidPrimView: {rope_pos.shape[0]} segments total", flush=True)
+    print(f"  rope[0] orientation (wxyz): {tuple(round(v.item(), 3) for v in rope_rot[0])}", flush=True)
 except Exception as e:
     print(f"ERROR reading rope_pos: {e}", flush=True)
     import traceback; traceback.print_exc()
 for d in range(4):
-    idx = d * (rope_pos.shape[0] // 4)
+    idx = rope_path_to_idx[f"/World/envs/env_0/Group_0/rope_{d}/seg_0"]
     print(f"  rope[{idx}] = ({rope_pos[idx,0]:.3f}, {rope_pos[idx,1]:.3f}, {rope_pos[idx,2]:.3f})")
 unique = set()
 for i in range(rope_pos.shape[0]):
     unique.add((round(rope_pos[i,0].item(), 2), round(rope_pos[i,1].item(), 2), round(rope_pos[i,2].item(), 2)))
 print(f"  Unique: {len(unique)}")
-for u in sorted(unique): print(f"    {u}")
+unique_sorted = sorted(unique)
+sample = unique_sorted[:8]
+if len(unique_sorted) > 16:
+    sample += [("...", "...", "...")]
+    sample += unique_sorted[-8:]
+for u in sample:
+    print(f"    {u}")
 print(f"Drone positions:")
 for d in range(drone_n):
     print(f"  drone_{d} = ({drone_pos[0,d,0]:.3f}, {drone_pos[0,d,1]:.3f}, {drone_pos[0,d,2]:.3f})")
 print("!!!!!!!! DEBUG END !!!!!!!!\n")
 sys.stdout.flush()
-for d in range(drone_n):
-    seg0_idx = d * rope_per_env // drone_n
-    d_pos = drone_pos[0, d, :3].cpu().numpy()
-    s0_pos = rope_pos[seg0_idx, :3].cpu().numpy()
-    print(f"  drone_{d}↔rope[{seg0_idx}]: {np.linalg.norm(d_pos - s0_pos):.3f}m  "
-          f"drone=({d_pos[0]:.2f},{d_pos[1]:.2f},{d_pos[2]:.2f})  "
-          f"rope=({s0_pos[0]:.2f},{s0_pos[1]:.2f},{s0_pos[2]:.2f})")
+initial_endpoints_ok, initial_anchors_ok = check_joint_integrity(
+    "Post-reset", anchor_limit=0.05
+)
 
 # ---- Run physics + record video ----
-total_steps = 150
+total_steps = args.steps
 frames = []
+capture_video = not args.no_video
 
 print(f"\nRunning {total_steps} physics steps...")
 for i in range(total_steps):
-    env.sim.step(render=True)
-    frame = env.render(mode="rgb_array")
-    frames.append(frame.copy())
+    env.sim.step(render=capture_video or args.gui)
+    if capture_video:
+        frame = env.render(mode="rgb_array")
+        frames.append(frame.copy())
 
     if i % 30 == 0:
         drone_pos, _ = env.drone.get_world_poses()
@@ -122,48 +212,32 @@ for i in range(total_steps):
         print(f"  step {i:3d}: drone_0=({d0[0]:.2f},{d0[1]:.2f},{d0[2]:.2f})")
 
 # ---- Final joint integrity check ----
-drone_pos, _ = env.drone.get_world_poses()
-_, rope_pos = env.group.rope_segs_view.get_world_poses()
-_, net_pos = env.group.net_nodes_view.get_world_poses()
+post_endpoints_ok, post_anchors_ok = check_joint_integrity(
+    "Post-physics (after intentional ground impact)", anchor_limit=0.065
+)
+all_pass = (
+    initial_endpoints_ok
+    and initial_anchors_ok
+    and post_endpoints_ok
+    and post_anchors_ok
+)
 
-print("\nPost-physics joint anchor distances (env_0):")
-drone_pos_final, _ = env.drone.get_world_poses()
-_, rope_pos_final = env.group.rope_segs_view.get_world_poses()
-all_pass = True
-for d in range(drone_n):
-    seg0_idx = d * rope_per_env // drone_n
-    d_pos = drone_pos_final[0, d, :3].cpu().numpy()
-    s0_pos = rope_pos_final[seg0_idx, :3].cpu().numpy()
-    d2s0 = np.linalg.norm(d_pos - s0_pos)
-    print(f"  drone_{d}↔rope[{seg0_idx}]: {d2s0:.3f}m  {'PASS' if d2s0 < 0.5 else 'FAIL'}")
-    if d2s0 > 0.5:
-        all_pass = False
-        print(f"    drone=({d_pos[0]:.2f},{d_pos[1]:.2f},{d_pos[2]:.2f})  "
-              f"rope=({s0_pos[0]:.2f},{s0_pos[1]:.2f},{s0_pos[2]:.2f})")
-
-# If multi-env, check env_1 too
-if args.envs > 1:
-    print(f"\nPost-physics joint anchor distances (env_1):")
-    for d in range(drone_n):
-        seg0_idx = rope_per_env + d * rope_per_env // drone_n
-        d_pos = drone_pos_final[1, d, :3].cpu().numpy()
-        s0_pos = rope_pos_final[seg0_idx, :3].cpu().numpy()
-        d2s0 = np.linalg.norm(d_pos - s0_pos)
-        print(f"  drone_{d}↔seg_0: {d2s0:.3f}m  {'PASS' if d2s0 < 0.5 else 'FAIL'}")
-        if d2s0 > 0.5:
-            all_pass = False
-
-print(f"\n{'PASS' if all_pass else 'FAIL'}: "
-      f"{'All drone↔rope connections intact' if all_pass else 'Connection(s) broken!'}")
+if all_pass:
+    print("\nPASS: all rope endpoints remain attached and D6 residuals are within limits")
+elif not (initial_endpoints_ok and post_endpoints_ok):
+    print("\nFAIL: at least one drone↔rope or rope↔net endpoint detached")
+else:
+    print("\nFAIL: rope endpoints are attached, but an internal D6 residual exceeds its limit")
 
 # ---- Save video ----
-out_dir = os.path.join(os.path.dirname(__file__), "_outputs")
-os.makedirs(out_dir, exist_ok=True)
-suffix = f"_{args.envs}envs"
-out_path = os.path.join(out_dir, f"test_stage5{suffix}.mp4")
-import imageio
-imageio.mimsave(out_path, np.stack(frames), fps=30, codec="libx264")
-print(f"Video saved to: {out_path}")
+if capture_video:
+    out_dir = os.path.join(os.path.dirname(__file__), "_outputs")
+    os.makedirs(out_dir, exist_ok=True)
+    suffix = f"_{args.envs}envs"
+    out_path = os.path.join(out_dir, f"test_stage5{suffix}.mp4")
+    import imageio
+    imageio.mimsave(out_path, np.stack(frames), fps=30, codec="libx264")
+    print(f"Video saved to: {out_path}")
 
 # ---- Save USD (optional) ----
 os.makedirs("outputs", exist_ok=True)
@@ -183,4 +257,7 @@ if args.gui:
 
 print("Closing...")
 env.close()
+simulation_app.close()
 print("Done.")
+if not all_pass:
+    raise SystemExit(1)

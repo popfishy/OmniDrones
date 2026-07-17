@@ -22,6 +22,12 @@ net_spacing: 0.25       # distance between adjacent nodes (m) — 5×5 → 1.0m 
 rope_links: 12           # segments per rope
 rope_link_length: 0.1    # segment length (m) — total ~1.2m
 
+# Dense cyclic D6 graphs need a larger per-body solver budget than the PhysX
+# default, especially during ground impacts. This is cheaper than raising the
+# global simulation substep count for every task.
+solver_position_iteration_count: 8
+solver_velocity_iteration_count: 2
+
 # Target parameters
 target_size: [0.3, 0.3, 0.3]  # (x, y, z) metres
 

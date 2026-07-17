@@ -39,7 +39,7 @@ for i in range(max_frames):
     frames_saved += 1
     # Check positions each frame
     drone_pos, _ = env.drone.get_world_poses()
-    _, rope_pos = env.group.rope_segs_view.get_world_poses()
+    rope_pos, _ = env.group.rope_segs_view.get_world_poses()
     print(f"Frame {i:04d}: drone_0=({drone_pos[0,0,0]:.2f},{drone_pos[0,0,1]:.2f},{drone_pos[0,0,2]:.2f})  "
           f"rope_0=({rope_pos[0,0]:.2f},{rope_pos[0,1]:.2f},{rope_pos[0,2]:.2f})")
 

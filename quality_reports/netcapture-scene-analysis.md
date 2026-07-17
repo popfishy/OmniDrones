@@ -5,6 +5,47 @@
 
 ---
 
+## 2026-07-16 诊断更正（重要）
+
+此前“GPU PhysX 在 `sim.reset()` 后把 rope segments 塌缩到 `(0.71, 0, 0.71)`”的结论不成立。Stage 5 诊断脚本把 `RigidPrimView.get_world_poses()` 的返回值读反了：
+
+```python
+# API 返回 (positions, orientations)
+positions, orientations = view.get_world_poses()
+
+# 旧脚本错误写法
+_, rope_pos = view.get_world_poses()  # 实际取到 orientations
+```
+
+报告中的三组所谓“塌缩位置”都具有单位四元数特征：
+
+| 旧报告中的“位置” | 三分量范数 | 实际含义 |
+|---|---:|---|
+| `(0.71, 0, 0.71)` | `1.004` | 约为绕 Y 轴 90° 的四元数前三项 |
+| `(0.99, 0, -0.15)` | `1.001` | 物理结算后的姿态四元数前三项 |
+| `(1.00, -0.01, 0.05)` | `1.001` | 接近单位姿态的四元数前三项 |
+
+这也解释了为什么修改 joint/localPos 后“塌缩坐标”会变化：变化的是 rope segment 的姿态，不是所有刚体被搬到了同一个世界坐标。
+
+独立证据：旧 Stage 5 测试结束后导出的 `outputs/test_net_capture_1envs.usd` 中，env_0 的实际世界位置为：
+
+- drone_0 base_link: `(-0.6250, 0.6250, 3.8250)`
+- rope_0 seg_0: `(-0.6250, 0.6250, 3.8181)`，距 drone 约 `6.9 mm`
+- rope_0 seg_11 与 net corner 的距离约 `0 mm`
+
+旧视频抽帧也显示 4 根绳索和网保持连接。因此 Stage 4 PASS / Stage 5 FAIL 的主要差异来自测试方法：Stage 4 用 `UsdGeom.XformCache` 读取真实位置，Stage 5 却读取了姿态返回值。
+
+已修复：
+
+- `scripts/test_net_capture_scene.py` 正确读取 `(rope_pos, rope_rot)`，并检查端点与每个内部 D6 joint 的世界 anchor 误差。
+- `scripts/dump_frames.py` 正确读取 rope positions。
+
+当前真正需要验证的是：最新 Group 层级重构在有 GPU 的 Isaac Sim 进程中，post-reset 和 post-physics 的 joint anchor 误差是否持续低于阈值，以及 RL reset/action 循环是否稳定；不应再以 `(0.71, 0, 0.71)` 作为塌缩证据。
+
+验证已于 2026-07-16 完成：4 环境真实 MAPPO 冒烟训练成功运行 256 frames，并经历多次 episode reset。当前实现中 drones、ropes、net 都位于各自 `Group_0` 下；物理 views 使用 `reset_xform_properties=False`，绳端为允许弯曲的点连接。下文关于“drone 不在 Group 内”和 `reset_xform_properties=True` 的内容仅描述旧版本。
+
+---
+
 ## 一、入口：`net_capture.py` — `_design_scene()` (第 160-202 行)
 
 ```

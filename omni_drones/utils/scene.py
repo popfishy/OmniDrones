@@ -167,39 +167,37 @@ def create_rope(
         links.append(capsuleGeom.GetPrim())
 
     if from_prim is not None:
-        # Fully-locked D6 instead of FixedJoint between net corner and rope bottom.
-        # Put links[-1] (seg_11) as to_prim so createJoint places the joint under
-        # the rope path (NOT inside the net prim hierarchy).
+        # Point attachment between the net corner and rope bottom. Locking all
+        # rotations would force the capsule orientation to match the spherical
+        # net node and over-constrain the first/last rope joint.
         joint: Usd.Prim = script_utils.createJoint(stage, "D6", from_prim, links[-1])
         joint.GetAttribute("physics:excludeFromArticulation").Set(exclude_from_articulation)
         joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(0.0, 0.0, 0.0))
-        joint.GetAttribute("physics:localRot0").Set(Gf.Quatf(1.0))
         joint.GetAttribute("physics:localPos1").Set(Gf.Vec3f(0.0, 0.0, 0.0))
-        joint.GetAttribute("physics:localRot1").Set(Gf.Quatf(1.0))
-        # Lock ALL 6 DOFs → equivalent to FixedJoint
+        # Lock translation and twist, while allowing rope-like bending.
         _lock_d6_trans_and_rotx(joint)
-        joint.GetAttribute("limit:rotY:physics:low").Set(1.0)
-        joint.GetAttribute("limit:rotY:physics:high").Set(-1.0)
-        joint.GetAttribute("limit:rotZ:physics:low").Set(1.0)
-        joint.GetAttribute("limit:rotZ:physics:high").Set(-1.0)
+        for dof in ("rotY", "rotZ"):
+            joint.GetAttribute(f"limit:{dof}:physics:low").Set(-110.0)
+            joint.GetAttribute(f"limit:{dof}:physics:high").Set(110.0)
+            UsdPhysics.DriveAPI.Apply(joint, dof)
+            joint.GetAttribute(f"drive:{dof}:physics:damping").Set(rope_damping)
+            joint.GetAttribute(f"drive:{dof}:physics:stiffness").Set(rope_stiffness)
 
     if to_prim is not None:
-        # Use a fully-locked D6 joint.  Put to_prim first so createJoint
-        # places the joint prim under the rope hierarchy (nearest writable
-        # parent of links[0]), NOT inside the drone's USD reference.
+        # Point attachment between the drone and rope top. Preserve the
+        # automatically computed joint rotations so the vertical capsule is not
+        # forced to share the drone body's orientation.
         joint = script_utils.createJoint(stage, "D6", to_prim, links[0])
         joint.GetAttribute("physics:excludeFromArticulation").Set(exclude_from_articulation)
-        # Override local anchors — zero offset between body origins.
         joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(0.0, 0.0, 0.0))
-        joint.GetAttribute("physics:localRot0").Set(Gf.Quatf(1.0))
         joint.GetAttribute("physics:localPos1").Set(Gf.Vec3f(0.0, 0.0, 0.0))
-        joint.GetAttribute("physics:localRot1").Set(Gf.Quatf(1.0))
-        # Lock ALL 6 DOFs → equivalent to FixedJoint
         _lock_d6_trans_and_rotx(joint)
-        joint.GetAttribute("limit:rotY:physics:low").Set(1.0)
-        joint.GetAttribute("limit:rotY:physics:high").Set(-1.0)
-        joint.GetAttribute("limit:rotZ:physics:low").Set(1.0)
-        joint.GetAttribute("limit:rotZ:physics:high").Set(-1.0)
+        for dof in ("rotY", "rotZ"):
+            joint.GetAttribute(f"limit:{dof}:physics:low").Set(-110.0)
+            joint.GetAttribute(f"limit:{dof}:physics:high").Set(110.0)
+            UsdPhysics.DriveAPI.Apply(joint, dof)
+            joint.GetAttribute(f"drive:{dof}:physics:damping").Set(rope_damping)
+            joint.GetAttribute(f"drive:{dof}:physics:stiffness").Set(rope_stiffness)
 
     return links
 
@@ -442,5 +440,4 @@ def create_net(
             edges_v.append((capsule.GetPrim(), a, b))
 
     return {"nodes": node_prims, "edges_h": edges_h, "edges_v": edges_v}
-
 

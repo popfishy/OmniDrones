@@ -439,16 +439,40 @@ class RigidPrimView(_RigidPrimView):
 
     @require_sim_initialized
     def initialize(self, physics_sim_view: omni.physics.tensors.SimulationView = None):
+        if physics_sim_view is None:
+            physics_sim_view = SimulationContext.instance()._physics_sim_view
         super().initialize(physics_sim_view)
         self.shape = torch.arange(self.count).reshape(self.shape).shape
         return self
+
+    def _ensure_gpu_physics_view(self):
+        """Recreate an invalidated tensor view instead of touching USD/CPU APIs."""
+        # XFormPrimView.__init__ queries poses before RigidPrimView.__init__ has
+        # finished creating its rigid/contact bookkeeping.
+        if not hasattr(self, "_track_contact_forces"):
+            return
+        if self._physics_view is None and "cuda" in str(self._device):
+            physics_sim_view = SimulationContext.instance()._physics_sim_view
+            if physics_sim_view is None:
+                raise RuntimeError(
+                    f"PhysX tensor simulation view is unavailable for {self._name}."
+                )
+            self.initialize(physics_sim_view)
 
     # TODO:@yjq 修改api调用方法，修复传入的usd参数不匹配的问题。 **kwargs
     def get_world_poses(
         self, env_indices: Optional[torch.Tensor] = None, clone: bool = True, **kwargs
     ) -> Tuple[torch.Tensor, torch.Tensor]:
+        self._ensure_gpu_physics_view()
         indices = self._resolve_env_indices(env_indices)
-        pos, rot = super().get_world_poses(indices, clone)
+        if self._physics_view is not None:
+            poses = self._physics_view.get_transforms()[indices]
+            if clone:
+                poses = poses.clone()
+            pos = poses[..., :3]
+            rot = poses[..., [6, 3, 4, 5]]
+        else:
+            pos, rot = super().get_world_poses(indices, clone)
         return pos.unflatten(0, self.shape), rot.unflatten(0, self.shape)
 
     def set_world_poses(
@@ -457,6 +481,7 @@ class RigidPrimView(_RigidPrimView):
         orientations: Optional[torch.Tensor] = None,
         env_indices: Optional[torch.Tensor] = None,
     ) -> None:
+        self._ensure_gpu_physics_view()
         indices = self._resolve_env_indices(env_indices)
         if self._physics_view is not None:
             # GPU 路径：直接操作 tensor
@@ -468,14 +493,9 @@ class RigidPrimView(_RigidPrimView):
                     poses[indices, 3:] = orientations.reshape(-1, 4)[:, [1, 2, 3, 0]]
                 self._physics_view.set_transforms(poses, indices)
             return
-        # CPU 回退：_physics_view 被 timeline STOP 清除时走 USD 路径
-        # 如果 orientations 为 None，用 identity 四元数填充（[1,0,0,0] = w,x,y,z）
+        # CPU-only fallback. A CUDA scene must never reach this branch.
         _positions = positions.reshape(-1, 3) if positions is not None else None
-        _orientations = (orientations.reshape(-1, 4) if orientations is not None
-                         else torch.zeros(len(indices), 4, device=positions.device)
-                         if positions is not None else None)
-        if _orientations is not None and orientations is None:
-            _orientations[:, 0] = 1.0  # identity quaternion
+        _orientations = orientations.reshape(-1, 4) if orientations is not None else None
         return _RigidPrimView.set_world_poses(
             self,
             positions=_positions,
@@ -486,13 +506,27 @@ class RigidPrimView(_RigidPrimView):
     def get_velocities(
         self, env_indices: Optional[torch.Tensor] = None, clone: bool = True
     ) -> torch.Tensor:
+        self._ensure_gpu_physics_view()
         indices = self._resolve_env_indices(env_indices)
-        return super().get_velocities(indices, clone).unflatten(0, self.shape)
+        if self._physics_view is not None:
+            velocities = self._physics_view.get_velocities()[indices]
+            if clone:
+                velocities = velocities.clone()
+        else:
+            velocities = super().get_velocities(indices, clone)
+        return velocities.unflatten(0, self.shape)
 
     def set_velocities(
         self, velocities: torch.Tensor, env_indices: Optional[torch.Tensor] = None
     ) -> torch.Tensor:
+        self._ensure_gpu_physics_view()
         indices = self._resolve_env_indices(env_indices)
+        if self._physics_view is not None:
+            with disable_warnings(self._physics_sim_view):
+                data = self._physics_view.get_velocities()
+                data[indices] = velocities.reshape(-1, 6)
+                self._physics_view.set_velocities(data, indices)
+            return
         return super().set_velocities(velocities.reshape(-1, 6), indices)
 
     def get_net_contact_forces(

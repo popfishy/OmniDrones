@@ -120,7 +120,10 @@ class MultirotorBase(RobotBase):
             # prim_paths_expr=f"{self.prim_paths_expr}/rotor_[0-{self.num_rotors-1}]",
             prim_paths_expr=f"{self.prim_paths_expr}/rotor_*",
             name="rotors",
-            shape=(*self.shape, self.num_rotors)
+            shape=(*self.shape, self.num_rotors),
+            # Views are created after sim.reset(); rewriting USD xform ops here
+            # is illegal with the Direct GPU API enabled.
+            reset_xform_properties=False,
         )
         self.rotors_view.initialize()
 
@@ -431,4 +434,3 @@ def separation(p0, p1, p1_d):
     r_displacement = rel_pos - z_displacement
     r_distance = torch.norm(r_displacement, dim=-1, keepdim=True)
     return z_distance, r_distance
-

@@ -25,18 +25,16 @@ from typing import Sequence, Union
 
 import omni.isaac.core.utils.prims as prim_utils
 import omni.isaac.core.utils.stage as stage_utils
-import omni.physx.scripts.utils as script_utils
 import torch
 
 from omni_drones.views import RigidPrimView
 from pxr import UsdPhysics
 
-import omni_drones.utils.kit as kit_utils
 import omni_drones.utils.scene as scene_utils
+import omni_drones.utils.kit as kit_utils
 
 from omni_drones.robots import RobotBase, RobotCfg
 from omni_drones.robots.drone import MultirotorBase
-from omni_drones.utils.torch import quat_axis
 from dataclasses import dataclass
 
 
@@ -50,6 +48,8 @@ class NetCaptureCfg(RobotCfg):
     rope_link_length: float = 0.06
     node_mass: float = 0.01
     corner_mass: float = 0.02
+    solver_position_iteration_count: int = 8
+    solver_velocity_iteration_count: int = 2
 
     def __post_init__(self):
         if self.num_drones not in (4, 6):
@@ -58,11 +58,11 @@ class NetCaptureCfg(RobotCfg):
 
 class NetCaptureGroup(RobotBase):
     """
-    Group of drones + net + ropes as INDEPENDENT rigid bodies (NOT a PhysX articulation).
+    Group of drones + net + ropes as independent rigid bodies (not an articulation).
 
     The 2D net grid contains cycles (quadrilateral loops), which are forbidden
-    in PhysX articulations.  Each drone keeps its own ArticulationRoot; ropes and
-    net nodes/edges are standalone RigidBodies connected by ordinary D6 joints.
+    in PhysX articulations. The drone articulation roots are removed, and every
+    component is connected by ordinary D6 joints under one Group Xform.
     """
 
     def __init__(
@@ -76,9 +76,8 @@ class NetCaptureGroup(RobotBase):
         if isinstance(drone, str):
             drone = MultirotorBase.REGISTRY[drone]()
         # Drone uses RigidPrimView (not ArticulationView) for state/forces,
-        # matching the TransportationGroup pattern.  The drone USD still has
-        # ArticulationRootAPI for the rotor joints, but the Python wrapper
-        # interacts through RigidPrimView + applied forces.
+        # matching the TransportationGroup pattern. spawn() strips the USD
+        # articulation root before the shared D6 graph is initialized.
         drone.is_articulation = False
         self.drone = drone
         self.translations = []
@@ -91,6 +90,8 @@ class NetCaptureGroup(RobotBase):
         self.rope_link_length = cfg.rope_link_length
         self.node_mass = cfg.node_mass
         self.corner_mass = cfg.corner_mass
+        self.solver_position_iteration_count = cfg.solver_position_iteration_count
+        self.solver_velocity_iteration_count = cfg.solver_velocity_iteration_count
 
         self.alpha = 0.9
 
@@ -150,20 +151,15 @@ class NetCaptureGroup(RobotBase):
             # ---- 3. Spawn drones (under Group, matching TransportHover pattern) + ropes ----
             for i in range(self.num_drones):
                 drone_path = f"{prim_path}/{self.drone.name.lower()}_{i}"
-                drone_prim = self.drone.spawn(
+                self.drone.spawn(
                     translations=drone_translations[i],
                     prim_paths=[drone_path],
-                )[0]
+                )
 
-                # Keep ArticulationRootAPI — let the drone remain a PhysX articulation.
-                # The FixedJoint to the rope will be a cross-domain constraint,
-                # which PhysX 5 should handle via excludeFromArticulation=True.
-                #
-                # Previously we removed ArticulationRootAPI, but that caused the
-                # drone's physics body (as part of a USD reference) to behave
-                # unpredictably with FixedJoint localPos=0.
-                # stage = stage_utils.get_current_stage()
-                # drone_root = stage.GetPrimAtPath(drone_path)
+                # The cyclic net cannot belong to a reduced-coordinate
+                # articulation. Keep the drone wrapper on RigidPrimView and strip
+                # the referenced USD's articulation root so the whole system uses
+                # one ordinary rigid-body/D6 constraint graph.
                 stage = stage_utils.get_current_stage()
                 drone_root = stage.GetPrimAtPath(drone_path)
                 drone_root.RemoveAPI(UsdPhysics.ArticulationRootAPI)
@@ -192,6 +188,17 @@ class NetCaptureGroup(RobotBase):
                     enable_collision=False,
                     exclude_from_articulation=False,
                 )
+
+            # The net is a dense cyclic D6 graph rather than an articulation.
+            # Give every connected rigid body the same local solver budget so
+            # ground impacts do not leave large positional residuals in a few
+            # rope joints.  This is intentionally scoped to NetCapture instead
+            # of increasing global simulation substeps for every environment.
+            kit_utils.set_nested_rigid_body_properties(
+                prim_path,
+                solver_position_iteration_count=self.solver_position_iteration_count,
+                solver_velocity_iteration_count=self.solver_velocity_iteration_count,
+            )
 
             prims.append(xform)
 
@@ -223,7 +230,7 @@ class NetCaptureGroup(RobotBase):
         # RigidPrimView for net nodes (under the group)
         self.net_nodes_view = RigidPrimView(
             f"{self.prim_paths_expr}/net/node_*",
-            reset_xform_properties=True,
+            reset_xform_properties=False,
             track_contact_forces=track_contact_forces,
         )
         self.net_nodes_view.initialize()
@@ -231,14 +238,14 @@ class NetCaptureGroup(RobotBase):
         # RigidPrimView for net edge capsules
         self.net_edges_view = RigidPrimView(
             f"{self.prim_paths_expr}/net/edge_*/capsule",
-            reset_xform_properties=True,
+            reset_xform_properties=False,
         )
         self.net_edges_view.initialize()
 
         # RigidPrimView for D6 rope segments
         self.rope_segs_view = RigidPrimView(
             f"{self.prim_paths_expr}/rope_*/seg_*",
-            reset_xform_properties=True,
+            reset_xform_properties=False,
         )
         self.rope_segs_view.initialize()
 

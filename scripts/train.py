@@ -1,9 +1,11 @@
-import ctypes
-ctypes.CDLL("libX11.so.6").XInitThreads()
-
 import logging
 import os
 import time
+
+if os.environ.get("DISPLAY"):
+    import ctypes
+
+    ctypes.CDLL("libX11.so.6").XInitThreads()
 
 import hydra
 import torch
@@ -44,6 +46,8 @@ def main(cfg):
     # 初始化Isaac Sim仿真进程（必须先启动，否则环境无法加载）
     simulation_app = init_simulation_app(cfg)
     run = init_wandb(cfg)
+    run_dir = run.dir
+    os.makedirs(run_dir, exist_ok=True)
     setproctitle(run.name)
     print(OmegaConf.to_yaml(cfg))
 
@@ -205,7 +209,7 @@ def main(cfg):
         info.update(policy.train_op(data.to_tensordict()))
 
         # 3. 评估（生成视频，上传到WandB）
-        if eval_interval > 0 and i % eval_interval == 0:
+        if eval_interval > 0 and (i + 1) % eval_interval == 0:
             logging.info(f"Eval at {collector._frames} steps.")
             info.update(evaluate())
             env.train()
@@ -214,7 +218,7 @@ def main(cfg):
         # 4. 保存模型
         if save_interval > 0 and i % save_interval == 0:
             try:
-                ckpt_path = os.path.join(run.dir, f"checkpoint_{collector._frames}.pt")
+                ckpt_path = os.path.join(run_dir, f"checkpoint_{collector._frames}.pt")
                 torch.save(policy.state_dict(), ckpt_path)
                 logging.info(f"Saved checkpoint to {str(ckpt_path)}")
             except AttributeError:
@@ -235,7 +239,7 @@ def main(cfg):
     run.log(info)
 
     try:
-        ckpt_path = os.path.join(run.dir, "checkpoint_final.pt")
+        ckpt_path = os.path.join(run_dir, "checkpoint_final.pt")
         torch.save(policy.state_dict(), ckpt_path)
 
         model_artifact = wandb.Artifact(

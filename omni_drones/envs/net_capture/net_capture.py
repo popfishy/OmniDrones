@@ -21,7 +21,6 @@
 # SOFTWARE.
 
 
-import carb
 import omni.usd
 import torch
 import torch.distributions as D
@@ -37,14 +36,11 @@ from torchrl.data import (
 )
 
 from omni_drones.envs.isaac_env import AgentSpec, IsaacEnv
-from omni_drones.views import ArticulationView, RigidPrimView
-import omni_drones.utils.kit as kit_utils
+from omni_drones.views import XFormPrimView
 from omni_drones.utils.torch import (
     cpos,
     off_diag,
     others,
-    quat_axis,
-    euler_to_quaternion,
 )
 from omni_drones.robots.drone import MultirotorBase
 
@@ -113,17 +109,18 @@ class NetCapture(IsaacEnv):
         self.group.initialize()
 
         # Target pose (position + orientation) — the object drones must capture.
-        # RigidPrimView with disable_gravity + no collision (visual marker only).
-        self.target = RigidPrimView(
+        # Visual-only markers must stay outside PhysX. Updating a rigid body's USD
+        # transform is illegal while the Direct GPU API is enabled.
+        self.target = XFormPrimView(
             "/World/envs/.*/target",
             reset_xform_properties=False,
         )
         self.target.initialize()
 
         # Heading indicator arrow (visual-only)
-        self.target_heading_view = RigidPrimView(
+        self.target_heading_view = XFormPrimView(
             "/World/envs/.*/target_heading",
-            reset_xform_properties=True,
+            reset_xform_properties=False,
         )
         self.target_heading_view.initialize()
 
@@ -139,11 +136,6 @@ class NetCapture(IsaacEnv):
         self.init_net_nodes_vels = torch.zeros_like(self.group.net_nodes_view.get_velocities())
         self.init_net_edges_vels = torch.zeros_like(self.group.net_edges_view.get_velocities())
         self.init_rope_segs_vels = torch.zeros_like(self.group.rope_segs_view.get_velocities())
-
-        # Debug: dump init poses
-        carb.log_warn(f"init drone pos  (env_0): {self.init_drone_pos[0]}")
-        carb.log_warn(f"init rope segs (env_0, first 4): {self.init_rope_segs_pos[:4]}")
-        carb.log_warn(f"init net nodes (env_0, first 4): {self.init_net_nodes_pos[:4]}")
 
         # Random initial position offset for episode variety
         init_offset_cfg = cfg.task.get("init_drone_offset", [1.0, 1.0, 0.5])
@@ -182,6 +174,12 @@ class NetCapture(IsaacEnv):
             net_spacing=self.cfg.task.net_spacing,
             rope_links=self.cfg.task.rope_links,
             rope_link_length=self.cfg.task.rope_link_length,
+            solver_position_iteration_count=self.cfg.task.get(
+                "solver_position_iteration_count", 8
+            ),
+            solver_velocity_iteration_count=self.cfg.task.get(
+                "solver_velocity_iteration_count", 2
+            ),
         )
 
         self.group = NetCaptureGroup(drone=self.drone, cfg=group_cfg)
@@ -190,40 +188,30 @@ class NetCapture(IsaacEnv):
 
         self.group.spawn(translations=[(0, 0, 3.0)], enable_collision=True)
 
-        # Target visual — matching TransportHover pattern (DynamicCuboid).
-        from omni.isaac.core.objects import DynamicCuboid
+        # Visual-only target and heading marker. Do not apply RigidBodyAPI.
+        from pxr import UsdGeom, Gf
         target_size = getattr(self.cfg.task, "target_size", [0.3, 0.3, 0.3])
 
-        DynamicCuboid(
+        target = UsdGeom.Cube.Define(
+            omni.usd.get_context().get_stage(),
             "/World/envs/env_0/target",
-            translation=torch.tensor([0., 0., 2.0]),
-            scale=torch.tensor(target_size),
-            color=torch.tensor([0.8, 0.1, 0.1]),
         )
-        kit_utils.set_collision_properties(
-            "/World/envs/env_0/target",
-            collision_enabled=False
-        )
-        kit_utils.set_rigid_body_properties(
-            "/World/envs/env_0/target",
-            disable_gravity=True
-        )
+        target.CreateSizeAttr(1.0)
+        target.CreateDisplayColorAttr().Set([(0.8, 0.1, 0.1)])
+        target.AddTranslateOp().Set(Gf.Vec3f(0, 0, 2.0))
+        target.AddOrientOp().Set(Gf.Quatf(1.0))
+        target.AddScaleOp().Set(Gf.Vec3f(*target_size))
 
-        # TODO: Add proper axis/heading visualization on the target frame
-        # to indicate its orientation in the video.
-        from pxr import UsdGeom, Gf
         arrow = UsdGeom.Capsule.Define(
             omni.usd.get_context().get_stage(),
             "/World/envs/env_0/target_heading",
         )
-        arrow.CreateAxisAttr("X")
+        arrow.CreateAxisAttr("Z")
         arrow.CreateHeightAttr(0.3)
         arrow.CreateRadiusAttr(0.015)
+        arrow.CreateDisplayColorAttr().Set([(0.9, 0.8, 0.1)])
         arrow.AddTranslateOp().Set(Gf.Vec3f(0, 0, 2.0))
-        kit_utils.set_rigid_body_properties(
-            arrow.GetPrim().GetPath(), disable_gravity=True)
-        kit_utils.set_collision_properties(
-            arrow.GetPrim().GetPath(), collision_enabled=False)
+        arrow.AddOrientOp().Set(Gf.Quatf(1.0))
 
         return ["/World/defaultGroundPlane"]
 
@@ -290,13 +278,12 @@ class NetCapture(IsaacEnv):
         target_pos = self.target_pos_dist.sample(env_ids.shape)
         self.target_pos[env_ids] = target_pos
 
-        # Group-level reset first (matching TransportHover pattern)
+        # NetCaptureGroup owns the drone reset, so invoke it exactly once.
         self.group._reset_idx(env_ids)
-        self.drone._reset_idx(env_ids)
 
         # Random offset for the whole drone-net-rope system.
         # Applied uniformly to ALL bodies so relative positions stay coherent.
-        offset = self.init_pos_dist.sample((len(env_ids), 1))
+        offset = self.init_pos_dist.sample((len(env_ids),))
 
         # --- Reset all body positions with uniform offset ---
         n_nodes = self.n_nodes
@@ -304,35 +291,49 @@ class NetCapture(IsaacEnv):
         n_segs = self.init_rope_segs_pos.shape[0] // self.num_envs
 
         # Drones + rotors
-        d_pos = (self.init_drone_pos[env_ids] + offset).reshape(-1, 3)
+        d_pos = (self.init_drone_pos[env_ids] + offset.unsqueeze(1)).reshape(-1, 3)
         self.drone.set_world_poses(d_pos, self.init_drone_rot[env_ids].reshape(-1, 4), env_ids)
         self.drone.set_velocities(self.init_drone_vels[env_ids].reshape(-1, 6), env_ids)
 
-        r_pos = (self.init_rotor_pos[env_ids] + offset.unsqueeze(1)).reshape(-1, 3)
+        r_pos = (self.init_rotor_pos[env_ids] + offset[:, None, None, :]).reshape(-1, 3)
         self.drone.rotors_view.set_world_poses(r_pos, self.init_rotor_rot[env_ids], env_ids)
         self.drone.rotors_view.set_velocities(self.init_rotor_vels[env_ids].reshape(-1, 6), env_ids)
 
         # Net nodes + edges
         n_ids = self._flat_env_ids(env_ids, n_nodes)
-        net_pos = (self.init_net_nodes_pos[n_ids] + offset.unsqueeze(1)).reshape(-1, 3)
-        self.group.net_nodes_view.set_world_poses(net_pos, None, n_ids)
+        net_pos = self.init_net_nodes_pos[n_ids].reshape(len(env_ids), n_nodes, 3)
+        net_pos = (net_pos + offset.unsqueeze(1)).reshape(-1, 3)
+        net_rot = self.init_net_nodes_rot[n_ids].reshape(-1, 4)
+        self.group.net_nodes_view.set_world_poses(net_pos, net_rot, n_ids)
         self.group.net_nodes_view.set_velocities(self.init_net_nodes_vels[n_ids], n_ids)
 
         e_ids = self._flat_env_ids(env_ids, n_edges)
-        edge_pos = (self.init_net_edges_pos[e_ids] + offset.unsqueeze(1)).reshape(-1, 3)
-        self.group.net_edges_view.set_world_poses(edge_pos, None, e_ids)
+        edge_pos = self.init_net_edges_pos[e_ids].reshape(len(env_ids), n_edges, 3)
+        edge_pos = (edge_pos + offset.unsqueeze(1)).reshape(-1, 3)
+        edge_rot = self.init_net_edges_rot[e_ids].reshape(-1, 4)
+        self.group.net_edges_view.set_world_poses(edge_pos, edge_rot, e_ids)
         self.group.net_edges_view.set_velocities(self.init_net_edges_vels[e_ids], e_ids)
 
         # Rope segments
         s_ids = self._flat_env_ids(env_ids, n_segs)
-        seg_pos = (self.init_rope_segs_pos[s_ids] + offset.unsqueeze(1)).reshape(-1, 3)
-        self.group.rope_segs_view.set_world_poses(seg_pos, None, s_ids)
+        seg_pos = self.init_rope_segs_pos[s_ids].reshape(len(env_ids), n_segs, 3)
+        seg_pos = (seg_pos + offset.unsqueeze(1)).reshape(-1, 3)
+        seg_rot = self.init_rope_segs_rot[s_ids].reshape(-1, 4)
+        self.group.rope_segs_view.set_world_poses(seg_pos, seg_rot, s_ids)
         self.group.rope_segs_view.set_velocities(self.init_rope_segs_vels[s_ids], s_ids)
+
+        # The simplified task uses a fixed upward capture heading.
+        heading_vec = torch.zeros(len(env_ids), 3, device=self.device)
+        heading_vec[:, 2] = 1.0
+        self.target_heading_vec[env_ids] = heading_vec
 
         # Target visual markers
         world_pos = target_pos + self.envs_positions[env_ids]
-        self.target.set_world_poses(positions=world_pos, env_indices=env_ids)
-        self.target_heading_view.set_world_poses(positions=world_pos, env_indices=env_ids)
+        self.target.set_world_poses(positions=world_pos, indices=env_ids)
+        self.target_heading_view.set_world_poses(
+            positions=world_pos + heading_vec * 0.15,
+            indices=env_ids,
+        )
 
         self.stats[env_ids] = 0.
 
@@ -376,7 +377,7 @@ class NetCapture(IsaacEnv):
         v1 = corner_pos[:, 1] - corner_pos[:, 0]  # n02 - n00
         v2 = corner_pos[:, 2] - corner_pos[:, 0]  # n20 - n00
         self.net_normal = torch.nn.functional.normalize(
-            torch.cross(v1, v2, dim=-1), dim=-1
+            torch.cross(v2, v1, dim=-1), dim=-1
         )  # (num_envs, 3)
 
         # Target position in env frame

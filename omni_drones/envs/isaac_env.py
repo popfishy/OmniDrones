@@ -43,6 +43,7 @@ from torchrl.envs import EnvBase
 from omni_drones.robots.robot import RobotBase
 from omni_drones.utils.torchrl import AgentSpec
 
+enable_extension("omni.isaac.debug_draw")
 from omni.isaac.debug_draw import _debug_draw
 
 class DebugDraw:
@@ -89,7 +90,7 @@ class IsaacEnv(EnvBase):
         # store inputs to class
         self.cfg = cfg
         self.enable_render(not headless)
-        self.enable_viewport = True
+        self.enable_viewport = not headless or cfg.get("record_video", False)
         # extract commonly used parameters
         self.num_envs = self.cfg.env.num_envs
         self.max_episode_length = self.cfg.env.max_episode_length   # 从 cfg 读取，默认 500
@@ -252,7 +253,9 @@ class IsaacEnv(EnvBase):
             env_mask = torch.ones(self.num_envs, dtype=bool, device=self.device)
         env_ids = env_mask.nonzero().squeeze(-1)
         self._reset_idx(env_ids)
-        # self.sim.step(render=False)
+        # Commit tensor pose/velocity writes and let PhysX settle constraints
+        # before observations are read from the reset state.
+        self.sim.step(render=False)
         self.progress_buf[env_ids] = 0.
         tensordict = TensorDict({}, self.batch_size, device=self.device)
         tensordict.update(self._compute_state_and_obs())
@@ -426,4 +429,3 @@ class _AgentSpecView(Dict[str, AgentSpec]):
     def __setitem__(self, k: str, v: AgentSpec) -> None:
         v._env = self.env
         return self.env._agent_spec.__setitem__(k, v)
-

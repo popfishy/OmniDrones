@@ -5,6 +5,10 @@ hydra:
     - file://../cfg
 
 headless: true
+# Isaac Sim 4.1 Direct-GPU tensor views are invalidated by the current
+# in-process Replicator evaluation path. Train headlessly first; record policy
+# videos in a separate evaluation process.
+record_video: false
 
 sim: ${task.sim}
 env: ${task.env}

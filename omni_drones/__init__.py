@@ -33,14 +33,19 @@ CONFIG_PATH = os.path.join(os.path.dirname(__file__), os.path.pardir, "cfg")
 def init_simulation_app(cfg):
     # launch the simulator
     config = {"headless": cfg["headless"], "anti_aliasing": 1}
-    # load cheaper kit config in headless
-    # if cfg.headless:
-    #     app_experience = f"{os.environ['EXP_PATH']}/omni.isaac.sim.python.gym.headless.kit"
-    # else:
-    #     app_experience = f"{os.environ['EXP_PATH']}/omni.isaac.sim.python.kit"
-    app_experience = f"{os.environ['EXP_PATH']}/omni.isaac.sim.python.kit"
+    if cfg["headless"]:
+        # The lightweight headless Gym experience does not preload the viewport
+        # stack. Enabling it later for a recording can invalidate Direct-GPU
+        # tensor views, so select the rendering Gym experience up front.
+        experience = (
+            "omni.isaac.sim.python.gym.kit"
+            if cfg.get("record_video", False)
+            else "omni.isaac.sim.python.gym.headless.kit"
+        )
+        app_experience = f"{os.environ['EXP_PATH']}/{experience}"
+    else:
+        app_experience = f"{os.environ['EXP_PATH']}/omni.isaac.sim.python.kit"
     simulation_app = SimulationApp(config, experience=app_experience)
-    # simulation_app = SimulationApp(config)
     return simulation_app
 
 

@@ -2,7 +2,44 @@
 
 **日期**: 2026-06-11
 **Isaac Sim 版本**: 4.1.0
-**结论**: 环境逻辑正确，GPU 模式下 PhysX timeline STOP 事件导致 `RigidPrimView._physics_view` 被清空，GPU API 回退到 CPU 路径触发 PxRigidDynamic 非法 API 调用。
+**当前结论（2026-07-16）**: 问题已定位并修复。旧“复杂约束图导致所有绳段塌缩”的证据来自把 orientation 当成 position；训练中真正的故障是 Direct GPU 模式下视图失效/初始化写 USD，触发非法 CPU PhysX API，再叠加绳端全锁旋转造成的过约束。
+
+## 0. 2026-07-16 最终诊断与验证
+
+### 实际根因
+
+1. `RigidPrimView.get_world_poses()` 返回 `(positions, orientations)`，旧 Stage 5 脚本使用 `_, rope_pos = ...`，把四元数 `(0.71, 0, 0.71)` 等误报为塌缩坐标。
+2. 无头训练仍加载完整 GUI Kit experience，并无条件初始化 X11；纯无头环境应使用 `omni.isaac.sim.python.gym.headless.kit`。
+3. `reset_xform_properties=True` 和失效的 tensor handle 会让自定义 `RigidPrimView` 回退到 USD/CPU 写入；Direct GPU API 下这会产生 `PxRigidDynamic::setGlobalPose/setLinearVelocity` illegal 警告，状态不能可靠复位。
+4. drone↔rope 与 rope↔net 两端使用全锁 D6，会强迫竖直胶囊与无人机姿态一致，使第一段内部关节初始残差约 `7.95 cm`。端点应为锁平移、允许 rotY/rotZ 摆动的点连接。
+5. RL reset 路径还有独立问题：视觉 target 缺少 `xformOp:orient`、多环境 offset 广播错误、net/rope reset 未恢复 orientation、target heading 初始化为零。
+
+### 已实施修复
+
+- 无头模式使用 headless Kit experience；`train.py` 仅在 `DISPLAY` 非空时初始化 X11。
+- `use_flatcache: false`，自定义 `RigidPrimView` 复用共享 PhysX tensor view，并在 handle 失效时重建；GPU 模式不再回退到 CPU/裸 USD 物理写入。
+- net、edge、rope、rotor views 使用 `reset_xform_properties=False`。
+- target/heading 改为纯视觉 Xform，并预建 translate/orient ops。
+- 绳索两端改为点连接；NetCapture Group 内所有刚体使用局部 solver budget `8/2`。
+- soft reset 后执行一次 `sim.step(render=False)` 结算 GPU 约束，并完整恢复所有刚体 pose/velocity。
+
+### GPU 实测结果
+
+| 测试 | 结果 |
+|---|---|
+| 1 env，post-reset | 4/4 绳通过；端点约 `0.1 mm`，内部最大约 `19.9 mm` |
+| 1 env，自由落体 150 步 | 4/4 绳端保持连接；系统从 z=3.82 正常落到地面 |
+| 4 env，post-reset | 16/16 绳通过；192 个绳段具有 192 个真实位置 |
+| 4 env，硬着陆 150 步 | 32 个端点均保持亚毫米连接；少数内部 D6 瞬时残差约 `5.5 cm`，属于撞地残差而非断绳 |
+| 真实 MAPPO 训练 | 4 env、256 frames、多个 episode reset、policy update、final eval、checkpoint 全部通过；rollout 约 `551 FPS` |
+
+训练过程中不再出现 Direct GPU 的 `PxRigidDynamic::setGlobalPose/setLinearVelocity/setAngularVelocity` illegal API 报错。
+
+### 当前录像限制（2026-07-16 追加）
+
+上述结论适用于 `record_video=false` 的纯无头训练。Isaac Sim 4.1 在同一进程中启用 Replicator viewport 评估时，会再次触发 Direct GPU 不允许的 CPU 刚体同步，并使 PhysX tensor views 失效。因此 `scripts/train.yaml` 当前默认关闭录像；策略训练、评估统计和 checkpoint 保存仍正常执行。中间视频应改由独立评估进程从 checkpoint 生成，不能在当前训练进程内直接开启 `record_video=true`。
+
+以下旧章节保留为历史诊断记录；其中“GPU 初始化把绳段搬到固定坐标”和“GPU/CPU fallback 可作为正常运行路径”的描述均已被上面的最终验证取代。
 
 ---
 
