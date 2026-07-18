@@ -2,7 +2,15 @@
 
 **日期**: 2026-06-11
 **Isaac Sim 版本**: 4.1.0
-**当前结论（2026-07-17）**: GPU 训练与 reset 故障已修复；随后确认视频中的无人机端“穿模”不是断绳，而是端点 D6 被错误地约束在无人机和首段绳索的刚体中心。本轮已把约束移到无人机底部挂点和胶囊物理端点，并完成 1/4 环境、短训练、checkpoint 与 RTX 回放验证。
+**当前结论（2026-07-18）**: GPU 训练/reset、绳索物理挂点和 RTX 回放错位均已修复。训练物理使用真实胶囊端点连接无人机底部；独立 RTX 回放会把无人机引用转换为纯视觉资产，避免 Replicator/PhysX 再次覆盖录制 pose。
+
+## 0B. 2026-07-18 RTX 回放错位修正
+
+第 48 帧截图中仍出现绳索伸到无人机上方，但同一物理 trace 显示四架无人机均正立、所有绳段均位于无人机下方，顶部锚点误差仅约 `10⁻⁷ m`。因此该现象不是训练物理约束脱离，而是 RTX 回放把完整 Hummingbird USD（包括 Articulation/RigidBody/Collision 和 rotor joints）引用到渲染场景后，Replicator 再次初始化 PhysX 并接管了无人机刚体变换；绳索和绳网仍按 trace 直接设置视觉 Xform，最终造成两套变换来源错位。
+
+同一 trace 的 A/B 验证结果：移除无人机引用子树的物理 API 并禁用 joints 后，第 48 帧的上方橙色绳段完全消失，绳索正确终止于无人机下方。
+
+正式修复位于 `scripts/render_netcapture_trace_isaac.py`：每个无人机引用加载后都会转换为纯视觉资产，移除 USD/PhysX articulation、rigid-body、collision、mass API，并禁用所有 physics joint。回放进程仍可加载 RTX/Replicator，但不再存在能够覆盖录制 pose 的无人机物理刚体。
 
 ## 0A. 2026-07-17 绳索挂点修正
 

@@ -143,7 +143,37 @@ def main() -> None:
 
         import omni.replicator.core as rep
         import omni.usd
-        from pxr import Gf, UsdGeom, UsdLux
+        from pxr import Gf, PhysxSchema, Usd, UsdGeom, UsdLux, UsdPhysics
+
+        def make_render_only(root_prim) -> tuple[int, int]:
+            """Remove physics ownership from a referenced visual asset subtree."""
+            usd_api_schemas = (
+                UsdPhysics.ArticulationRootAPI,
+                UsdPhysics.RigidBodyAPI,
+                UsdPhysics.CollisionAPI,
+                UsdPhysics.MassAPI,
+            )
+            physx_api_schemas = tuple(
+                schema
+                for schema in (
+                    getattr(PhysxSchema, "PhysxArticulationAPI", None),
+                    getattr(PhysxSchema, "PhysxRigidBodyAPI", None),
+                    getattr(PhysxSchema, "PhysxCollisionAPI", None),
+                )
+                if schema is not None
+            )
+            removed_apis = 0
+            disabled_joints = 0
+            for prim in list(Usd.PrimRange(root_prim)):
+                if prim.IsA(UsdPhysics.Joint):
+                    prim.SetActive(False)
+                    disabled_joints += 1
+                    continue
+                for schema in usd_api_schemas + physx_api_schemas:
+                    if prim.HasAPI(schema):
+                        prim.RemoveAPI(schema)
+                        removed_apis += 1
+            return removed_apis, disabled_joints
 
         print("Isaac RTX: creating render-only USD stage", flush=True)
         rep.settings.set_render_rtx_realtime(antialiasing="FXAA")
@@ -183,6 +213,8 @@ def main() -> None:
 
         # Real Hummingbird USD references under pose-controlled parent Xforms.
         drone_ops = []
+        removed_drone_apis = 0
+        disabled_drone_joints = 0
         for drone_idx in range(drone_pos.shape[1]):
             root = UsdGeom.Xform.Define(stage, f"/World/Drones/Drone_{drone_idx}")
             translate = root.AddTranslateOp()
@@ -191,7 +223,16 @@ def main() -> None:
                 f"/World/Drones/Drone_{drone_idx}/Model", "Xform"
             )
             model.GetReferences().AddReference(str(drone_usd))
+            removed_apis, disabled_joints = make_render_only(model)
+            removed_drone_apis += removed_apis
+            disabled_drone_joints += disabled_joints
             drone_ops.append((translate, orient))
+        print(
+            "Isaac RTX: converted drone references to render-only assets "
+            f"({removed_drone_apis} physics APIs removed, "
+            f"{disabled_drone_joints} joints disabled)",
+            flush=True,
+        )
 
         # Rope capsules use their recorded rigid-body poses.
         rope_ops = []
