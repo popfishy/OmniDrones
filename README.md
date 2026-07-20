@@ -62,7 +62,7 @@ python train.py algo=mappo headless=true task=Transport/TransportTrack \
 
 # 多无人机绳网捕捉
 python train.py algo=mappo headless=true task=NetCapture/NetCapture \
-  total_frames=100 wandb.mode=offline
+  total_frames=1000 wandb.mode=offline
 
 
 
