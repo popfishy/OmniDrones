@@ -53,6 +53,22 @@ class DebugDraw:
     def clear(self):
         self._draw.clear_lines()
 
+    def segments(
+        self,
+        starts: torch.Tensor,
+        ends: torch.Tensor,
+        size: float = 2.0,
+        color=(0.15, 0.25, 0.35, 1.0),
+    ):
+        starts = starts.detach().cpu().reshape(-1, 3).tolist()
+        ends = ends.detach().cpu().reshape(-1, 3).tolist()
+        self._draw.draw_lines(
+            starts,
+            ends,
+            [color] * len(starts),
+            [size] * len(starts),
+        )
+
     def plot(self, x: torch.Tensor, size=2.0, color=(1., 1., 1., 1.)):
         if not (x.ndim == 2) and (x.shape[1] == 3):
             raise ValueError("x must be a tensor of shape (N, 3).")
@@ -160,6 +176,14 @@ class IsaacEnv(EnvBase):
         )
 
         RobotBase._envs_positions = self.envs_positions.unsqueeze(1)
+
+        # Some complex articulation topologies cannot be faithfully reproduced
+        # by GridCloner. Tasks may rebuild their cloned physics prims here,
+        # after environment Xforms exist but before collision filtering and the
+        # first SimulationContext.reset() parse the stage.
+        post_clone = getattr(self, "_post_clone", None)
+        if callable(post_clone):
+            post_clone()
 
         # filter collisions within each environment instance
         physics_scene_path = self.sim.get_physics_context().prim_path
@@ -269,7 +293,10 @@ class IsaacEnv(EnvBase):
     def _step(self, tensordict: TensorDictBase) -> TensorDictBase:
         for substep in range(self.substeps):
             self._pre_sim_step(tensordict)
-            self.sim.step(self._should_render(substep))
+            render_now = self._should_render(substep) and not getattr(
+                self, "defer_render", False
+            )
+            self.sim.step(render_now)
         self._post_sim_step(tensordict)
         self.progress_buf += 1
         tensordict = TensorDict({}, self.batch_size, device=self.device)
@@ -292,8 +319,10 @@ class IsaacEnv(EnvBase):
         raise NotImplementedError
 
     def _set_seed(self, seed: Optional[int] = -1):
-        import omni.replicator.core as rep
-        rep.set_global_seed(seed)
+        if self.enable_viewport:
+            import omni.replicator.core as rep
+
+            rep.set_global_seed(seed)
         torch.manual_seed(seed)
 
     def _configure_simulation_flags(self, sim_params: dict = None):
@@ -331,9 +360,10 @@ class IsaacEnv(EnvBase):
             if self.enable_viewport:
                 # extension for window status bar
                 enable_extension("omni.kit.window.status_bar")
-        # enable isaac replicator extension
-        # note: moved here since it requires to have the viewport extension to be enabled first.
-        enable_extension("omni.replicator.isaac")
+            # Replicator depends on the viewport/RTX extension stack. Loading it
+            # in a numeric-only training process defeats headless isolation and
+            # can trigger Vulkan failures even when no frames are requested.
+            enable_extension("omni.replicator.isaac")
 
     def to(self, device) -> EnvBase:
         if torch.device(device) != self.device:

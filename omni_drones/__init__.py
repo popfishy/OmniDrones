@@ -32,7 +32,19 @@ CONFIG_PATH = os.path.join(os.path.dirname(__file__), os.path.pardir, "cfg")
 
 def init_simulation_app(cfg):
     # launch the simulator
-    config = {"headless": cfg["headless"], "anti_aliasing": 1}
+    config = {
+        "headless": cfg["headless"],
+        "anti_aliasing": 1,
+        # Isaac Sim defaults to multi-GPU rendering even on a single-GPU host.
+        # Explicitly disabling it avoids Vulkan device-loss during repeated
+        # headless RTX evaluator launches.
+        "multi_gpu": cfg.get("multi_gpu", False),
+        "max_gpu_count": 1,
+        "fast_shutdown": cfg.get("fast_shutdown", True),
+    }
+    resolution = cfg.get("viewer", {}).get("resolution", None)
+    if resolution is not None:
+        config["width"], config["height"] = resolution
     if cfg["headless"]:
         # The lightweight headless Gym experience does not preload the viewport
         # stack. Enabling it later for a recording can invalidate Direct-GPU

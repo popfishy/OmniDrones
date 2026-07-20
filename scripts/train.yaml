@@ -5,10 +5,11 @@ hydra:
     - file://../cfg
 
 headless: true
-# Isaac Sim 4.1 Direct-GPU tensor views are invalidated by the current
-# in-process Replicator evaluation path. Train headlessly first; record policy
-# videos in a separate evaluation process.
+# Keep high-throughput training numeric-only by default. NetCaptureCloth can
+# opt into native in-process Isaac RTX evaluation with record_video=true.
 record_video: false
+eval_only: false
+resume:
 
 sim: ${task.sim}
 env: ${task.env}

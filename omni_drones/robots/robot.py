@@ -159,6 +159,7 @@ class RobotBase(abc.ABC):
     def initialize(
         self,
         prim_paths_expr: str = None,
+        post_reset: bool = True,
     ):
         if SimulationContext.instance()._physics_sim_view is None:
             raise RuntimeError(
@@ -190,7 +191,8 @@ class RobotBase(abc.ABC):
 
         self._view.initialize()
         # set the default state
-        self._view.post_reset()
+        if post_reset:
+            self._view.post_reset()
         self.shape = torch.arange(self._view.count).reshape(-1, self.n).shape
 
         self.prim_paths = self._view.prim_paths
@@ -248,4 +250,3 @@ class RobotBase(abc.ABC):
 
     def get_state(self):
         raise NotImplementedError
-

@@ -87,10 +87,14 @@ class MultirotorBase(RobotBase):
     def initialize(
         self,
         prim_paths_expr: str = None,
-        track_contact_forces: bool = False
+        track_contact_forces: bool = False,
+        post_reset: bool = True,
     ):
         if self.is_articulation:
-            super().initialize(prim_paths_expr=prim_paths_expr)
+            super().initialize(
+                prim_paths_expr=prim_paths_expr,
+                post_reset=post_reset,
+            )
             self.base_link = RigidPrimView(
                 prim_paths_expr=f"{self.prim_paths_expr}/base_link",
                 name="base_link",
@@ -112,7 +116,10 @@ class MultirotorBase(RobotBase):
             else:
                 self.rotor_joint_indices = None
         else:
-            super().initialize(prim_paths_expr=f"{prim_paths_expr}/base_link")
+            super().initialize(
+                prim_paths_expr=f"{prim_paths_expr}/base_link",
+                post_reset=post_reset,
+            )
             self.base_link = self._view
             self.prim_paths_expr = prim_paths_expr
 

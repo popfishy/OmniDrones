@@ -228,6 +228,21 @@ class MAPPO:
         values = self.value_norm.denormalize(values)
         next_values = self.value_norm.denormalize(next_values)
 
+        finite_inputs = {
+            "rewards": rewards,
+            "values": values,
+            "next_values": next_values,
+        }
+        nonfinite = {
+            name: int((~torch.isfinite(tensor)).sum().item())
+            for name, tensor in finite_inputs.items()
+            if not torch.isfinite(tensor).all()
+        }
+        if nonfinite:
+            raise RuntimeError(
+                "MAPPO received non-finite rollout tensors: " + str(nonfinite)
+            )
+
         adv, ret = self.gae(rewards, dones, values, next_values)
         adv_mean = adv.mean()
         adv_std = adv.std()
@@ -242,7 +257,15 @@ class MAPPO:
         for epoch in range(self.cfg.ppo_epochs):
             batch = make_batch(tensordict, self.cfg.num_minibatches)
             for minibatch in batch:
-                infos.append(self._update(minibatch))
+                info = self._update(minibatch)
+                if info is not None:
+                    infos.append(info)
+
+        if not infos:
+            raise RuntimeError(
+                "MAPPO has no valid non-reset samples in this rollout. "
+                "Check environment termination/reset frequency."
+            )
 
         infos: TensorDict = torch.stack(infos).to_tensordict()
         infos = infos.apply(torch.mean, batch_size=[])
@@ -250,6 +273,8 @@ class MAPPO:
 
     def _update(self, tensordict: TensorDict):
         tensordict = tensordict[~tensordict["is_init"].squeeze(1)]
+        if tensordict.numel() == 0:
+            return None
         dist = self.actor.get_dist(tensordict)
         log_probs = dist.log_prob(tensordict[("agents", "action")])
         entropy = dist.entropy().mean()
@@ -272,6 +297,12 @@ class MAPPO:
         value_loss = torch.max(value_loss_original, value_loss_clipped)
 
         loss = policy_loss + entropy_loss + value_loss
+        if not torch.isfinite(loss):
+            raise RuntimeError(
+                "MAPPO loss became non-finite before backward: "
+                f"policy={policy_loss.item()}, value={value_loss.item()}, "
+                f"entropy={entropy.item()}"
+            )
         self.actor_opt.zero_grad()
         self.critic_opt.zero_grad()
         loss.backward()

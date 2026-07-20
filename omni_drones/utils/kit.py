@@ -24,6 +24,7 @@ def create_ground_plane(
     dynamic_friction: float = 1.0,
     restitution: float = 0.0,
     color: Sequence[float] | None = (0.065, 0.0725, 0.080),
+    collision: bool = True,
     **kwargs,
 ):
     """Spawns a ground plane into the scene.
@@ -39,6 +40,8 @@ def create_ground_plane(
         restitution: The coefficient of restitution. Defaults to 0.0.
         color: The color of the ground plane.
             Defaults to (0.065, 0.0725, 0.080).
+        collision: Whether the visual ground plane participates in physics.
+            Defaults to True.
 
     Keyword Args:
         usd_path: The USD path to the ground plane. Defaults to the asset path
@@ -86,7 +89,15 @@ def create_ground_plane(
             prim_path, predicate=lambda x: prim_utils.get_prim_type_name(x) == "Plane"
         )
     )
-    geom_prim = GeometryPrim(collision_prim_path, disable_stablization=False, collision=True)
+    geom_prim = GeometryPrim(
+        collision_prim_path,
+        disable_stablization=False,
+        collision=collision,
+    )
+    # Referenced ground assets already author CollisionAPI. Passing
+    # ``collision=False`` only avoids applying a new API; it does not disable an
+    # existing collider, so set the authored collisionEnabled attribute too.
+    geom_prim.set_collision_enabled(collision)
     geom_prim.apply_physics_material(material)
     # Change the color of the plane
     # Warning: This is specific to the default grid plane asset.

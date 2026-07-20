@@ -21,6 +21,8 @@
 # SOFTWARE.
 
 
+import logging
+
 import omni.usd
 import torch
 import torch.distributions as D
@@ -98,6 +100,8 @@ class NetCapture(IsaacEnv):
         self.reset_thres = cfg.task.reset_thres
         self.safe_distance = cfg.task.safe_distance
         self.action_scale = cfg.task.get("action_scale", 1.0)
+        self.invalid_state_reward = cfg.task.get("invalid_state_reward", -10.0)
+        self._bad_state_events = 0
 
         # Must be set before super().__init__() because _set_specs() uses them
         self.net_rows = cfg.task.net_rows
@@ -350,15 +354,68 @@ class NetCapture(IsaacEnv):
         self.effort = self.drone.apply_action(actions * self.action_scale)
 
     def _compute_state_and_obs(self):
-        self.drone_states = self.drone.get_state()
+        drone_states = self.drone.get_state()
 
-        # Net node states:
-        # RigidPrimView returns flat (total_nodes, 3) — reshape to (N, n_nodes, 3) first
-        # so get_env_poses can correctly subtract per-environment positions.
-        net_pos_world, _ = self.group.net_nodes_view.get_world_poses()
-        net_vel_world = self.group.net_nodes_view.get_velocities()
-        net_pos_world = net_pos_world.reshape(self.num_envs, -1, 3)
-        net_vel = net_vel_world.reshape(self.num_envs, -1, 6)
+        # Subclasses can provide the same ordered grid state from a different
+        # physical representation (for example a GPU particle cloth).
+        net_pos_world, net_vel = self._get_net_grid_state()
+        effort = getattr(
+            self,
+            "effort",
+            torch.zeros(
+                self.num_envs, self.drone.n, device=self.device
+            ),
+        )
+        invalid_state = ~(
+            torch.isfinite(drone_states).flatten(1).all(-1)
+            & torch.isfinite(net_pos_world).flatten(1).all(-1)
+            & torch.isfinite(net_vel).flatten(1).all(-1)
+            & torch.isfinite(effort).flatten(1).all(-1)
+        )
+        unsafe_state = self._get_unsafe_state(
+            drone_states, net_pos_world, net_vel
+        )
+        self._invalid_state = invalid_state.unsqueeze(-1)
+        self._unsafe_state = unsafe_state.unsqueeze(-1)
+        self._bad_state = self._invalid_state | self._unsafe_state
+
+        if self._bad_state.any():
+            count = int(self._bad_state.sum().item())
+            self._bad_state_events += count
+            if self._bad_state_events <= 10 or self._bad_state_events % 100 == 0:
+                logging.warning(
+                    "NetCapture safety termination: bad_envs=%s "
+                    "(nonfinite=%s, unsafe=%s, reasons=%s, cumulative=%s)",
+                    self._bad_state.squeeze(-1).nonzero().squeeze(-1).tolist(),
+                    int(self._invalid_state.sum().item()),
+                    int(self._unsafe_state.sum().item()),
+                    getattr(self, "_unsafe_reason_counts", {}),
+                    self._bad_state_events,
+                )
+
+        # A terminal transition is still consumed by the critic and GAE. Never
+        # expose NaN/Inf or an already-out-of-domain state to the policy; mark it
+        # terminated below and provide a finite terminal observation instead.
+        # Finite safety violations (for example a stretched soft attachment)
+        # are useful terminal observations. Replace values only for actual
+        # NaN/Inf states; both cases are still terminated and penalized below.
+        bad_drone = self._invalid_state.unsqueeze(-1)
+        bad_net = self._invalid_state.unsqueeze(-1)
+        self.drone_states = torch.where(
+            bad_drone, torch.zeros_like(drone_states), drone_states
+        )
+        net_pos_world = torch.where(
+            bad_net, torch.zeros_like(net_pos_world), net_pos_world
+        )
+        net_vel = torch.where(bad_net, torch.zeros_like(net_vel), net_vel)
+        self.effort = torch.where(
+            self._invalid_state, torch.zeros_like(effort), effort
+        )
+        if self._invalid_state.any():
+            bad_envs = self._invalid_state.squeeze(-1)
+            self.drone.up[bad_envs] = 0.0
+            self.drone.throttle_difference[bad_envs] = 0.0
+
         net_pos, _ = self.get_env_poses((net_pos_world, None))
 
         # Reshape to grid for corner-based normal computation
@@ -366,7 +423,7 @@ class NetCapture(IsaacEnv):
 
         # Net centre (mean of all node positions)
         self.net_centre = net_pos.reshape(self.num_envs, -1, 3).mean(dim=1)  # (num_envs, 3)
-        self.net_centre_vel = net_vel[..., :3].reshape(self.num_envs, -1, 3).mean(dim=1)  # (num_envs, 3)
+        self.net_centre_vel = net_vel.reshape(self.num_envs, -1, 3).mean(dim=1)  # (num_envs, 3)
 
         # Corner positions for net normal computation only
         corner_pos = torch.stack([
@@ -526,10 +583,16 @@ class NetCapture(IsaacEnv):
             (self.drone_states[..., 2] < 0.2).any(-1, keepdim=True)
             | (dist > self.reset_thres)
         )
-        hasnan = torch.isnan(self.drone_states).any(-1)
-
-        terminated = misbehave | hasnan.any(-1, keepdim=True)
+        terminated = misbehave | self._bad_state
         truncated = (self.progress_buf >= self.max_episode_length).unsqueeze(-1)
+
+        # Invalid physics is an environment failure, not a learning target.
+        # Use a finite penalty so GAE/value normalization cannot be poisoned.
+        reward = torch.where(
+            self._bad_state.unsqueeze(-1),
+            torch.full_like(reward, self.invalid_state_reward),
+            reward,
+        )
 
         # --- Stats ---
         self.stats["return"].add_(reward.mean(1))
@@ -544,3 +607,27 @@ class NetCapture(IsaacEnv):
             },
             self.batch_size,
         )
+
+    def _get_unsafe_state(
+        self,
+        drone_states: torch.Tensor,
+        net_pos_world: torch.Tensor,
+        net_vel: torch.Tensor,
+    ) -> torch.Tensor:
+        """Return per-environment finite-but-out-of-domain physics state."""
+        return torch.zeros(
+            self.num_envs, dtype=torch.bool, device=self.device
+        )
+
+    def _get_net_grid_state(self):
+        """Return ordered net point positions and linear velocities in world frame.
+
+        The rigid NetCapture implementation stores one RigidBody per point.  A
+        cloth-backed implementation overrides this hook while preserving the
+        observation/reward interface above.
+        """
+        net_pos_world, _ = self.group.net_nodes_view.get_world_poses()
+        net_vel_world = self.group.net_nodes_view.get_velocities()
+        net_pos_world = net_pos_world.reshape(self.num_envs, self.n_nodes, 3)
+        net_vel_world = net_vel_world.reshape(self.num_envs, self.n_nodes, 6)[..., :3]
+        return net_pos_world, net_vel_world

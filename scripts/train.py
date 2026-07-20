@@ -128,16 +128,6 @@ def main(cfg):
     ]
     episode_stats = EpisodeStats(stats_keys)
 
-    # 数据收集器（TorchRL同步收集，按批次获取环境交互数据）
-    collector = SyncDataCollector(
-        env,
-        policy=policy,
-        frames_per_batch=frames_per_batch,
-        total_frames=total_frames,
-        device=cfg.sim.device,
-        return_same_td=True,
-    )
-
     @torch.no_grad()
     def evaluate(
         seed: int=0,
@@ -189,6 +179,30 @@ def main(cfg):
             )
 
         return info
+
+    if cfg.get("eval_only", False):
+        logging.info("Evaluation-only mode; skipping data collection and policy updates.")
+        info = {"env_frames": resumed_frames}
+        info.update(evaluate())
+        run.log(info)
+        print(
+            OmegaConf.to_yaml(
+                {k: v for k, v in info.items() if isinstance(v, float)}
+            )
+        )
+        wandb.finish()
+        simulation_app.close()
+        return
+
+    # 数据收集器（TorchRL同步收集，按批次获取环境交互数据）
+    collector = SyncDataCollector(
+        env,
+        policy=policy,
+        frames_per_batch=frames_per_batch,
+        total_frames=total_frames,
+        device=cfg.sim.device,
+        return_same_td=True,
+    )
 
     # 训练循环（进度条可视化）
     pbar = tqdm(collector, total=total_frames//frames_per_batch)

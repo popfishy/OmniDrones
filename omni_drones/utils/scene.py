@@ -35,12 +35,16 @@ from scipy.spatial.transform import Rotation
 import omni_drones.utils.kit as kit_utils
 
 
-def design_scene():
+def design_scene(
+    ground_restitution: float = 0.8,
+    ground_collision: bool = True,
+):
     kit_utils.create_ground_plane(
         "/World/defaultGroundPlane",
         static_friction=0.5,
         dynamic_friction=0.5,
-        restitution=0.8,
+        restitution=ground_restitution,
+        collision=ground_collision,
         improve_patch_friction=True,
     )
     prim_utils.create_prim(
@@ -71,6 +75,7 @@ def create_rope(
     color=(0.4, 0.2, 0.1),
     enable_collision: bool = False,
     exclude_from_articulation: bool = True,
+    joint_name_prefix: Optional[str] = None,
 ):
     if isinstance(from_prim, str):
         from_prim = prim_utils.get_prim_at_path(from_prim)
@@ -87,6 +92,8 @@ def create_rope(
     endpoint_offset = link_length / 4 + link_radius
 
     links = []
+    if joint_name_prefix is not None:
+        UsdGeom.Scope.Define(stage, f"{xform_path}/joints")
     for i in range(num_links):
         link_path = f"{xform_path}/seg_{i}"
         location = (i * (link_length - link_length / 4), 0, 0)
@@ -150,9 +157,17 @@ def create_rope(
             #     driveAPI.CreateTypeAttr("force")
             #     driveAPI.CreateDampingAttr(rope_damping)
             #     driveAPI.CreateStiffnessAttr(rope_stiffness)
-            joint: Usd.Prim = script_utils.createJoint(
-                stage, "D6", links[-1], capsuleGeom.GetPrim()
-            )
+            if joint_name_prefix is None:
+                joint: Usd.Prim = script_utils.createJoint(
+                    stage, "D6", links[-1], capsuleGeom.GetPrim()
+                )
+            else:
+                joint = _create_d6_joint(
+                    stage,
+                    f"{xform_path}/joints/{joint_name_prefix}_segment_{i - 1:02d}_{i:02d}",
+                    links[-1],
+                    capsuleGeom.GetPrim(),
+                )
             joint.GetAttribute("physics:localPos0").Set((joint_offset, 0.0, 0.0))
             joint.GetAttribute("physics:localPos1").Set((-joint_offset, 0.0, 0.0))
             # Lock transX/Y/Z (keep segments chained) and rotX (prevent twist)
@@ -175,7 +190,17 @@ def create_rope(
         # Point attachment between the net corner and rope bottom. Locking all
         # rotations would force the capsule orientation to match the spherical
         # net node and over-constrain the first/last rope joint.
-        joint: Usd.Prim = script_utils.createJoint(stage, "D6", from_prim, links[-1])
+        if joint_name_prefix is None:
+            joint: Usd.Prim = script_utils.createJoint(
+                stage, "D6", from_prim, links[-1]
+            )
+        else:
+            joint = _create_d6_joint(
+                stage,
+                f"{xform_path}/joints/{joint_name_prefix}_anchor",
+                from_prim,
+                links[-1],
+            )
         joint.GetAttribute("physics:excludeFromArticulation").Set(exclude_from_articulation)
         joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(*from_local_pos))
         joint.GetAttribute("physics:localPos1").Set(
@@ -194,7 +219,15 @@ def create_rope(
         # Point attachment between the drone and rope top. Preserve the
         # automatically computed joint rotations so the vertical capsule is not
         # forced to share the drone body's orientation.
-        joint = script_utils.createJoint(stage, "D6", to_prim, links[0])
+        if joint_name_prefix is None:
+            joint = script_utils.createJoint(stage, "D6", to_prim, links[0])
+        else:
+            joint = _create_d6_joint(
+                stage,
+                f"{xform_path}/joints/{joint_name_prefix}_drone",
+                to_prim,
+                links[0],
+            )
         joint.GetAttribute("physics:excludeFromArticulation").Set(exclude_from_articulation)
         joint.GetAttribute("physics:localPos0").Set(Gf.Vec3f(*to_local_pos))
         joint.GetAttribute("physics:localPos1").Set(
@@ -209,6 +242,47 @@ def create_rope(
             joint.GetAttribute(f"drive:{dof}:physics:stiffness").Set(rope_stiffness)
 
     return links
+
+
+def _create_d6_joint(
+    stage: Usd.Stage,
+    joint_path: str,
+    body0: Usd.Prim,
+    body1: Usd.Prim,
+) -> Usd.Prim:
+    """Create a D6 joint with a deterministic, articulation-unique name.
+
+    ``omni.physx.scripts.utils.createJoint`` always uses the leaf name
+    ``D6Joint``.  A rope contains many of those joints, which makes the GPU
+    articulation metatype expose duplicate joint and DOF names.  This helper
+    preserves the utility's relative-frame calculation while letting callers
+    supply stable names.
+    """
+    joint = UsdPhysics.Joint.Define(stage, joint_path)
+    prim = joint.GetPrim()
+    for limit_name in ("transX", "transY", "transZ", "rotX", "rotY", "rotZ"):
+        limit = UsdPhysics.LimitAPI.Apply(prim, limit_name)
+        limit.CreateLowAttr(1.0)
+        limit.CreateHighAttr(-1.0)
+
+    xform_cache = UsdGeom.XformCache()
+    body0_pose = xform_cache.GetLocalToWorldTransform(body0)
+    body1_pose = xform_cache.GetLocalToWorldTransform(body1)
+    relative_pose = (body1_pose * body0_pose.GetInverse()).RemoveScaleShear()
+
+    joint.CreateBody0Rel().SetTargets([body0.GetPath()])
+    joint.CreateBody1Rel().SetTargets([body1.GetPath()])
+    joint.CreateLocalPos0Attr().Set(
+        Gf.Vec3f(relative_pose.ExtractTranslation())
+    )
+    joint.CreateLocalRot0Attr().Set(
+        Gf.Quatf(relative_pose.ExtractRotationQuat())
+    )
+    joint.CreateLocalPos1Attr().Set(Gf.Vec3f(0.0))
+    joint.CreateLocalRot1Attr().Set(Gf.Quatf(1.0))
+    joint.CreateBreakForceAttr().Set(3.402823466e38)
+    joint.CreateBreakTorqueAttr().Set(3.402823466e38)
+    return prim
 
 
 def create_bar(

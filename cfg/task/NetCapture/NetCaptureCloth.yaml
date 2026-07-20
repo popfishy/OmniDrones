@@ -1,0 +1,105 @@
+name: NetCaptureCloth
+
+# The requested particle-cloth backend is not safe in Isaac Sim 4.1 when a
+# cloth attachment targets an articulation link (the first PhysX parse corrupts
+# particle positions).  This task therefore activates the pre-planned acyclic
+# articulation-tree fallback while retaining the cloth block below as the
+# documented prototype parameters.
+backend: articulation_tree
+
+defaults:
+  - /base/env_base@_here_
+  - /base/sim_base@_here_
+
+env:
+  num_envs: 4
+  max_episode_length: 600
+
+drone_model:
+  name: Hummingbird
+  controller: LeePositionController
+
+num_drones: 4
+
+net_rows: 6
+net_cols: 6
+net_spacing: 0.25
+
+rope_links: 12
+rope_link_length: 0.1
+rope_link_radius: 0.02
+drone_attachment_offset: [0.0, 0.0, -0.06]
+
+solver_position_iteration_count: 16
+solver_velocity_iteration_count: 4
+
+cloth:
+  # Isaac Sim 4.1 AddParticleClothComponent defaults, expressed explicitly so
+  # the experimental dynamics remain reproducible.
+  resolution: [6, 6]
+  spacing: 0.25
+  particle_mass: 0.01
+  stretch_stiffness: 10000.0
+  bend_stiffness: 100.0
+  shear_stiffness: 100.0
+  spring_damping: 0.2
+  self_collision: true
+  self_collision_filter: true
+  particle_contact_offset: 0.03
+  particle_rest_offset: 0.015
+  solver_position_iterations: 8
+  attachment_radius: 0.02
+
+tree:
+  # 35 physical edges form a spanning tree: all 30 horizontal edges and the
+  # five vertical edges in the first column. The other 25 vertical edges are
+  # symmetric GPU spring-damper force pairs.
+  node_mass: 0.01
+  corner_mass: 0.02
+  # Net-node collision remains off because the 36-link net articulation became
+  # non-finite during simultaneous ground contacts. Drone collisions remain on.
+  node_collision: false
+  # Keep the ground plane visible, but make collision response consistent for
+  # all five articulations. Episodes terminate before touchdown (z < 0.2 m).
+  ground_collision: false
+  edge_stiffness: 0.0
+  edge_damping: 0.05
+  rope_stiffness: 0.0
+  rope_damping: 0.05
+  virtual_edge_stiffness: 4.0
+  virtual_edge_damping: 0.2
+  virtual_edge_max_force: 0.5
+  # Stiffer attachment sweeps amplified high-frequency tether oscillation; the
+  # original moderate values are the stable operating point.
+  attachment_stiffness: 20.0
+  attachment_damping: 0.5
+  attachment_max_force: 2.0
+
+target_size: [0.3, 0.3, 0.3]
+
+reward_coverage_weight: 1.5
+reward_descend_weight: 1.0
+reward_up_weight: 0.1
+reward_effort_weight: 0.05
+reward_action_smoothness_weight: 0.0
+reward_distance_scale: 3.0
+
+reset_thres: 3.0
+safe_distance: 0.8
+action_scale: 1.0
+invalid_state_reward: -10.0
+
+# The policy sees one terminal transition before TorchRL resets an environment.
+# Terminate while the state is still finite so extreme random-policy motion
+# cannot corrupt a GPU articulation and poison MAPPO's GAE/value normalizer.
+safety:
+  max_attachment_error: 0.10
+  max_virtual_edge_error: 0.15
+  max_net_speed: 25.0
+  max_drone_speed: 25.0
+  max_drone_angular_speed: 50.0
+  max_abs_position: 20.0
+
+ravel_obs: true
+ravel_obs_central: true
+action_transform: null

@@ -21,3 +21,4 @@
 # SOFTWARE.
 
 from .net_capture import NetCapture
+from .net_capture_cloth import NetCaptureCloth
