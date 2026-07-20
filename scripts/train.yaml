@@ -18,6 +18,9 @@ total_frames: 300_000
 max_iters: -1
 eval_interval: 1000
 save_interval: 2000
+# Print a durable ETA line every N training iterations. tqdm still refreshes
+# elapsed/remaining/finish on every iteration.
+eta_log_interval: 10
 seed: 0
 
 viewer:

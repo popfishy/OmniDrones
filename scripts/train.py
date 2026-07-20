@@ -1,6 +1,7 @@
 import logging
 import os
 import time
+from datetime import datetime, timedelta
 
 if os.environ.get("DISPLAY"):
     import ctypes
@@ -205,7 +206,35 @@ def main(cfg):
     )
 
     # 训练循环（进度条可视化）
-    pbar = tqdm(collector, total=total_frames//frames_per_batch)
+    configured_iters = (
+        total_frames // frames_per_batch if total_frames > 0 else None
+    )
+    if max_iters > 0:
+        planned_iters = (
+            min(configured_iters, max_iters)
+            if configured_iters is not None
+            else max_iters
+        )
+    else:
+        planned_iters = configured_iters
+
+    pbar = tqdm(
+        collector,
+        total=planned_iters,
+        dynamic_ncols=True,
+    )
+    training_started_at = time.perf_counter()
+    eta_log_interval = max(1, int(cfg.get("eta_log_interval", 10)))
+
+    def format_duration(seconds: float) -> str:
+        seconds = max(0, int(seconds))
+        days, seconds = divmod(seconds, 86400)
+        hours, seconds = divmod(seconds, 3600)
+        minutes, seconds = divmod(seconds, 60)
+        if days:
+            return f"{days}d {hours:02d}:{minutes:02d}:{seconds:02d}"
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
     env.train()
     for i, data in enumerate(pbar):
         # 1. 收集训练指标（奖励、episode长度等）
@@ -238,11 +267,57 @@ def main(cfg):
             except AttributeError:
                 logging.warning(f"WARNING: Policy {policy} does not implement `.state_dict()`. Checkpoint NOT saved!")
 
+        completed_iters = i + 1
+        elapsed_seconds = time.perf_counter() - training_started_at
+        avg_iteration_seconds = elapsed_seconds / completed_iters
+        eta_seconds = None
+        estimated_finish = None
+        if planned_iters is not None:
+            remaining_iters = max(planned_iters - completed_iters, 0)
+            eta_seconds = remaining_iters * avg_iteration_seconds
+            estimated_finish = datetime.now() + timedelta(seconds=eta_seconds)
+
+        info["time/elapsed_sec"] = elapsed_seconds
+        info["time/avg_iteration_sec"] = avg_iteration_seconds
+        if eta_seconds is not None:
+            info["time/eta_sec"] = eta_seconds
+
         # 5. 日志写入WandB
         run.log(info)
         print(OmegaConf.to_yaml({k: v for k, v in info.items() if isinstance(v, float)}))
 
-        pbar.set_postfix({"rollout_fps": collector._fps, "frames": collector._frames})
+        postfix = {
+            "fps": f"{collector._fps:.0f}",
+            "frames": collector._frames,
+            "elapsed": format_duration(elapsed_seconds),
+        }
+        if eta_seconds is not None:
+            postfix["remaining"] = format_duration(eta_seconds)
+            postfix["finish"] = estimated_finish.strftime("%m-%d %H:%M")
+        pbar.set_postfix(postfix)
+
+        should_log_eta = (
+            completed_iters == 1
+            or completed_iters % eta_log_interval == 0
+            or (
+                planned_iters is not None
+                and completed_iters >= planned_iters
+            )
+        )
+        if should_log_eta:
+            if eta_seconds is None:
+                eta_message = (
+                    f"[training time] elapsed={format_duration(elapsed_seconds)}, "
+                    "remaining=unknown (no finite iteration limit)"
+                )
+            else:
+                eta_message = (
+                    f"[training ETA] {completed_iters}/{planned_iters} iterations, "
+                    f"elapsed={format_duration(elapsed_seconds)}, "
+                    f"remaining≈{format_duration(eta_seconds)}, "
+                    f"estimated finish={estimated_finish.strftime('%Y-%m-%d %H:%M:%S')}"
+                )
+            pbar.write(eta_message)
 
         if max_iters > 0 and i >= max_iters - 1:
             break
