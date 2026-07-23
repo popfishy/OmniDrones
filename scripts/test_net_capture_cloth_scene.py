@@ -39,6 +39,18 @@ parser.add_argument("--disable-net-visual", action="store_true")
 parser.add_argument("--allow-root-sync-warning", action="store_true")
 parser.add_argument("--no-auto-reset", action="store_true")
 parser.add_argument("--skip-log-check", action="store_true")
+parser.add_argument(
+    "--rotor-action",
+    type=float,
+    default=None,
+    help="Apply one constant command to all rotors during the physics sweep.",
+)
+parser.add_argument(
+    "--lee-hover",
+    action="store_true",
+    help="Use LeePositionController with zero target velocity and yaw.",
+)
+parser.add_argument("--lee-z-offset", type=float, default=0.0)
 args = parser.parse_args()
 sys.argv = [sys.argv[0]]
 test_started_at = time.time()
@@ -195,6 +207,17 @@ for reset_index in range(args.resets):
         )
 
 capture_video = not args.no_video
+constant_actions = None
+if args.rotor_action is not None:
+    constant_actions = torch.full(
+        (args.envs, env.drone.n, env.drone.action_spec.shape[-1]),
+        args.rotor_action,
+        device=env.device,
+    )
+if args.lee_hover:
+    env.controller = env.controller.to(env.device)
+    lee_target_pos = env.drone.get_state()[..., :3].clone()
+    lee_target_pos[..., 2] += args.lee_z_offset
 video_writer = None
 out_path = None
 if capture_video:
@@ -210,6 +233,17 @@ try:
         step_max = 0.0
         virtual_max = 0.0
         for substep in range(env.substeps):
+            if args.lee_hover:
+                root_state = env.drone.get_state()[..., :13]
+                rotor_commands = env.controller.compute(
+                    root_state,
+                    target_pos=lee_target_pos,
+                    target_vel=torch.zeros_like(root_state[..., :3]),
+                    target_yaw=torch.zeros_like(root_state[..., :1]),
+                )
+                env.drone.apply_action(rotor_commands)
+            elif constant_actions is not None:
+                env.drone.apply_action(constant_actions)
             env.group.apply_net_forces(include_virtual_edges=not args.disable_virtual)
             render_substep = (
                 args.gui and not capture_video and substep == env.substeps - 1
@@ -234,11 +268,14 @@ try:
             env.sim.render()
             video_writer.append_data(env.render(mode="rgb_array").copy())
         if step % 30 == 0 or step == args.steps - 1:
+            drone_state = env.drone.get_state()
             print(
                 f"step {step:04d}: attachment_max={step_max:.5f}m, "
                 f"virtual_edge_max={virtual_max:.5f}m, "
                 f"net_z=[{node_pos[..., 2].min().item():.3f}, "
-                f"{node_pos[..., 2].max().item():.3f}]"
+                f"{node_pos[..., 2].max().item():.3f}], "
+                f"drone_z=[{drone_state[..., 2].min().item():.3f}, "
+                f"{drone_state[..., 2].max().item():.3f}]"
             )
         if not args.no_auto_reset:
             drone_state = env.drone.get_state()

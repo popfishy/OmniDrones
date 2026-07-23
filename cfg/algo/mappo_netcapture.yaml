@@ -1,0 +1,16 @@
+defaults:
+  - mappo
+  - _self_
+
+name: mappo
+
+# Four tethered vehicles are dynamically symmetric. Identity remains in the
+# observation, so a shared actor improves sample efficiency without erasing
+# each drone's corner assignment.
+share_actor: true
+
+# NetCaptureCloth uses Lee-stabilized [vx, vy, vz, yaw_rate] commands. Zero is
+# the neutral hold command; 0.15 provides moderate setpoint exploration.
+action_distribution: tanh_normal
+action_mean_init: 0.0
+action_std_init: 0.15

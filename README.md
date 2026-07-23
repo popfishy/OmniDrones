@@ -48,7 +48,6 @@ python train.py algo=mappo headless=true task=Transport/TransportHover \
     ++resume=/home/yjq/OmniDrones/scripts/wandb/offline-run-20260617_194539-zxtmlloe/files/checkpoint_4098048.pt
 
 
-
 # 多机协同搬运 + DifferentialUAV
 python train.py algo=mappo headless=true task=Transport/TransportTrack \
   total_frames=40_000_000 wandb.mode=offline \
@@ -64,7 +63,12 @@ python train.py algo=mappo headless=true task=Transport/TransportTrack \
 python train.py algo=mappo headless=true task=NetCapture/NetCapture \
   total_frames=1000 wandb.mode=offline
 
-
+python train.py algo=mappo_netcapture headless=true task=NetCapture/NetCaptureCloth \
+  total_frames=100_000_000 wandb.mode=offline \
+  task.env.num_envs=32 \
+  save_interval=500 \
+  eval_interval=500 \
+  record_video=true
 
 ```
 

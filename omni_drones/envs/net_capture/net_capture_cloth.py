@@ -31,17 +31,7 @@ class NetCaptureCloth(NetCapture):
 
     def __init__(self, cfg, headless):
         self.defer_render = True
-        self.reward_coverage_weight = cfg.task.reward_coverage_weight
-        self.reward_descend_weight = cfg.task.reward_descend_weight
-        self.reward_up_weight = cfg.task.reward_up_weight
-        self.reward_effort_weight = cfg.task.reward_effort_weight
-        self.reward_action_smoothness_weight = cfg.task.reward_action_smoothness_weight
-        self.reward_distance_scale = cfg.task.reward_distance_scale
-        self.reset_thres = cfg.task.reset_thres
-        self.safe_distance = cfg.task.safe_distance
-        self.action_scale = cfg.task.get("action_scale", 1.0)
-        self.invalid_state_reward = cfg.task.get("invalid_state_reward", -10.0)
-        self._bad_state_events = 0
+        self._configure_task(cfg)
         self.net_rows = cfg.task.net_rows
         self.net_cols = cfg.task.net_cols
         self.n_nodes = self.net_rows * self.net_cols
@@ -59,6 +49,7 @@ class NetCaptureCloth(NetCapture):
         )
         self.target_heading_view.initialize()
 
+        self.init_drone_pos, _ = self.drone.get_world_poses(clone=True)
         self.init_group_pos, self.init_group_rot = self.group.get_world_poses(clone=True)
         self.init_group_vels = torch.zeros_like(self.group.get_velocities(clone=True))
         self.init_joint_pos = self.group.get_joint_positions(clone=True)
@@ -89,7 +80,9 @@ class NetCaptureCloth(NetCapture):
         self.target_pos = torch.zeros(self.num_envs, 3, device=self.device)
         self.target_heading_vec = torch.zeros(self.num_envs, 3, device=self.device)
         self.alpha = 0.8
-        self.reset_thres = max(self.reset_thres, 10.0)
+        self._initialize_task_runtime()
+        if self.curriculum_enabled:
+            self.reset_thres = max(self.reset_thres, 10.0)
         safety = cfg.task.get("safety", {})
         self.max_attachment_error = safety.get("max_attachment_error", 0.10)
         self.max_virtual_edge_error = safety.get("max_virtual_edge_error", 0.15)
@@ -205,11 +198,11 @@ class NetCaptureCloth(NetCapture):
         self.drone.n = self.cfg.task.num_drones
 
     def _reset_idx(self, env_ids: torch.Tensor):
-        target_pos = self.target_pos_dist.sample(env_ids.shape)
-        self.target_pos[env_ids] = target_pos
         self.group._reset_idx(env_ids)
 
         offset = self.init_pos_dist.sample((len(env_ids),))
+        target_pos = self._sample_target_positions(env_ids, offset)
+        self.target_pos[env_ids] = target_pos
         root_pos = self.init_group_pos[env_ids] + offset.unsqueeze(1)
         self.group.set_world_poses(
             root_pos,
@@ -251,6 +244,14 @@ class NetCaptureCloth(NetCapture):
             indices=env_ids,
         )
         self.stats[env_ids] = 0.0
+        self.previous_net_target_dist[env_ids] = float("nan")
+        self.success_counter[env_ids] = 0
+        drone_world_pos = self.init_drone_pos[env_ids] + offset.unsqueeze(1)
+        self.command_pos[env_ids] = (
+            drone_world_pos - self.envs_positions[env_ids].unsqueeze(1)
+        )
+        self.command_pos[env_ids, :, 2] += self.lee_load_compensation_z
+        self.command_yaw[env_ids] = 0.0
 
     def _get_net_grid_state(self):
         positions, _ = self.group.net_nodes_view.get_world_poses(clone=False)
@@ -322,6 +323,30 @@ class NetCaptureCloth(NetCapture):
         """Return net-corner to rope-bottom endpoint residuals."""
         corners, world_endpoint = self.get_attachment_points()
         return torch.norm(corners - world_endpoint, dim=-1)
+
+    def _get_connection_observation(self):
+        corners, rope_endpoints = self.get_attachment_points()
+        residual = torch.nan_to_num(
+            corners - rope_endpoints, nan=0.0, posinf=0.0, neginf=0.0
+        )
+        attachment_error = torch.linalg.vector_norm(
+            residual, dim=-1, keepdim=True
+        )
+        virtual_errors = torch.nan_to_num(
+            self.get_virtual_edge_errors(), nan=0.0, posinf=0.0, neginf=0.0
+        )
+        virtual_edge_error = virtual_errors.amax(dim=-1, keepdim=True)
+        per_tether_virtual_error = virtual_edge_error.unsqueeze(1).expand(
+            -1, self.drone.n, -1
+        )
+        observation = torch.cat(
+            [residual, attachment_error, per_tether_virtual_error], dim=-1
+        )
+        return (
+            observation,
+            attachment_error.amax(dim=1),
+            virtual_edge_error,
+        )
 
     def get_attachment_points(self):
         """Return ordered net corners and rope-bottom physical endpoints."""

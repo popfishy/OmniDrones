@@ -24,6 +24,8 @@
 This is a more concise and readable implementation of MAPPO using TorchRL.
 """
 
+import math
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -47,7 +49,7 @@ from einops.layers.torch import Rearrange, Reduce
 from omegaconf import OmegaConf
 
 from .common import GAE, make_mlp
-from ..modules.distributions import IndependentNormal
+from ..modules.distributions import IndependentNormal, TanhNormalWithEntropy
 from ..utils.valuenorm import ValueNorm1
 
 def make_transformer(
@@ -80,15 +82,41 @@ def make_transformer(
 
 
 class Actor(nn.Module):
-    def __init__(self, action_dim: int, predict_std: bool=False) -> None:
+    def __init__(
+        self,
+        action_dim: int,
+        predict_std: bool = False,
+        initial_loc: float = 0.0,
+        initial_std: float = 1.0,
+    ) -> None:
         super().__init__()
         self.predict_std = predict_std
+        self.initial_loc = float(initial_loc)
+        self.initial_std = float(initial_std)
         if predict_std:
             self.actor_mean = nn.LazyLinear(action_dim * 2)
         else:
             self.actor_mean = nn.LazyLinear(action_dim)
-            self.actor_std = nn.Parameter(torch.zeros(action_dim))
+            self.actor_std = nn.Parameter(
+                torch.full((action_dim,), math.log(initial_std))
+            )
         self.scale_mapping = torch.exp
+
+    def reset_output_parameters(self):
+        """Initialize the policy around a known-safe action operating point."""
+        nn.init.orthogonal_(self.actor_mean.weight, gain=0.01)
+        if self.predict_std:
+            action_dim = self.actor_mean.bias.numel() // 2
+            with torch.no_grad():
+                self.actor_mean.bias[:action_dim].fill_(self.initial_loc)
+                self.actor_mean.bias[action_dim:].fill_(
+                    math.log(self.initial_std)
+                )
+        else:
+            nn.init.constant_(self.actor_mean.bias, self.initial_loc)
+            nn.init.constant_(
+                self.actor_std, math.log(self.initial_std)
+            )
 
     def forward(self, features: torch.Tensor):
         if self.predict_std:
@@ -108,17 +136,11 @@ class EnsembleModule(_EnsembleModule):
         self.out_keys = module.out_keys
         self.num_copies = num_copies
 
-        params_td = make_functional(module).expand(num_copies).to_tensordict()
+        # Each copy is independently trainable even though all agents start from
+        # the same safe operating point. Clone removes expanded zero-stride views.
+        params_td = make_functional(module).expand(num_copies).clone().to_tensordict()
         self.module = module
         self.vmapped_forward = vmap(self.module, (1, 0), 1)
-        # Manually re-init params: reset_parameters_recursive has a KeyError bug
-        # in older TorchRL versions (PyTorch 2.2 era)
-        def _reset(t):
-            if t.ndim >= 2:
-                nn.init.orthogonal_(t, gain=0.01)
-            elif t.ndim == 1:
-                nn.init.constant_(t, 0.)
-        params_td.apply_(_reset)
         self.params_td = TensorDictParams(params_td)
 
     def forward(self, tensordict: TensorDict):
@@ -157,25 +179,63 @@ class MAPPO:
         self.num_agents, self.action_dim = action_spec.shape[-2:]
         fake_input = observation_spec.zero()
 
+        self.action_distribution = OmegaConf.select(
+            cfg, "action_distribution", default="tanh_normal"
+        )
+        initial_action_mean = float(
+            OmegaConf.select(cfg, "action_mean_init", default=0.0)
+        )
+        initial_action_std = float(
+            OmegaConf.select(cfg, "action_std_init", default=0.5)
+        )
+        if not 0.0 < initial_action_std:
+            raise ValueError("action_std_init must be positive")
+        if self.action_distribution == "tanh_normal":
+            bounded_mean = torch.tensor(initial_action_mean).clamp(
+                -1.0 + 1.0e-6, 1.0 - 1.0e-6
+            )
+            initial_loc = torch.atanh(bounded_mean).item()
+            distribution_class = TanhNormalWithEntropy
+            distribution_kwargs = {
+                "low": -1.0,
+                "high": 1.0,
+                "event_dims": 1,
+            }
+        elif self.action_distribution == "normal":
+            initial_loc = initial_action_mean
+            distribution_class = IndependentNormal
+            distribution_kwargs = {}
+        else:
+            raise ValueError(
+                f"Unknown MAPPO action_distribution: {self.action_distribution}"
+            )
+
         actor_module = TensorDictModule(
             nn.Sequential(
                 make_mlp([256, 256], nn.Mish),
-                Actor(self.action_dim)
+                Actor(
+                    self.action_dim,
+                    initial_loc=initial_loc,
+                    initial_std=initial_action_std,
+                )
             ),
             [("agents", "observation")], ["loc", "scale"]
         ).to(self.device)
         actor_module(fake_input)
+        actor_module.apply(init_)
+        for module in actor_module.modules():
+            if isinstance(module, Actor):
+                module.reset_output_parameters()
 
         if not cfg.share_actor:
             actor_module = EnsembleModule(actor_module, self.num_agents)
-        else:
-            actor_module.apply(init_)
 
         self.actor = ProbabilisticActor(
             module=actor_module,
             in_keys=["loc", "scale"],
             out_keys=[("agents", "action")],
-            distribution_class=IndependentNormal,
+            distribution_class=distribution_class,
+            distribution_kwargs=distribution_kwargs,
             return_log_prob=True
         ).to(self.device)
 
@@ -218,6 +278,20 @@ class MAPPO:
         self.value_norm.load_state_dict(state_dict["value_norm"])
 
     def train_op(self, tensordict: TensorDict):
+        rollout_actions = tensordict[("agents", "action")]
+        rollout_action_info = {
+            "action/mean": rollout_actions.mean().item(),
+            "action/min": rollout_actions.amin().item(),
+            "action/max": rollout_actions.amax().item(),
+            "action/saturation_fraction": (
+                rollout_actions.abs() >= 0.98
+            ).float().mean().item(),
+        }
+        if "loc" in tensordict.keys():
+            rollout_action_info["action/loc_mean"] = tensordict["loc"].mean().item()
+        if "scale" in tensordict.keys():
+            rollout_action_info["action/scale_mean"] = tensordict["scale"].mean().item()
+
         next_tensordict = tensordict["next"]
         with torch.no_grad():
             next_values = self.critic(next_tensordict)["state_value"]
@@ -269,7 +343,8 @@ class MAPPO:
 
         infos: TensorDict = torch.stack(infos).to_tensordict()
         infos = infos.apply(torch.mean, batch_size=[])
-        return {k: v.item() for k, v in infos.items()}
+        rollout_action_info.update({k: v.item() for k, v in infos.items()})
+        return rollout_action_info
 
     def _update(self, tensordict: TensorDict):
         tensordict = tensordict[~tensordict["is_init"].squeeze(1)]

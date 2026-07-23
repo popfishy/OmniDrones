@@ -108,10 +108,26 @@ def main(cfg):
         ckpt = torch.load(resume_path, map_location=base_env.device)
         policy.load_state_dict(ckpt)
         import re
+        stored_frames = (
+            ckpt.get("_training_frames", None)
+            if isinstance(ckpt, dict)
+            else None
+        )
         match = re.search(r'checkpoint_(\d+)\.pt', str(resume_path))
-        if match:
+        if stored_frames is not None:
+            resumed_frames = int(stored_frames)
+            logging.info(f"Resumed from {resumed_frames:,} stored frames")
+        elif match:
             resumed_frames = int(match.group(1))
             logging.info(f"Resumed from {resumed_frames:,} frames")
+
+    if hasattr(base_env, "set_curriculum_frames"):
+        base_env.set_curriculum_frames(resumed_frames)
+        logging.info(
+            "Curriculum synchronized to %s absolute frames (stage=%s)",
+            f"{resumed_frames:,}",
+            getattr(base_env, "curriculum_stage", 0),
+        )
 
     # 批次配置（环境数 × 训练间隔 = 每个批次的帧数）
     frames_per_batch = env.num_envs * int(cfg.algo.train_every)
@@ -142,6 +158,11 @@ def main(cfg):
         env.set_seed(seed)
 
         render_callback = RenderCallback(interval=2) if record_video else None
+        if record_video:
+            # Warm RTX/Hydra before the callback starts collecting frames. This
+            # avoids a black first frame while keeping physics state unchanged.
+            base_env.sim.render()
+            base_env.sim.render()
 
         with set_exploration_type(exploration_type):
             trajs = env.rollout(
@@ -173,8 +194,13 @@ def main(cfg):
         }
 
         if record_video:
+            video_array = render_callback.get_video_array(axes="t c h w")
+            # Hydra may emit a blocky initialization artifact in callback frame
+            # zero even after renderer warm-up. Physics begins at frame one.
+            if len(video_array) > 1:
+                video_array = video_array[1:]
             info["recording"] = wandb.Video(
-                render_callback.get_video_array(axes="t c h w"),
+                video_array,
                 fps=0.5 / (cfg.sim.dt * cfg.sim.substeps),
                 format="mp4"
             )
@@ -236,9 +262,23 @@ def main(cfg):
         return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
     env.train()
+
+    def checkpoint_state(frames: int):
+        state = policy.state_dict()
+        if hasattr(base_env, "set_curriculum_frames") and isinstance(state, dict):
+            state = dict(state)
+            state["_training_frames"] = int(frames)
+        return state
+
     for i, data in enumerate(pbar):
+        absolute_frames = resumed_frames + collector._frames
+        if hasattr(base_env, "set_curriculum_frames"):
+            # The collected batch used the previous boundary. This value is now
+            # active for the next rollout and for the periodic evaluation below.
+            base_env.set_curriculum_frames(absolute_frames)
+
         # 1. 收集训练指标（奖励、episode长度等）
-        info = {"env_frames": collector._frames, "rollout_fps": collector._fps}
+        info = {"env_frames": absolute_frames, "rollout_fps": collector._fps}
         episode_stats.add(data.to_tensordict())
 
         if len(episode_stats) >= base_env.num_envs:
@@ -253,7 +293,7 @@ def main(cfg):
 
         # 3. 评估（生成视频，上传到WandB）
         if eval_interval > 0 and (i + 1) % eval_interval == 0:
-            logging.info(f"Eval at {collector._frames} steps.")
+            logging.info(f"Eval at {absolute_frames} steps.")
             info.update(evaluate())
             env.train()
             base_env.train()
@@ -261,8 +301,8 @@ def main(cfg):
         # 4. 保存模型
         if save_interval > 0 and i % save_interval == 0:
             try:
-                ckpt_path = os.path.join(run_dir, f"checkpoint_{collector._frames}.pt")
-                torch.save(policy.state_dict(), ckpt_path)
+                ckpt_path = os.path.join(run_dir, f"checkpoint_{absolute_frames}.pt")
+                torch.save(checkpoint_state(absolute_frames), ckpt_path)
                 logging.info(f"Saved checkpoint to {str(ckpt_path)}")
             except AttributeError:
                 logging.warning(f"WARNING: Policy {policy} does not implement `.state_dict()`. Checkpoint NOT saved!")
@@ -288,7 +328,7 @@ def main(cfg):
 
         postfix = {
             "fps": f"{collector._fps:.0f}",
-            "frames": collector._frames,
+            "frames": absolute_frames,
             "elapsed": format_duration(elapsed_seconds),
         }
         if eta_seconds is not None:
@@ -322,14 +362,17 @@ def main(cfg):
         if max_iters > 0 and i >= max_iters - 1:
             break
 
-    logging.info(f"Final Eval at {collector._frames} steps.")
-    info = {"env_frames": collector._frames}
+    absolute_frames = resumed_frames + collector._frames
+    if hasattr(base_env, "set_curriculum_frames"):
+        base_env.set_curriculum_frames(absolute_frames)
+    logging.info(f"Final Eval at {absolute_frames} steps.")
+    info = {"env_frames": absolute_frames}
     info.update(evaluate())
     run.log(info)
 
     try:
         ckpt_path = os.path.join(run_dir, "checkpoint_final.pt")
-        torch.save(policy.state_dict(), ckpt_path)
+        torch.save(checkpoint_state(absolute_frames), ckpt_path)
 
         model_artifact = wandb.Artifact(
             f"{cfg.task.name}-{cfg.algo.name.lower()}",

@@ -15,6 +15,13 @@ reward_weights: null # null means all 1.0
 share_actor: false
 critic_input: obs # `obs` or `state`
 
+# Rotor commands are bounded by the environment action spec.  A tanh-squashed
+# Normal keeps both samples and PPO log-probabilities on the same [-1, 1]
+# support, avoiding the zero-throttle dead zone caused by actuator-side clamp.
+action_distribution: tanh_normal
+action_mean_init: 0.0
+action_std_init: 0.5
+
 actor:
   lr: 0.0005
   lr_scheduler:

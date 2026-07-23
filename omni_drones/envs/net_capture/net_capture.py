@@ -46,6 +46,10 @@ from omni_drones.utils.torch import (
 )
 from omni_drones.robots.drone import MultirotorBase
 
+from .flight_reward import (
+    compute_flight_reward_terms,
+    curriculum_stage_from_frames,
+)
 from .utils import NetCaptureGroup, NetCaptureCfg
 
 
@@ -53,7 +57,7 @@ class NetCapture(IsaacEnv):
     r"""
     A cooperative control task where a group of UAVs carry a flexible net
     connected via ropes. The goal for the agents is to collaboratively
-    control the net to descend and capture a static target object on the ground.
+    control the net toward a staged three-dimensional capture target.
 
     ## Observation
 
@@ -91,19 +95,9 @@ class NetCapture(IsaacEnv):
     """
 
     def __init__(self, cfg, headless):
-        self.reward_coverage_weight = cfg.task.reward_coverage_weight
-        self.reward_descend_weight = cfg.task.reward_descend_weight
-        self.reward_up_weight = cfg.task.reward_up_weight
-        self.reward_effort_weight = cfg.task.reward_effort_weight
-        self.reward_action_smoothness_weight = cfg.task.reward_action_smoothness_weight
-        self.reward_distance_scale = cfg.task.reward_distance_scale
-        self.reset_thres = cfg.task.reset_thres
-        self.safe_distance = cfg.task.safe_distance
-        self.action_scale = cfg.task.get("action_scale", 1.0)
-        self.invalid_state_reward = cfg.task.get("invalid_state_reward", -10.0)
-        self._bad_state_events = 0
+        self._configure_task(cfg)
 
-        # Must be set before super().__init__() because _set_specs() uses them
+        # Must be set before super().__init__() because _set_specs() uses them.
         self.net_rows = cfg.task.net_rows
         self.net_cols = cfg.task.net_cols
         self.n_nodes = self.net_rows * self.net_cols
@@ -148,8 +142,8 @@ class NetCapture(IsaacEnv):
             torch.tensor(init_offset_cfg, device=self.device),
         )
 
-        # Target: 3D point above the initial net. With the current rope geometry,
-        # drone centres start at z≈3.975 (3.0 group + 0.975 above the net).
+        # Legacy absolute target distribution. The flight curriculum samples a
+        # controlled offset from the reset net centre instead.
         self.target_pos_dist = D.Uniform(
             torch.tensor([-1.0, -1.0, 4.5], device=self.device),
             torch.tensor([1.0, 1.0, 5.5], device=self.device),
@@ -157,11 +151,149 @@ class NetCapture(IsaacEnv):
         self.target_pos = torch.zeros(self.num_envs, 3, device=self.device)
         self.target_heading_vec = torch.zeros(self.num_envs, 3, device=self.device)
         self.alpha = 0.8
+        self._initialize_task_runtime()
 
-        # Ensure reset_thres > initial net→target distance so the episode
-        # doesn't terminate on frame 0. The net starts at z≈3.0 and the target
-        # spawns at z ∈ [4.5, 5.5].
-        self.reset_thres = max(self.reset_thres, 10.0)
+        # The full aerial-capture target may be more than the legacy reset
+        # threshold from the initial net centre.
+        if self.curriculum_enabled or self.reward_mode == "legacy":
+            self.reset_thres = max(self.reset_thres, 10.0)
+
+    def _configure_task(self, cfg):
+        """Read shared reward, observation and curriculum configuration."""
+        self.reward_coverage_weight = cfg.task.reward_coverage_weight
+        self.reward_descend_weight = cfg.task.reward_descend_weight
+        self.reward_up_weight = cfg.task.reward_up_weight
+        self.reward_effort_weight = cfg.task.reward_effort_weight
+        self.reward_action_smoothness_weight = cfg.task.reward_action_smoothness_weight
+        self.reward_distance_scale = cfg.task.reward_distance_scale
+        self.reset_thres = cfg.task.reset_thres
+        self.safe_distance = cfg.task.safe_distance
+        self.action_scale = cfg.task.get("action_scale", 1.0)
+        self.invalid_state_reward = cfg.task.get("invalid_state_reward", -10.0)
+        self._bad_state_events = 0
+        self.reward_mode = cfg.task.get("reward_mode", "legacy")
+        self.reward_distance_weight = cfg.task.get("reward_distance_weight", 1.0)
+        self.reward_progress_weight = cfg.task.get("reward_progress_weight", 8.0)
+        self.reward_progress_clip = cfg.task.get("reward_progress_clip", 0.05)
+        self.reward_heading_weight = cfg.task.get("reward_heading_weight", 0.2)
+        self.reward_survival_weight = cfg.task.get("reward_survival_weight", 0.1)
+        self.reward_separation_weight = cfg.task.get("reward_separation_weight", 0.25)
+        self.hover_effort = cfg.task.get("hover_effort", 2.6)
+        self.failure_reward = cfg.task.get("failure_reward", -20.0)
+        self.success_bonus = cfg.task.get("success_bonus", 10.0)
+        self.success_distance = cfg.task.get("success_distance", 0.25)
+        self.success_speed = cfg.task.get("success_speed", 0.5)
+        self.success_alignment = cfg.task.get("success_alignment", 0.8)
+        self.success_hold_steps = int(cfg.task.get("success_hold_steps", 30))
+        self.observe_connection_errors = cfg.task.get(
+            "observe_connection_errors", False
+        )
+        self.control_mode = cfg.task.get("control_mode", "rotor")
+        self.max_command_velocity = cfg.task.get(
+            "max_command_velocity", [1.0, 1.0, 1.0]
+        )
+        self.max_command_yaw_rate = float(
+            cfg.task.get("max_command_yaw_rate", 1.0)
+        )
+        self.lee_load_compensation_z = float(
+            cfg.task.get("lee_load_compensation_z", 0.0)
+        )
+        self.command_position_min = cfg.task.get(
+            "command_position_min", [-4.0, -4.0, 0.5]
+        )
+        self.command_position_max = cfg.task.get(
+            "command_position_max", [4.0, 4.0, 8.0]
+        )
+        if self.control_mode not in ("rotor", "lee_velocity"):
+            raise ValueError(f"Unknown NetCapture control_mode: {self.control_mode}")
+
+        curriculum = cfg.task.get("curriculum", {})
+        self.curriculum_enabled = bool(curriculum.get("enabled", False))
+        self.curriculum_manual_stage = int(curriculum.get("manual_stage", -1))
+        self.curriculum_stages = list(curriculum.get("stages", []))
+        self.initial_net_height = float(curriculum.get("initial_net_height", 3.0))
+        if self.curriculum_enabled and not self.curriculum_stages:
+            raise ValueError("NetCapture curriculum.enabled requires at least one stage")
+
+    def _initialize_task_runtime(self):
+        self.curriculum_frames = 0
+        self.previous_net_target_dist = torch.full(
+            (self.num_envs, 1), float("nan"), device=self.device
+        )
+        self.success_counter = torch.zeros(
+            self.num_envs, 1, dtype=torch.long, device=self.device
+        )
+        self.last_actions = torch.zeros(
+            self.num_envs,
+            self.drone.n,
+            self.drone.action_spec.shape[-1],
+            device=self.device,
+        )
+        self.last_rotor_commands = torch.zeros_like(self.last_actions)
+        self.command_pos = torch.zeros(
+            self.num_envs, self.drone.n, 3, device=self.device
+        )
+        self.command_yaw = torch.zeros(
+            self.num_envs, self.drone.n, 1, device=self.device
+        )
+        if self.control_mode == "lee_velocity":
+            if self.controller is None:
+                raise ValueError(
+                    "control_mode=lee_velocity requires a configured controller"
+                )
+            self.controller = self.controller.to(self.device)
+
+    def set_curriculum_frames(self, frames: int):
+        """Synchronize the curriculum with absolute collector frames."""
+        old_stage = self.curriculum_stage
+        self.curriculum_frames = max(0, int(frames))
+        new_stage = self.curriculum_stage
+        if new_stage != old_stage:
+            stage_cfg = self._current_curriculum_config()
+            logging.info(
+                "NetCapture curriculum advanced: stage=%s name=%s frames=%s",
+                new_stage,
+                stage_cfg.get("name", f"stage_{new_stage}"),
+                self.curriculum_frames,
+            )
+
+    @property
+    def curriculum_stage(self) -> int:
+        if not self.curriculum_enabled:
+            return 0
+        return curriculum_stage_from_frames(
+            self.curriculum_stages,
+            self.curriculum_frames,
+            self.curriculum_manual_stage,
+        )
+
+    def _current_curriculum_config(self):
+        if not self.curriculum_enabled:
+            return None
+        return self.curriculum_stages[self.curriculum_stage]
+
+    def _sample_target_positions(self, env_ids, system_offset):
+        """Sample env-local targets, relative to the reset net when staged."""
+        stage = self._current_curriculum_config()
+        if stage is None:
+            return self.target_pos_dist.sample(env_ids.shape)
+
+        low = torch.as_tensor(
+            stage.get("target_offset_min"),
+            dtype=torch.float32,
+            device=self.device,
+        )
+        high = torch.as_tensor(
+            stage.get("target_offset_max"),
+            dtype=torch.float32,
+            device=self.device,
+        )
+        relative = low + torch.rand(
+            len(env_ids), 3, device=self.device
+        ) * (high - low)
+        initial_net_centre = system_offset.clone()
+        initial_net_centre[:, 2] += self.initial_net_height
+        return initial_net_centre + relative
 
     def _design_scene(self):
         drone_model_cfg = self.cfg.task.drone_model
@@ -237,6 +369,16 @@ class NetCapture(IsaacEnv):
             "obs_net": UnboundedContinuousTensorSpec((1, net_obs_dim)),
             "obs_target": UnboundedContinuousTensorSpec((1, target_obs_dim)),
         }).to(self.device)
+        if self.observe_connection_errors:
+            # Per tether: endpoint residual vector (3), residual norm (1), and
+            # the maximum loop-closure error of the flexible net (1).
+            observation_spec["obs_connection"] = UnboundedContinuousTensorSpec(
+                (1, 5), device=self.device
+            )
+        if self.control_mode == "lee_velocity":
+            observation_spec["obs_command"] = UnboundedContinuousTensorSpec(
+                (1, 4), device=self.device
+            )
 
         # Centralized critic: full state
         observation_central_spec = CompositeSpec({
@@ -244,6 +386,18 @@ class NetCapture(IsaacEnv):
             "state_net": UnboundedContinuousTensorSpec((1, net_obs_dim)),
             "state_target": UnboundedContinuousTensorSpec((1, 6)),
         }).to(self.device)
+        if self.observe_connection_errors:
+            observation_central_spec["state_connection"] = (
+                UnboundedContinuousTensorSpec(
+                    (self.drone.n, 5), device=self.device
+                )
+            )
+        if self.control_mode == "lee_velocity":
+            observation_central_spec["state_command"] = (
+                UnboundedContinuousTensorSpec(
+                    (self.drone.n, 4), device=self.device
+                )
+            )
 
         self.observation_spec = CompositeSpec({
             "agents": {
@@ -276,21 +430,36 @@ class NetCapture(IsaacEnv):
             "net_height": UnboundedContinuousTensorSpec(1),
             "uprightness": UnboundedContinuousTensorSpec(1),
             "action_smoothness": UnboundedContinuousTensorSpec(self.drone.n),
+            "action_mean": UnboundedContinuousTensorSpec(1),
+            "action_saturation": UnboundedContinuousTensorSpec(1),
+            "rotor_command_mean": UnboundedContinuousTensorSpec(1),
+            "rotor_command_saturation": UnboundedContinuousTensorSpec(1),
+            "throttle_mean": UnboundedContinuousTensorSpec(1),
+            "effort_mean": UnboundedContinuousTensorSpec(1),
+            "attachment_error": UnboundedContinuousTensorSpec(1),
+            "virtual_edge_error": UnboundedContinuousTensorSpec(1),
+            "reward_distance": UnboundedContinuousTensorSpec(1),
+            "reward_progress": UnboundedContinuousTensorSpec(1),
+            "reward_survival": UnboundedContinuousTensorSpec(1),
+            "reward_effort": UnboundedContinuousTensorSpec(1),
+            "reward_separation": UnboundedContinuousTensorSpec(1),
+            "success": UnboundedContinuousTensorSpec(1),
+            "failure": UnboundedContinuousTensorSpec(1),
+            "safety_failure": UnboundedContinuousTensorSpec(1),
+            "curriculum_stage": UnboundedContinuousTensorSpec(1),
         }).expand(self.num_envs).to(self.device)
         self.observation_spec["stats"] = stats_spec
         self.stats = stats_spec.zero()
 
     def _reset_idx(self, env_ids: torch.Tensor):
-        # Sample target position
-        target_pos = self.target_pos_dist.sample(env_ids.shape)
-        self.target_pos[env_ids] = target_pos
-
         # NetCaptureGroup owns the drone reset, so invoke it exactly once.
         self.group._reset_idx(env_ids)
 
         # Random offset for the whole drone-net-rope system.
         # Applied uniformly to ALL bodies so relative positions stay coherent.
         offset = self.init_pos_dist.sample((len(env_ids),))
+        target_pos = self._sample_target_positions(env_ids, offset)
+        self.target_pos[env_ids] = target_pos
 
         # --- Reset all body positions with uniform offset ---
         n_nodes = self.n_nodes
@@ -343,6 +512,16 @@ class NetCapture(IsaacEnv):
         )
 
         self.stats[env_ids] = 0.
+        self.previous_net_target_dist[env_ids] = float("nan")
+        self.success_counter[env_ids] = 0
+        drone_world_pos = (
+            self.init_drone_pos[env_ids] + offset.unsqueeze(1)
+        )
+        self.command_pos[env_ids] = (
+            drone_world_pos - self.envs_positions[env_ids].unsqueeze(1)
+        )
+        self.command_pos[env_ids, :, 2] += self.lee_load_compensation_z
+        self.command_yaw[env_ids] = 0.0
 
     def _flat_env_ids(self, env_ids, items_per_env):
         """Expand env_ids to flat per-item indices. E.g., env_ids=[0,2], items=3 → [0,1,2,6,7,8]."""
@@ -351,7 +530,58 @@ class NetCapture(IsaacEnv):
 
     def _pre_sim_step(self, tensordict: TensorDictBase):
         actions = tensordict[("agents", "action")]
-        self.effort = self.drone.apply_action(actions * self.action_scale)
+        self.last_actions.copy_(actions)
+        if self.control_mode == "lee_velocity":
+            velocity_scale = torch.as_tensor(
+                self.max_command_velocity,
+                dtype=actions.dtype,
+                device=self.device,
+            )
+            target_velocity = actions[..., :3] * velocity_scale
+            self.command_pos.add_(target_velocity * self.dt)
+            command_min = torch.as_tensor(
+                self.command_position_min,
+                dtype=actions.dtype,
+                device=self.device,
+            )
+            command_max = torch.as_tensor(
+                self.command_position_max,
+                dtype=actions.dtype,
+                device=self.device,
+            )
+            self.command_pos.copy_(
+                torch.maximum(
+                    torch.minimum(self.command_pos, command_max), command_min
+                )
+            )
+            self.command_yaw.add_(
+                actions[..., 3:4] * self.max_command_yaw_rate * self.dt
+            )
+            self.command_yaw.copy_(
+                torch.atan2(torch.sin(self.command_yaw), torch.cos(self.command_yaw))
+            )
+            root_state = self.drone.get_state()[..., :13]
+            rotor_commands = self.controller.compute(
+                root_state,
+                target_pos=self.command_pos,
+                target_vel=target_velocity,
+                target_yaw=self.command_yaw,
+            )
+            rotor_commands = torch.nan_to_num(
+                rotor_commands, nan=-1.0, posinf=1.0, neginf=-1.0
+            ).clamp(-1.0, 1.0)
+        else:
+            rotor_commands = actions * self.action_scale
+        self.last_rotor_commands.copy_(rotor_commands)
+        self.effort = self.drone.apply_action(rotor_commands)
+
+    def _get_connection_observation(self):
+        """Return optional per-tether learning state and scalar diagnostics."""
+        connection = torch.zeros(
+            self.num_envs, self.drone.n, 5, device=self.device
+        )
+        zeros = torch.zeros(self.num_envs, 1, device=self.device)
+        return connection, zeros, zeros
 
     def _compute_state_and_obs(self):
         drone_states = self.drone.get_state()
@@ -443,6 +673,17 @@ class NetCapture(IsaacEnv):
         # Target position in env frame
         target_pos, _ = self.get_env_poses(self.target.get_world_poses())
 
+        if self.observe_connection_errors:
+            connection_obs, attachment_error, virtual_edge_error = (
+                self._get_connection_observation()
+            )
+        else:
+            connection_obs = None
+            attachment_error = torch.zeros(
+                self.num_envs, 1, device=self.device
+            )
+            virtual_edge_error = torch.zeros_like(attachment_error)
+
         # Relative positions
         drone_pos = self.drone_states[..., :3]  # (num_envs, n, 3)
         net_centre_rpos = self.net_centre.unsqueeze(1) - drone_pos  # drone → net centre
@@ -479,6 +720,13 @@ class NetCapture(IsaacEnv):
         obs["obs_target"] = torch.cat([
             target_rpos, heading_rpos,
         ], dim=-1).unsqueeze(2)  # (num_envs, n, 1, 6)
+        if connection_obs is not None:
+            obs["obs_connection"] = connection_obs.unsqueeze(2)
+        if self.control_mode == "lee_velocity":
+            command_obs = torch.cat(
+                [self.command_pos - drone_pos, self.command_yaw], dim=-1
+            )
+            obs["obs_command"] = command_obs.unsqueeze(2)
 
         # ---- Assemble centralized critic observation ----
         state = TensorDict({}, self.num_envs)
@@ -491,6 +739,10 @@ class NetCapture(IsaacEnv):
         state["state_target"] = torch.cat([
             target_pos, self.target_heading_vec,
         ], dim=-1).unsqueeze(1)  # (num_envs, 1, 6)
+        if connection_obs is not None:
+            state["state_connection"] = connection_obs
+        if self.control_mode == "lee_velocity":
+            state["state_command"] = command_obs
 
         # ---- Stats ----
         self.net_target_dist = torch.norm(
@@ -503,6 +755,42 @@ class NetCapture(IsaacEnv):
             self.drone.up[..., 2].mean(-1, keepdim=True), (1 - self.alpha)
         )
         self.stats["action_smoothness"].lerp_(-self.drone.throttle_difference, (1 - self.alpha))
+        self.stats["action_mean"].lerp_(
+            self.last_actions.mean(dim=(-1, -2), keepdim=False).unsqueeze(-1),
+            (1 - self.alpha),
+        )
+        action_saturation = (self.last_actions.abs() >= 0.98).float().mean(
+            dim=(-1, -2), keepdim=False
+        ).unsqueeze(-1)
+        self.stats["action_saturation"].lerp_(
+            action_saturation, (1 - self.alpha)
+        )
+        rotor_command_mean = self.last_rotor_commands.mean(
+            dim=(-1, -2), keepdim=False
+        ).unsqueeze(-1)
+        rotor_command_saturation = (
+            self.last_rotor_commands.abs() >= 0.98
+        ).float().mean(dim=(-1, -2), keepdim=False).unsqueeze(-1)
+        self.stats["rotor_command_mean"].lerp_(
+            rotor_command_mean, (1 - self.alpha)
+        )
+        self.stats["rotor_command_saturation"].lerp_(
+            rotor_command_saturation, (1 - self.alpha)
+        )
+        throttle_mean = self.drone.throttle.mean(
+            dim=(-1, -2), keepdim=False
+        ).unsqueeze(-1)
+        self.stats["throttle_mean"].lerp_(throttle_mean, (1 - self.alpha))
+        self.stats["effort_mean"].lerp_(
+            self.effort.mean(-1, keepdim=True), (1 - self.alpha)
+        )
+        self.stats["attachment_error"].lerp_(
+            attachment_error, (1 - self.alpha)
+        )
+        self.stats["virtual_edge_error"].lerp_(
+            virtual_edge_error, (1 - self.alpha)
+        )
+        self.stats["curriculum_stage"][:] = float(self.curriculum_stage)
 
         return TensorDict(
             {
@@ -516,88 +804,164 @@ class NetCapture(IsaacEnv):
         )
 
     def _compute_reward_and_done(self):
-        """
-        Reward function (shared across all K drones):
+        if self.reward_mode == "legacy":
+            return self._compute_legacy_reward_and_done()
 
-        Let:
-          p_net  ∈ ℝ³ : net centre position
-          n_net  ∈ ℝ³ : net normal (unit vector)
-          p_tgt  ∈ ℝ³ : target position
-          v_tgt  ∈ ℝ³ : target heading (unit, upward)
-          p_i    ∈ ℝ³ : drone i position
-          u_i    ∈ ℝ³ : drone i up vector (unit)
+        if self.reward_mode != "flight_v2":
+            raise ValueError(f"Unknown NetCapture reward_mode: {self.reward_mode}")
 
-        1.  r_pos = exp(-β · ‖p_tgt - p_net‖)              position: exponential decay with distance
-        2.  r_head = ((n_net · v_tgt + 1) / 2)²            heading: alignment of net normal → target direction
-        3.  r_phead = r_pos · r_head                       coupled: heading only matters when close
-        4.  r_up = mean_i[ ((u_i · e_z + 1) / 2)² ]       upright: drones stay level
-        5.  r_eff = -(w_eff / K) Σ_i throttle_i            effort: energy penalty
-        6.  r_sep = min(1, min_{i≠j} ‖p_i-p_j‖ / d_safe)²  separation: anti-collision factor
-        7.  r_smooth = -(w_smooth / K) Σ_i ‖Δ throttle_i‖  smoothness: abrupt-change penalty
-
-        Total (per timestep, same for all drones):
-          r = r_sep · ( w_pos·r_pos + w_head·r_phead + w_up·r_up + r_eff + r_smooth )
-        """
         target_pos, _ = self.get_env_poses(self.target.get_world_poses())
-
         N, K = self.num_envs, self.drone.n
+        dist = torch.norm(self.net_centre - target_pos, dim=-1, keepdim=True)
+        self.net_target_dist = dist
+        alignment = (self.net_normal * self.target_heading_vec).sum(
+            dim=-1, keepdim=True
+        )
+        uprightness = torch.square(
+            (self.drone.up[..., 2] + 1.0) / 2.0
+        ).mean(-1, keepdim=True)
+        min_separation = self.drone_pdist.min(dim=-2).values.min(dim=-2).values
 
-        # --- 1. Position ---
-        dist = torch.norm(self.net_centre - target_pos, dim=-1, keepdim=True)  # (N, 1)
+        previous_distance = torch.where(
+            torch.isfinite(self.previous_net_target_dist),
+            self.previous_net_target_dist,
+            dist.detach(),
+        )
+        terms = compute_flight_reward_terms(
+            distance=dist,
+            previous_distance=previous_distance,
+            alignment=alignment,
+            uprightness=uprightness,
+            mean_effort=self.effort.mean(-1, keepdim=True),
+            min_separation=min_separation,
+            action_smoothness=self.drone.throttle_difference.mean(
+                -1, keepdim=True
+            ),
+            distance_scale=self.reward_distance_scale,
+            distance_weight=self.reward_distance_weight,
+            progress_weight=self.reward_progress_weight,
+            progress_clip=self.reward_progress_clip,
+            heading_weight=self.reward_heading_weight,
+            upright_weight=self.reward_up_weight,
+            survival_weight=self.reward_survival_weight,
+            effort_weight=self.reward_effort_weight,
+            hover_effort=self.hover_effort,
+            separation_weight=self.reward_separation_weight,
+            safe_distance=self.safe_distance,
+            smoothness_weight=self.reward_action_smoothness_weight,
+        )
+        self.previous_net_target_dist.copy_(dist.detach())
+
+        ground_failure = (self.drone_states[..., 2] < 0.2).any(
+            -1, keepdim=True
+        )
+        range_failure = dist > self.reset_thres
+        failure = ground_failure | range_failure
+
+        stage = self._current_curriculum_config()
+        success_enabled = bool(
+            stage.get("success_enabled", False) if stage is not None else True
+        )
+        success_candidate = (
+            (dist < self.success_distance)
+            & (torch.linalg.vector_norm(
+                self.net_centre_vel, dim=-1, keepdim=True
+            ) < self.success_speed)
+            & (alignment > self.success_alignment)
+            & ~ground_failure
+        )
+        if success_enabled:
+            self.success_counter.copy_(
+                torch.where(
+                    success_candidate,
+                    self.success_counter + 1,
+                    torch.zeros_like(self.success_counter),
+                )
+            )
+        else:
+            self.success_counter.zero_()
+        success = success_enabled & (
+            self.success_counter >= self.success_hold_steps
+        )
+
+        r_total = terms["total"] + success.float() * self.success_bonus
+        r_total = torch.where(
+            failure, torch.full_like(r_total, self.failure_reward), r_total
+        )
+        r_total = torch.where(
+            self._bad_state,
+            torch.full_like(r_total, self.invalid_state_reward),
+            r_total,
+        )
+        reward = r_total.unsqueeze(1).expand(N, K, 1)
+
+        terminated = failure | success | self._bad_state
+        truncated = (self.progress_buf >= self.max_episode_length).unsqueeze(-1)
+
+        self.stats["return"].add_(reward.mean(1))
+        self.stats["episode_len"][:] = self.progress_buf.unsqueeze(-1)
+        self.stats["reward_distance"].add_(terms["distance"])
+        self.stats["reward_progress"].add_(terms["progress"])
+        self.stats["reward_survival"].add_(terms["survival"])
+        self.stats["reward_effort"].add_(terms["effort"])
+        self.stats["reward_separation"].add_(terms["separation"])
+        self.stats["success"].add_(success.float())
+        self.stats["failure"].add_(failure.float())
+        self.stats["safety_failure"].add_(self._bad_state.float())
+
+        return TensorDict(
+            {
+                "agents": {"reward": reward},
+                "done": terminated | truncated,
+                "terminated": terminated,
+                "truncated": truncated,
+            },
+            self.batch_size,
+        )
+
+    def _compute_legacy_reward_and_done(self):
+        """Original reward retained for the rigid-body regression baseline."""
+        target_pos, _ = self.get_env_poses(self.target.get_world_poses())
+        N, K = self.num_envs, self.drone.n
+        dist = torch.norm(self.net_centre - target_pos, dim=-1, keepdim=True)
         self.net_target_dist = dist
         r_pos = torch.exp(-dist * self.reward_distance_scale)
-
-        # --- 2. Heading alignment ---
-        alignment = (self.net_normal * self.target_heading_vec).sum(dim=-1, keepdim=True)  # [-1, 1]
-        r_head = torch.square((alignment + 1) / 2)   # [0, 1], 1 = perfect alignment
-        r_phead = r_pos * r_head                      # coupled
-
-        # --- 3. Upright ---
-        r_up = torch.square((self.drone.up[..., 2] + 1) / 2).mean(-1, keepdim=True)  # (N, 1)
-
-        # --- 4. Effort ---
-        r_eff = -self.reward_effort_weight * self.effort.mean(-1, keepdim=True)  # (N, 1)
-
-        # --- 5. Separation (multiplicative like TransportTrack) ---
-        sep = self.drone_pdist.min(dim=-2).values.min(dim=-2).values  # (N, 1)
-        r_sep = torch.square((sep / self.safe_distance).clamp(0, 1))
-
-        # --- 6. Action smoothness ---
-        r_smooth = -self.reward_action_smoothness_weight * \
-            self.drone.throttle_difference.mean(-1, keepdim=True)  # (N, 1)
-
-        # --- Total ---
+        alignment = (self.net_normal * self.target_heading_vec).sum(
+            dim=-1, keepdim=True
+        )
+        r_head = torch.square((alignment + 1) / 2)
+        r_up = torch.square((self.drone.up[..., 2] + 1) / 2).mean(
+            -1, keepdim=True
+        )
+        r_eff = -self.reward_effort_weight * self.effort.mean(
+            -1, keepdim=True
+        )
+        separation = self.drone_pdist.min(dim=-2).values.min(dim=-2).values
+        r_sep = torch.square((separation / self.safe_distance).clamp(0, 1))
+        r_smooth = -self.reward_action_smoothness_weight * (
+            self.drone.throttle_difference.mean(-1, keepdim=True)
+        )
         r_total = (
             self.reward_coverage_weight * r_pos
-            + self.reward_descend_weight * r_phead
+            + self.reward_descend_weight * r_pos * r_head
             + self.reward_up_weight * r_up
             + r_eff
             + r_smooth
         ) * r_sep
-
-        reward = torch.zeros(N, K, 1, device=self.device)
-        reward[:] = r_total.reshape(N, 1, 1)
-
-        # --- Termination ---
+        reward = r_total.unsqueeze(1).expand(N, K, 1)
         misbehave = (
             (self.drone_states[..., 2] < 0.2).any(-1, keepdim=True)
             | (dist > self.reset_thres)
         )
         terminated = misbehave | self._bad_state
         truncated = (self.progress_buf >= self.max_episode_length).unsqueeze(-1)
-
-        # Invalid physics is an environment failure, not a learning target.
-        # Use a finite penalty so GAE/value normalization cannot be poisoned.
         reward = torch.where(
             self._bad_state.unsqueeze(-1),
             torch.full_like(reward, self.invalid_state_reward),
             reward,
         )
-
-        # --- Stats ---
         self.stats["return"].add_(reward.mean(1))
         self.stats["episode_len"][:] = self.progress_buf.unsqueeze(-1)
-
         return TensorDict(
             {
                 "agents": {"reward": reward},

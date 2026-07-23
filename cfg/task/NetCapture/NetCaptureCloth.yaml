@@ -19,6 +19,17 @@ drone_model:
   name: Hummingbird
   controller: LeePositionController
 
+# The policy commands desired velocity and yaw rate. A persistent position
+# setpoint is integrated by the environment and tracked by Lee control, so RL
+# learns cooperative net motion instead of rediscovering four low-level flight
+# controllers from 16 raw rotor commands.
+control_mode: lee_velocity
+max_command_velocity: [0.75, 0.75, 0.75]
+max_command_yaw_rate: 0.5
+lee_load_compensation_z: 0.8
+command_position_min: [-4.0, -4.0, 0.5]
+command_position_max: [4.0, 4.0, 8.0]
+
 num_drones: 4
 
 net_rows: 6
@@ -77,24 +88,75 @@ tree:
 
 target_size: [0.3, 0.3, 0.3]
 
+# ``flight_v2`` makes sustained flight strictly better than zero-throttle
+# free-fall. The two legacy keys remain for structural compatibility but are
+# unused by this reward mode.
+reward_mode: flight_v2
 reward_coverage_weight: 1.5
 reward_descend_weight: 1.0
-reward_up_weight: 0.1
-reward_effort_weight: 0.05
-reward_action_smoothness_weight: 0.0
-reward_distance_scale: 3.0
+reward_distance_weight: 1.0
+reward_progress_weight: 8.0
+reward_progress_clip: 0.05
+reward_heading_weight: 0.1
+reward_up_weight: 0.05
+reward_survival_weight: 0.05
+reward_effort_weight: 0.02
+reward_separation_weight: 0.25
+reward_action_smoothness_weight: 0.005
+reward_distance_scale: 0.8
+hover_effort: 2.6
+
+failure_reward: -30.0
+success_bonus: 10.0
+success_distance: 0.25
+success_speed: 0.5
+success_alignment: 0.8
+success_hold_steps: 30
 
 reset_thres: 3.0
 safe_distance: 0.8
 action_scale: 1.0
-invalid_state_reward: -10.0
+invalid_state_reward: -30.0
+observe_connection_errors: true
+
+# Automatic schedule uses absolute environment frames, including frames parsed
+# from a resumed checkpoint filename. Set manual_stage to 0..3 to hold one
+# stage until its validation criteria pass; -1 enables the schedule below.
+curriculum:
+  enabled: true
+  manual_stage: -1
+  initial_net_height: 3.0
+  stages:
+    - name: hover
+      start_frame: 0
+      target_offset_min: [-0.15, -0.15, 0.00]
+      target_offset_max: [ 0.15,  0.15, 0.15]
+      success_enabled: false
+    - name: lift
+      start_frame: 2_000_000
+      target_offset_min: [-0.25, -0.25, 0.40]
+      target_offset_max: [ 0.25,  0.25, 1.00]
+      success_enabled: false
+    - name: approach
+      start_frame: 8_000_000
+      target_offset_min: [-0.75, -0.75, 0.75]
+      target_offset_max: [ 0.75,  0.75, 1.75]
+      success_enabled: false
+    - name: capture
+      start_frame: 20_000_000
+      target_offset_min: [-1.00, -1.00, 1.50]
+      target_offset_max: [ 1.00,  1.00, 2.50]
+      success_enabled: true
 
 # The policy sees one terminal transition before TorchRL resets an environment.
 # Terminate while the state is still finite so extreme random-policy motion
 # cannot corrupt a GPU articulation and poison MAPPO's GAE/value normalizer.
 safety:
-  max_attachment_error: 0.10
-  max_virtual_edge_error: 0.15
+  # A calibrated Lee-hover startup briefly reaches 0.124m / 0.301m before
+  # settling near 0.054m / 0.069m. These limits admit that normal transient but
+  # terminate well before a true tether departure grows beyond one metre.
+  max_attachment_error: 0.25
+  max_virtual_edge_error: 0.40
   max_net_speed: 25.0
   max_drone_speed: 25.0
   max_drone_angular_speed: 50.0

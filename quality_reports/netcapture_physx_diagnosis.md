@@ -648,7 +648,7 @@ tether 不写 D6 joint positions。对导入的 D6 swing coordinates 写回全�
 ```bash
 cd /home/yjq/OmniDrones/scripts
 python train.py \
-  algo=mappo \
+  algo=mappo_netcapture \
   task=NetCapture/NetCaptureCloth \
   headless=true \
   record_video=true \
@@ -769,7 +769,7 @@ Hydra search path 相对 `scripts/` 解析，因此以下命令必须先进入�
 cd /home/yjq/OmniDrones/scripts
 DISPLAY="" python train.py \
   task=NetCapture/NetCaptureCloth \
-  algo=mappo \
+  algo=mappo_netcapture \
   task.env.num_envs=32 \
   headless=true \
   record_video=false \
@@ -784,7 +784,7 @@ DISPLAY="" python train.py \
 cd /home/yjq/OmniDrones/scripts
 DISPLAY="" python train.py \
   task=NetCapture/NetCaptureCloth \
-  algo=mappo \
+  algo=mappo_netcapture \
   task.env.num_envs=4 \
   headless=true \
   record_video=true \
@@ -802,7 +802,7 @@ DISPLAY="" python train.py \
 cd /home/yjq/OmniDrones/scripts
 DISPLAY="" python train.py \
   task=NetCapture/NetCaptureCloth \
-  algo=mappo \
+  algo=mappo_netcapture \
   task.env.num_envs=4 \
   eval_only=true \
   resume=/absolute/path/to/checkpoint_XXXX.pt \
@@ -893,3 +893,83 @@ RuntimeError: cannot reshape tensor of 0 elements into shape [0, 4, -1]
 | 32 env，`record_video=true` 8 批 + final RTX | 通过 `16,384 frames` 并完成 final evaluate；无 CUDA、Vulkan 或 MAPPO 错误 |
 
 安全终止的主要原因是随机初始策略将 soft attachment 拉伸超过 10 cm，少量事件同时超过 15 cm virtual-edge residual；没有检测到实际 nonfinite 事件。该终止属于任务有效域约束，并通过 `-10` penalty 向策略提供避免过度拉伸的学习信号。
+
+## 14. 2026-07-23：自由坠落局部最优、闭环飞控与课程学习修复
+
+### 14.1 长训练并非“还没学会”，而是学会了关电机
+
+对 `offline-run-20260720_165105-mjff6nps` 的 W&B 二进制历史、checkpoint 和
+`recording_999/1999` 逐项检查后确认：2.048M 与 4.096M frames 的确定性评估指标
+逐位相同，`episode_len=52.09375`、`net_height=-0.5599`、
+`net_target_dist=5.6650`，但 `return=+5.1545`。策略熵从约 5.69 降到 0.28，说明
+策略已收敛，不是探索不足。
+
+旧奖励在初始距离约 2.5m 时只有 `exp(-3×2.5)=0.000553` 的目标梯度，而保持水平
+每步约有 `+0.1`，零推力又免除 effort penalty；普通坠地只终止、没有失败惩罚。
+约 52 步水平自由落体恰好得到 `52×0.1≈5.2`，与实测回报吻合。
+
+同时，旧 MAPPO 使用无界 Normal，但执行器把所有 `action<=-1` 硬裁剪为零推力。
+中间 checkpoint 的 actor loc 很快降到约 `-2.1～-2.6`，形成物理效果完全相同的
+零推力死区。
+
+### 14.2 `flight_v2` 奖励与有界策略
+
+新奖励改为加性结构：距离、距离进度、网面方向、无人机 upright、存活、相对悬停
+effort、分离和平滑项。关键变化包括：
+
+- 距离指数尺度 `3.0→0.8`；
+- 增加 `previous_distance-current_distance` 稠密进度；
+- effort 相对 nominal hover effort 计算，不再特殊偏爱零推力；
+- separation 从全奖励乘数改为独立惩罚；
+- 坠地、飞出范围和有限安全违规使用明确的 `-30`；
+- 捕获目标连续保持 30 步后奖励 `+10`；
+- MAPPO 使用 tanh-squashed Normal，采样与 PPO log-prob 都在 `[-1,1]`。
+
+Isaac-free 学习契约测试确认：悬停单步回报 `1.1231`，远处零推力单步回报
+`0.3153`，52 步坠落加终止惩罚后的 episode return 为 `-13.9179`。
+
+### 14.3 为什么仍不能让 RL 从 16 个裸旋翼开始
+
+GPU 常量动作扫描显示，`rotor cmd=-0.14` 只能短时近似悬停：60 步后仍有限，但
+90 步 attachment error 已达 1.35m，随后绳端脱离并整体坠落。这说明一个油门工作点
+不是长期闭环飞控；即使奖励正确，策略也很难在约 20 步安全窗口内同时发明四架姿态
+控制器和协同控制器。
+
+因此 `NetCaptureCloth` 保持每机 4 维动作形状，但将语义改为：
+
+```text
+[desired vx, desired vy, desired vz, desired yaw rate]
+```
+
+环境把速度积分成持久位置设定值，已有 LeePositionController 负责位置、姿态和旋翼
+混控。设定值误差加入 actor/critic 状态。零动作保持编队，RL 只学习四机如何协同移动
+网面。绳网额外载荷使用 `+0.8m` 的初始 Z 设定值补偿。
+
+180 步 GPU 闭环扫描中，无人机最终保持在 4.15～4.20m，网面保持在
+2.38～3.21m；稳态 attachment/virtual-edge error 约 5.4/6.9cm。正常启动瞬态分别
+达到 12.4/30.1cm，因此旧 10/15cm 安全阈值会误杀有效悬停。新阈值设为
+25/40cm，仍远低于真实脱离时迅速增长到一米以上的 residual。
+
+### 14.4 四阶段课程与验收
+
+目标改为相对 episode 初始网中心采样，默认阶段为：
+
+1. `hover`：0～2M frames，XY±0.15m、Z 0～0.15m；
+2. `lift`：2M～8M，XY±0.25m、Z 0.4～1.0m；
+3. `approach`：8M～20M，XY±0.75m、Z 0.75～1.75m；
+4. `capture`：20M 后，XY±1m、Z 1.5～2.5m，并启用保持捕获成功。
+
+可用 `task.curriculum.manual_stage=0..3` 锁定阶段，按评估指标手动晋级；详细命令、
+晋级标准和中止条件见 `quality_reports/netcapture_training_curriculum.md`。
+
+最终 GPU 回归结果：
+
+| 测试 | 结果 |
+|---|---|
+| 1 env，10 个 MAPPO batch | episode length `599/600`；无 safety failure、NaN 或饱和 |
+| 32 env，2 batch | `1245～1266 FPS`；无 OOM/NaN，连接误差约 6.2/7.5cm |
+| 4 env，原生 RTX eval | 301 帧、960×540、9.632s；系统保持飞行形态 |
+
+RTX 首次动态渲染仍出现每个 articulation root 一次的 Direct-GPU 同步消息，即 4 环境
+20 条；没有逐帧重复、`PxRigidDynamic` 回退、CUDA/Vulkan crash。该限制与 13.11
+记录一致。
