@@ -12,8 +12,9 @@ defaults:
   - /base/sim_base@_here_
 
 env:
-  num_envs: 4
-  max_episode_length: 600
+  num_envs: 32
+  env_spacing: 24
+  max_episode_length: 1200
 
 drone_model:
   name: Hummingbird
@@ -24,11 +25,12 @@ drone_model:
 # learns cooperative net motion instead of rediscovering four low-level flight
 # controllers from 16 raw rotor commands.
 control_mode: lee_velocity
-max_command_velocity: [0.75, 0.75, 0.75]
+max_command_velocity: [2.5, 2.5, 1.0]
+max_command_acceleration: [1.5, 1.5, 1.0]
 max_command_yaw_rate: 0.5
 lee_load_compensation_z: 0.8
-command_position_min: [-4.0, -4.0, 0.5]
-command_position_max: [4.0, 4.0, 8.0]
+command_position_min: [-12.0, -12.0, 0.5]
+command_position_max: [12.0, 12.0, 8.0]
 
 num_drones: 4
 
@@ -88,10 +90,38 @@ tree:
 
 target_size: [0.3, 0.3, 0.3]
 
-# ``flight_v2`` makes sustained flight strictly better than zero-throttle
-# free-fall. The two legacy keys remain for structural compatibility but are
-# unused by this reward mode.
-reward_mode: flight_v2
+# The target is a collision-free GPU rigid body. Native gravity remains
+# disabled; the task applies m*g after release and transfers the load to the
+# central four nodes through a symmetric soft capture proxy.
+capture:
+  target_mass: 0.05
+  standoff: 0.40
+  rest_offset: 0.15
+  # The proxy starts damping after a short 2cm free fall, then behaves as
+  # a unilateral net support; it never pulls an object downward toward the net.
+  entry_drop_distance: 0.02
+  ready_gap_tolerance: 0.05
+  planar_radius: 0.35
+  drop_radius: 0.55
+  impact_speed_limit: 0.75
+  hold_relative_speed: 0.20
+  release_hold_steps: 32       # 0.512 s at dt=0.016
+  hold_steps: 125              # 2.0 s
+  stability_hold_steps: 250    # 4.0 s
+  proxy_stiffness: 8.0
+  proxy_damping: 0.6
+  proxy_max_force: 1.5
+  cruise_speed: 2.0
+  brake_distance: 3.0
+  near_distance: 0.5
+  near_speed: 0.2
+  event_bonus: 10.0
+  success_bonus: 30.0
+  time_penalty: 0.002
+
+# ``capture_v1`` combines staged approach, braking, capture and retention
+# rewards. The two legacy keys remain for structural compatibility.
+reward_mode: capture_v1
 reward_coverage_weight: 1.5
 reward_descend_weight: 1.0
 reward_distance_weight: 1.0
@@ -99,7 +129,7 @@ reward_progress_weight: 8.0
 reward_progress_clip: 0.05
 reward_heading_weight: 0.1
 reward_up_weight: 0.05
-reward_survival_weight: 0.05
+reward_survival_weight: 0.0
 reward_effort_weight: 0.02
 reward_separation_weight: 0.25
 reward_action_smoothness_weight: 0.005
@@ -107,46 +137,94 @@ reward_distance_scale: 0.8
 hover_effort: 2.6
 
 failure_reward: -30.0
-success_bonus: 10.0
+success_bonus: 30.0
 success_distance: 0.25
 success_speed: 0.5
 success_alignment: 0.8
 success_hold_steps: 30
 
-reset_thres: 3.0
+reset_thres: 15.0
 safe_distance: 0.8
 action_scale: 1.0
 invalid_state_reward: -30.0
 observe_connection_errors: true
 
-# Automatic schedule uses absolute environment frames, including frames parsed
-# from a resumed checkpoint filename. Set manual_stage to 0..3 to hold one
-# stage until its validation criteria pass; -1 enables the schedule below.
+# Performance-gated four-stage curriculum. Manual stage 0..3 freezes the task
+# for focused training/evaluation; -1 lets train.py advance after three
+# consecutive qualifying evaluations.
 curriculum:
   enabled: true
   manual_stage: -1
   initial_net_height: 3.0
+  promotion:
+    mode: performance
+    evaluation_scenarios: 32
+    required_consecutive_evals: 3
+  export:
+    enabled: true
+    root_dir: checkpoints/netcapture_curriculum
+    update_latest: true
   stages:
-    - name: hover
-      start_frame: 0
-      target_offset_min: [-0.15, -0.15, 0.00]
-      target_offset_max: [ 0.15,  0.15, 0.15]
-      success_enabled: false
-    - name: lift
-      start_frame: 2_000_000
-      target_offset_min: [-0.25, -0.25, 0.40]
-      target_offset_max: [ 0.25,  0.25, 1.00]
-      success_enabled: false
-    - name: approach
-      start_frame: 8_000_000
-      target_offset_min: [-0.75, -0.75, 0.75]
-      target_offset_max: [ 0.75,  0.75, 1.75]
-      success_enabled: false
-    - name: capture
-      start_frame: 20_000_000
-      target_offset_min: [-1.00, -1.00, 1.50]
-      target_offset_max: [ 1.00,  1.00, 2.50]
-      success_enabled: true
+    - name: stability
+      task_mode: stability
+      min_frames: 2_000_000
+      max_frames: 6_000_000
+      preloaded_probability: 0.50
+      horizontal_distance_min: 0.0
+      horizontal_distance_max: 0.0
+      height_offset_min: 0.40
+      height_offset_max: 0.40
+      gate:
+        empty_success_rate: {min: 0.90}
+        loaded_success_rate: {min: 0.85}
+        failure_rate: {max: 0.05}
+        action_saturation: {max: 0.05}
+    - name: fast_approach
+      task_mode: fast_approach
+      min_frames: 6_000_000
+      max_frames: 20_000_000
+      horizontal_distance_min: 3.0
+      horizontal_distance_max: 10.0
+      height_offset_min: 1.0
+      height_offset_max: 2.5
+      gate:
+        success_rate: {min: 0.80}
+        cruise_speed: {min: 1.50, max: 2.20}
+        cruise_alignment: {min: 0.94}
+        near_speed: {max: 0.25}
+        time_to_staging: {max: 9.0}
+        failure_rate: {max: 0.05}
+        action_saturation: {max: 0.05}
+    - name: near_capture
+      task_mode: near_capture
+      min_frames: 8_000_000
+      max_frames: 24_000_000
+      horizontal_distance_min: 0.5
+      horizontal_distance_max: 2.0
+      height_offset_min: 0.8
+      height_offset_max: 1.5
+      gate:
+        success_rate: {min: 0.70}
+        failure_rate: {max: 0.05}
+        action_saturation: {max: 0.05}
+        capture_impact_speed: {max: 0.75}
+    - name: full_capture
+      task_mode: full_capture
+      min_frames: 15_000_000
+      max_frames: 50_000_000
+      horizontal_distance_min: 5.0
+      horizontal_distance_max: 10.0
+      height_offset_min: 1.5
+      height_offset_max: 2.5
+      gate:
+        success_rate: {min: 0.80}
+        far_success_rate: {min: 0.65}
+        failure_rate: {max: 0.05}
+        action_saturation: {max: 0.05}
+        capture_impact_speed: {max: 0.75}
+
+domain_randomization:
+  enabled: false
 
 # The policy sees one terminal transition before TorchRL resets an environment.
 # Terminate while the state is still finite so extreme random-policy motion
@@ -160,7 +238,7 @@ safety:
   max_net_speed: 25.0
   max_drone_speed: 25.0
   max_drone_angular_speed: 50.0
-  max_abs_position: 20.0
+  max_abs_position: 25.0
 
 ravel_obs: true
 ravel_obs_central: true

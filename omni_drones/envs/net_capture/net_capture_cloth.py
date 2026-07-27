@@ -5,14 +5,16 @@
 import omni.usd
 import torch
 import torch.distributions as D
-from pxr import Gf, UsdGeom
+from pxr import Gf, UsdGeom, UsdPhysics
 
+import omni_drones.utils.kit as kit_utils
 import omni_drones.utils.scene as scene_utils
 from omni_drones.envs.isaac_env import IsaacEnv
 from omni_drones.robots.drone import MultirotorBase
 from omni_drones.utils.torch import quat_rotate
-from omni_drones.views import XFormPrimView
+from omni_drones.views import RigidPrimView, XFormPrimView
 
+from .capture import CAPTURED, RELEASED, compute_capture_proxy_force
 from .net_capture import NetCapture
 from .tree_utils import NetCaptureTreeCfg, NetCaptureTreeGroup
 
@@ -40,8 +42,10 @@ class NetCaptureCloth(NetCapture):
         IsaacEnv.__init__(self, cfg, headless)
         self.group.initialize()
 
-        self.target = XFormPrimView(
-            "/World/envs/.*/target", reset_xform_properties=False
+        self.target = RigidPrimView(
+            "/World/envs/.*/target",
+            reset_xform_properties=False,
+            shape=(-1,),
         )
         self.target.initialize()
         self.target_heading_view = XFormPrimView(
@@ -92,6 +96,28 @@ class NetCaptureCloth(NetCapture):
             "max_drone_angular_speed", 50.0
         )
         self.max_abs_position = safety.get("max_abs_position", 20.0)
+        capture = cfg.task.get("capture", {})
+        self.capture_proxy_stiffness = float(
+            capture.get("proxy_stiffness", 8.0)
+        )
+        self.capture_proxy_damping = float(capture.get("proxy_damping", 0.6))
+        self.capture_proxy_max_force = float(
+            capture.get("proxy_max_force", 1.5)
+        )
+        centre_rows = (self.net_rows // 2 - 1, self.net_rows // 2)
+        centre_cols = (self.net_cols // 2 - 1, self.net_cols // 2)
+        self.capture_node_indices = torch.tensor(
+            [
+                row * self.net_cols + col
+                for row in centre_rows
+                for col in centre_cols
+            ],
+            dtype=torch.long,
+            device=self.device,
+        )
+        self.last_capture_force = torch.zeros(
+            self.num_envs, 3, device=self.device
+        )
 
     def _design_scene(self):
         drone_model_cfg = self.cfg.task.drone_model
@@ -146,10 +172,10 @@ class NetCaptureCloth(NetCapture):
             translations=[(0.0, 0.0, 3.0)],
             enable_collision=tree.get("node_collision", True),
         )
-        self._create_target_visuals()
+        self._create_target_body()
         return ["/World/defaultGroundPlane"]
 
-    def _create_target_visuals(self):
+    def _create_target_body(self):
         stage = omni.usd.get_context().get_stage()
         target_size = self.cfg.task.get("target_size", [0.3, 0.3, 0.3])
         target = UsdGeom.Cube.Define(stage, "/World/envs/env_0/target")
@@ -158,6 +184,23 @@ class NetCaptureCloth(NetCapture):
         target.AddTranslateOp().Set(Gf.Vec3f(0.0, 0.0, 2.0))
         target.AddOrientOp().Set(Gf.Quatf(1.0))
         target.AddScaleOp().Set(Gf.Vec3f(*target_size))
+        target_prim = target.GetPrim()
+        UsdPhysics.RigidBodyAPI.Apply(target_prim)
+        UsdPhysics.MassAPI.Apply(target_prim).CreateMassAttr().Set(
+            self.target_mass
+        )
+        kit_utils.set_rigid_body_properties(
+            str(target_prim.GetPath()),
+            disable_gravity=True,
+            solver_position_iteration_count=self.cfg.task.get(
+                "solver_position_iteration_count", 16
+            ),
+            solver_velocity_iteration_count=self.cfg.task.get(
+                "solver_velocity_iteration_count", 4
+            ),
+            max_linear_velocity=10.0,
+            max_angular_velocity=10.0,
+        )
 
         arrow = UsdGeom.Capsule.Define(
             stage, "/World/envs/env_0/target_heading"
@@ -175,7 +218,7 @@ class NetCaptureCloth(NetCapture):
         GridCloner either omits the cloned net articulation links when physics
         replication is disabled, or omits the referenced drone base links when
         it is enabled. Building env_1..N explicitly gives every articulation an
-        authored USD owner while retaining cloned visual-only target prims.
+        authored USD owner while retaining the cloned target rigid bodies.
         """
         if self.num_envs <= 1:
             return
@@ -202,6 +245,11 @@ class NetCaptureCloth(NetCapture):
 
         offset = self.init_pos_dist.sample((len(env_ids),))
         target_pos = self._sample_target_positions(env_ids, offset)
+        initial_net_centre = offset.clone()
+        initial_net_centre[:, 2] += self.initial_net_height
+        target_pos = self._reset_capture_runtime(
+            env_ids, target_pos, initial_net_centre
+        )
         self.target_pos[env_ids] = target_pos
         root_pos = self.init_group_pos[env_ids] + offset.unsqueeze(1)
         self.group.set_world_poses(
@@ -238,7 +286,16 @@ class NetCaptureCloth(NetCapture):
         self.target_heading_vec[env_ids] = heading_vec
 
         world_pos = target_pos + self.envs_positions[env_ids]
-        self.target.set_world_poses(positions=world_pos, indices=env_ids)
+        target_rot = torch.zeros(len(env_ids), 4, device=self.device)
+        target_rot[:, 0] = 1.0
+        self.target.set_world_poses(
+            positions=world_pos,
+            orientations=target_rot,
+            env_indices=env_ids,
+        )
+        self.target.set_velocities(
+            torch.zeros(len(env_ids), 6, device=self.device), env_ids
+        )
         self.target_heading_view.set_world_poses(
             positions=world_pos + heading_vec * 0.15,
             indices=env_ids,
@@ -251,7 +308,9 @@ class NetCaptureCloth(NetCapture):
             drone_world_pos - self.envs_positions[env_ids].unsqueeze(1)
         )
         self.command_pos[env_ids, :, 2] += self.lee_load_compensation_z
+        self.command_velocity[env_ids] = 0.0
         self.command_yaw[env_ids] = 0.0
+        self.last_capture_force[env_ids] = 0.0
 
     def _get_net_grid_state(self):
         positions, _ = self.group.net_nodes_view.get_world_poses(clone=False)
@@ -308,10 +367,70 @@ class NetCaptureCloth(NetCapture):
 
     def _pre_sim_step(self, tensordict):
         super()._pre_sim_step(tensordict)
-        self.group.apply_net_forces(include_virtual_edges=True)
+        node_forces, target_forces = self._compute_capture_proxy_forces()
+        self.group.apply_net_forces(
+            include_virtual_edges=True,
+            external_node_forces=node_forces,
+        )
+        self.target.apply_forces(target_forces, is_global=True)
+
+    def _compute_capture_proxy_forces(self):
+        """Return symmetric target/net forces for gravity and soft retention."""
+        node_pos, _ = self.group.net_nodes_view.get_world_poses(clone=False)
+        node_vel = self.group.net_nodes_view.get_velocities(clone=False)[..., :3]
+        target_pos, _ = self.target.get_world_poses(clone=False)
+        target_vel = self.target.get_velocities(clone=False)[..., :3]
+        node_forces = torch.zeros_like(node_pos)
+
+        gravity_force = torch.zeros_like(target_pos)
+        gravity_force[:, 2] = -self.target_mass * 9.81
+        dynamic = (
+            (self.capture_phase == RELEASED)
+            | (self.capture_phase == CAPTURED)
+        ).unsqueeze(-1)
+        target_forces = torch.where(
+            dynamic, gravity_force, torch.zeros_like(gravity_force)
+        )
+
+        captured = (self.capture_phase == CAPTURED).unsqueeze(-1)
+        support_pos = node_pos[:, self.capture_node_indices].mean(dim=1)
+        support_vel = node_vel[:, self.capture_node_indices].mean(dim=1)
+        grid = node_pos.reshape(
+            self.num_envs, self.net_rows, self.net_cols, 3
+        )
+        corner_00 = grid[:, 0, 0]
+        corner_01 = grid[:, 0, -1]
+        corner_10 = grid[:, -1, 0]
+        net_normal = torch.nn.functional.normalize(
+            torch.cross(corner_10 - corner_00, corner_01 - corner_00, dim=-1),
+            dim=-1,
+        )
+        coupling_force = compute_capture_proxy_force(
+            support_pos=support_pos,
+            support_vel=support_vel,
+            target_pos=target_pos,
+            target_vel=target_vel,
+            net_normal=net_normal,
+            rest_offset=self.capture_rest_offset,
+            stiffness=self.capture_proxy_stiffness,
+            damping=self.capture_proxy_damping,
+            max_force=self.capture_proxy_max_force,
+        )
+        coupling_force = torch.where(
+            captured, coupling_force, torch.zeros_like(coupling_force)
+        )
+        target_forces.add_(coupling_force)
+        per_node_force = -coupling_force / float(len(self.capture_node_indices))
+        node_forces[:, self.capture_node_indices] = per_node_force.unsqueeze(1)
+        self.last_capture_force.copy_(coupling_force)
+        return node_forces, target_forces
 
     def _post_sim_step(self, tensordict):
         if self._should_render(0):
+            target_world, _ = self.target.get_world_poses(clone=False)
+            self.target_heading_view.set_world_poses(
+                positions=target_world + self.target_heading_vec * 0.15
+            )
             self.group.update_visual_grid(self.debug_draw)
             # ``SimulationContext.step(render=True)`` rendered before the
             # tensor-backed curve points were synchronized above. Render once

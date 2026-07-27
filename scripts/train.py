@@ -1,7 +1,9 @@
 import logging
+import json
 import os
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
 
 if os.environ.get("DISPLAY"):
     import ctypes
@@ -102,6 +104,8 @@ def main(cfg):
 
     # 断点续训：加载checkpoint恢复策略、优化器和value normalizer
     resumed_frames = 0
+    resumed_evaluation_count = 0
+    ckpt = None
     resume_path = cfg.get("resume", None)
     if resume_path is not None:
         logging.info(f"Loading checkpoint from: {resume_path}")
@@ -120,6 +124,52 @@ def main(cfg):
         elif match:
             resumed_frames = int(match.group(1))
             logging.info(f"Resumed from {resumed_frames:,} frames")
+        if isinstance(ckpt, dict):
+            resumed_evaluation_count = int(ckpt.get("_evaluation_count", 0))
+
+    curriculum_manager = None
+    curriculum_cfg = cfg.task.get("curriculum", {})
+    promotion_cfg = curriculum_cfg.get("promotion", {})
+    if (
+        bool(curriculum_cfg.get("enabled", False))
+        and str(promotion_cfg.get("mode", "fixed_frames")) == "performance"
+    ):
+        from omni_drones.envs.net_capture.curriculum import PerformanceCurriculum
+
+        curriculum_manager = PerformanceCurriculum(
+            list(curriculum_cfg.get("stages", [])),
+            required_consecutive_evals=int(
+                promotion_cfg.get("required_consecutive_evals", 3)
+            ),
+            manual_stage=int(curriculum_cfg.get("manual_stage", -1)),
+        )
+        required_eval_envs = int(promotion_cfg.get("evaluation_scenarios", 32))
+        if curriculum_manager.manual_stage < 0 and base_env.num_envs != required_eval_envs:
+            raise ValueError(
+                "Automatic performance curriculum requires "
+                f"task.env.num_envs={required_eval_envs}, got "
+                f"{base_env.num_envs}."
+            )
+        stored_curriculum_state = (
+            ckpt.get("_curriculum_state")
+            if isinstance(ckpt, dict)
+            else None
+        )
+        if stored_curriculum_state is not None:
+            curriculum_manager.load_state_dict(stored_curriculum_state)
+            logging.info(
+                "Restored performance curriculum: %s",
+                curriculum_manager.state_dict(),
+            )
+        else:
+            curriculum_manager.set_total_frames(resumed_frames)
+            if resumed_frames:
+                curriculum_manager.stage_start_frame = resumed_frames
+                logging.warning(
+                    "Resume checkpoint has no _curriculum_state; performance "
+                    "curriculum starts a fresh stage budget at the selected stage."
+                )
+        base_env.set_curriculum_stage(curriculum_manager.stage_index)
 
     if hasattr(base_env, "set_curriculum_frames"):
         base_env.set_curriculum_frames(resumed_frames)
@@ -192,6 +242,39 @@ def main(cfg):
             "eval/stats." + k: torch.mean(v.float()).item()
             for k, v in traj_stats.items()
         }
+        gate_metrics = {
+            k: torch.mean(v.float()).item() for k, v in traj_stats.items()
+        }
+        if "cruise_speed" in traj_stats:
+            gate_metrics["cruise_speed"] = torch.median(
+                traj_stats["cruise_speed"].float()
+            ).item()
+        gate_metrics["success_rate"] = gate_metrics.get("stage_success", 0.0)
+        gate_metrics["failure_rate"] = gate_metrics.get("failure", 0.0)
+        empty_episodes = gate_metrics.get("empty_episode", 0.0)
+        loaded_episodes = gate_metrics.get("loaded_episode", 0.0)
+        gate_metrics["empty_success_rate"] = (
+            gate_metrics.get("empty_success", 0.0) / empty_episodes
+            if empty_episodes > 0.0
+            else 0.0
+        )
+        gate_metrics["loaded_success_rate"] = (
+            gate_metrics.get("loaded_success", 0.0) / loaded_episodes
+            if loaded_episodes > 0.0
+            else 0.0
+        )
+        far_episodes = gate_metrics.get("far_episode", 0.0)
+        gate_metrics["far_success_rate"] = (
+            gate_metrics.get("far_success", 0.0) / far_episodes
+            if far_episodes > 0.0
+            else 0.0
+        )
+        capture_events = gate_metrics.get("capture_event", 0.0)
+        gate_metrics["capture_impact_speed"] = (
+            gate_metrics.get("capture_impact_speed", 0.0) / capture_events
+            if capture_events > 0.0
+            else 999.0
+        )
 
         if record_video:
             video_array = render_callback.get_video_array(axes="t c h w")
@@ -205,12 +288,13 @@ def main(cfg):
                 format="mp4"
             )
 
-        return info
+        return info, gate_metrics
 
     if cfg.get("eval_only", False):
         logging.info("Evaluation-only mode; skipping data collection and policy updates.")
         info = {"env_frames": resumed_frames}
-        info.update(evaluate())
+        eval_info, _ = evaluate()
+        info.update(eval_info)
         run.log(info)
         print(
             OmegaConf.to_yaml(
@@ -220,6 +304,22 @@ def main(cfg):
         wandb.finish()
         simulation_app.close()
         return
+
+    if cfg.get("eval_at_start", True):
+        logging.info("Initial evaluation at 0 training iterations.")
+        initial_info = {"env_frames": resumed_frames}
+        eval_info, _ = evaluate(seed=0)
+        initial_info.update(eval_info)
+        run.log(initial_info)
+        print(
+            OmegaConf.to_yaml(
+                {
+                    k: v
+                    for k, v in initial_info.items()
+                    if isinstance(v, float)
+                }
+            )
+        )
 
     # 数据收集器（TorchRL同步收集，按批次获取环境交互数据）
     collector = SyncDataCollector(
@@ -263,15 +363,144 @@ def main(cfg):
 
     env.train()
 
+    project_root = Path(__file__).resolve().parents[1]
+    export_cfg = curriculum_cfg.get("export", {})
+    export_enabled = bool(export_cfg.get("enabled", False))
+    export_root = Path(str(export_cfg.get(
+        "root_dir", "checkpoints/netcapture_curriculum"
+    )))
+    if not export_root.is_absolute():
+        export_root = project_root / export_root
+    run_id = str(getattr(run, "id", None) or run.name)
+    archive_dir = export_root / "runs" / run_id
+    latest_dir = export_root / "latest"
+    manifest = {
+        "run_id": run_id,
+        "task": str(cfg.task.name),
+        "algorithm": str(cfg.algo.name),
+        "resume": str(resume_path) if resume_path is not None else None,
+        "exports": [],
+    }
+
     def checkpoint_state(frames: int):
         state = policy.state_dict()
         if hasattr(base_env, "set_curriculum_frames") and isinstance(state, dict):
             state = dict(state)
             state["_training_frames"] = int(frames)
+            if curriculum_manager is not None:
+                curriculum_manager.set_total_frames(frames)
+                state["_curriculum_state"] = curriculum_manager.state_dict()
+                state["_curriculum_stage"] = int(
+                    curriculum_manager.stage_index
+                )
+                state["_curriculum_stage_name"] = curriculum_manager.stage_name
+                state["_evaluation_count"] = int(evaluation_count)
+            state["_source_run_id"] = run_id
         return state
 
+    def atomic_torch_save(state, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = path.with_name(path.name + f".tmp-{os.getpid()}")
+        torch.save(state, temp_path)
+        os.replace(temp_path, path)
+
+    def atomic_json_save(data, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = path.with_name(path.name + f".tmp-{os.getpid()}")
+        with temp_path.open("w", encoding="utf-8") as file:
+            json.dump(data, file, ensure_ascii=False, indent=2)
+        os.replace(temp_path, path)
+
+    def export_curriculum_checkpoint(
+        frames: int,
+        stage_index: int,
+        stage_name: str,
+        *,
+        blocked: bool = False,
+        final: bool = False,
+    ):
+        if not export_enabled:
+            return
+        state = checkpoint_state(frames)
+        filename = (
+            f"blocked_stage_{stage_index}_{stage_name}.pt"
+            if blocked
+            else f"stage_{stage_index}_{stage_name}.pt"
+        )
+        archive_path = archive_dir / filename
+        latest_path = latest_dir / filename
+        atomic_torch_save(state, archive_path)
+        if bool(export_cfg.get("update_latest", True)):
+            atomic_torch_save(state, latest_path)
+        if final:
+            atomic_torch_save(state, archive_dir / "final.pt")
+            if bool(export_cfg.get("update_latest", True)):
+                atomic_torch_save(state, latest_dir / "final.pt")
+        manifest["exports"].append(
+            {
+                "stage_index": int(stage_index),
+                "stage_name": stage_name,
+                "frames": int(frames),
+                "blocked": bool(blocked),
+                "final": bool(final),
+                "archive": str(archive_path),
+                "latest": str(latest_path),
+            }
+        )
+        manifest["curriculum_state"] = (
+            curriculum_manager.state_dict()
+            if curriculum_manager is not None
+            else None
+        )
+        atomic_json_save(manifest, archive_dir / "manifest.json")
+        if bool(export_cfg.get("update_latest", True)):
+            atomic_json_save(manifest, latest_dir / "manifest.json")
+        logging.info("Exported curriculum checkpoint to %s", archive_path)
+
+    def process_curriculum_evaluation(
+        gate_metrics, frames: int, info: dict
+    ) -> bool:
+        """Record one gate evaluation and return whether training must stop."""
+        if curriculum_manager is None:
+            return False
+        decision = curriculum_manager.record_evaluation(gate_metrics)
+        info["curriculum/stage"] = float(curriculum_manager.stage_index)
+        info["curriculum/frames_in_stage"] = float(
+            curriculum_manager.frames_in_stage
+        )
+        info["curriculum/consecutive_passes"] = float(
+            curriculum_manager.consecutive_passes
+        )
+        for name, value in gate_metrics.items():
+            info[f"curriculum/gate.{name}"] = float(value)
+        if not decision.changed:
+            return False
+        export_curriculum_checkpoint(
+            frames,
+            decision.stage_index,
+            decision.stage_name,
+            blocked=decision.kind == "blocked",
+            final=decision.kind == "completed",
+        )
+        if decision.kind == "advanced":
+            base_env.set_curriculum_stage(curriculum_manager.stage_index)
+            env.reset()
+            return False
+        logging.info(
+            "Curriculum terminal decision: %s stage=%s (%s)",
+            decision.kind,
+            decision.stage_index,
+            decision.stage_name,
+        )
+        return True
+
+    curriculum_stop_requested = False
+    evaluation_count = resumed_evaluation_count
+    last_eval_frames = None
     for i, data in enumerate(pbar):
         absolute_frames = resumed_frames + collector._frames
+        if curriculum_manager is not None:
+            curriculum_manager.set_total_frames(absolute_frames)
         if hasattr(base_env, "set_curriculum_frames"):
             # The collected batch used the previous boundary. This value is now
             # active for the next rollout and for the periodic evaluation below.
@@ -294,7 +523,13 @@ def main(cfg):
         # 3. 评估（生成视频，上传到WandB）
         if eval_interval > 0 and (i + 1) % eval_interval == 0:
             logging.info(f"Eval at {absolute_frames} steps.")
-            info.update(evaluate())
+            eval_info, gate_metrics = evaluate(seed=evaluation_count % 3)
+            evaluation_count += 1
+            last_eval_frames = absolute_frames
+            info.update(eval_info)
+            curriculum_stop_requested = process_curriculum_evaluation(
+                gate_metrics, absolute_frames, info
+            )
             env.train()
             base_env.train()
 
@@ -302,7 +537,9 @@ def main(cfg):
         if save_interval > 0 and i % save_interval == 0:
             try:
                 ckpt_path = os.path.join(run_dir, f"checkpoint_{absolute_frames}.pt")
-                torch.save(checkpoint_state(absolute_frames), ckpt_path)
+                atomic_torch_save(
+                    checkpoint_state(absolute_frames), Path(ckpt_path)
+                )
                 logging.info(f"Saved checkpoint to {str(ckpt_path)}")
             except AttributeError:
                 logging.warning(f"WARNING: Policy {policy} does not implement `.state_dict()`. Checkpoint NOT saved!")
@@ -361,18 +598,24 @@ def main(cfg):
 
         if max_iters > 0 and i >= max_iters - 1:
             break
+        if curriculum_stop_requested:
+            break
 
     absolute_frames = resumed_frames + collector._frames
     if hasattr(base_env, "set_curriculum_frames"):
         base_env.set_curriculum_frames(absolute_frames)
-    logging.info(f"Final Eval at {absolute_frames} steps.")
-    info = {"env_frames": absolute_frames}
-    info.update(evaluate())
-    run.log(info)
+    if last_eval_frames != absolute_frames:
+        logging.info(f"Final Eval at {absolute_frames} steps.")
+        info = {"env_frames": absolute_frames}
+        eval_info, gate_metrics = evaluate(seed=evaluation_count % 3)
+        evaluation_count += 1
+        info.update(eval_info)
+        process_curriculum_evaluation(gate_metrics, absolute_frames, info)
+        run.log(info)
 
     try:
         ckpt_path = os.path.join(run_dir, "checkpoint_final.pt")
-        torch.save(checkpoint_state(absolute_frames), ckpt_path)
+        atomic_torch_save(checkpoint_state(absolute_frames), Path(ckpt_path))
 
         model_artifact = wandb.Artifact(
             f"{cfg.task.name}-{cfg.algo.name.lower()}",

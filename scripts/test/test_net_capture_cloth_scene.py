@@ -1,8 +1,8 @@
 """Progressive GPU/RTX verification for the experimental NetCapture tree.
 
 Examples:
-    python test_net_capture_cloth_scene.py --resets 100 --steps 600 --no-video
-    python test_net_capture_cloth_scene.py --envs 4 --resets 3 --steps 150
+    python scripts/test/test_net_capture_cloth_scene.py --resets 100 --steps 600 --no-video
+    python scripts/test/test_net_capture_cloth_scene.py --envs 4 --resets 3 --steps 150
 """
 
 import argparse
@@ -80,7 +80,9 @@ import torch
 from omni_drones.envs.net_capture import NetCaptureCloth
 
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+project_root = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
 task_cfg = OmegaConf.load(
     os.path.join(project_root, "cfg/task/NetCapture/NetCaptureCloth.yaml")
 )

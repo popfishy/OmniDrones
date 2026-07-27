@@ -2,13 +2,13 @@
 Stage 5: Full NetCapture system verification (single or multi-env).
 
 Stage 5a (default): 1 env, no GridCloner issues.
-    python scripts/test_net_capture_scene.py
+    python scripts/test/test_net_capture_scene.py
 
 Stage 5b: 2 envs, tests GridCloner cloning of cross-hierarchy joints.
-    python scripts/test_net_capture_scene.py --envs 2
+    python scripts/test/test_net_capture_scene.py --envs 2
 
 GUI mode (only if local X11 is working):
-    python scripts/test_net_capture_scene.py --gui
+    python scripts/test/test_net_capture_scene.py --gui
 """
 
 import argparse
@@ -52,7 +52,9 @@ import numpy as np
 from omni_drones.envs.net_capture import NetCapture
 
 # ---- Load task config ----
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+project_root = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
 task_cfg = OmegaConf.load(os.path.join(project_root, "cfg/task/NetCapture/NetCapture.yaml"))
 base_env = OmegaConf.load(os.path.join(project_root, "cfg/base/env_base.yaml"))
 base_sim = OmegaConf.load(os.path.join(project_root, "cfg/base/sim_base.yaml"))

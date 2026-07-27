@@ -264,7 +264,11 @@ class NetCaptureTreeGroup(RobotBase):
     def apply_action(self, actions: torch.Tensor) -> torch.Tensor:
         return self.drone.apply_action(actions)
 
-    def apply_net_forces(self, include_virtual_edges: bool = True):
+    def apply_net_forces(
+        self,
+        include_virtual_edges: bool = True,
+        external_node_forces: torch.Tensor = None,
+    ):
         """Apply loop-closure and tether-to-net coupling spring forces."""
         positions, _ = self.net_nodes_view.get_world_poses(clone=False)
         velocities = self.net_nodes_view.get_velocities(clone=False)[..., :3]
@@ -328,6 +332,18 @@ class NetCaptureTreeGroup(RobotBase):
         coupling_force[~valid_env] = 0.0
         rope_endpoints[~valid_env] = 0.0
         forces.index_add_(1, self.corner_indices, -coupling_force)
+        if external_node_forces is not None:
+            if external_node_forces.shape != forces.shape:
+                raise ValueError(
+                    "external_node_forces must match net-node shape "
+                    f"{tuple(forces.shape)}, got "
+                    f"{tuple(external_node_forces.shape)}"
+                )
+            external_node_forces = torch.nan_to_num(
+                external_node_forces, nan=0.0, posinf=0.0, neginf=0.0
+            )
+            external_node_forces[~valid_env] = 0.0
+            forces.add_(external_node_forces)
         self.net_nodes_view.apply_forces(forces.reshape(-1, 3), is_global=True)
         self.rope_ends_view.apply_forces_and_torques_at_pos(
             forces=coupling_force.reshape(-1, 3),
