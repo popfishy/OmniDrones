@@ -17,6 +17,55 @@ MISSED = 3
 DROPPED = 4
 NUM_CAPTURE_PHASES = 5
 
+PRIMARY_VARIANT = 0
+NEAR_VARIANT = 1
+CAPTURED_VARIANT = 2
+
+
+def capture_failures_enabled(task_mode: str) -> bool:
+    """Only capture stages terminate on a missed or dropped target."""
+    return str(task_mode) in ("near_capture", "full_capture")
+
+
+def loaded_equilibrium_gap(
+    *,
+    target_mass: float,
+    gravity: float,
+    rest_offset: float,
+    stiffness: float,
+    minimum_gap: float = -0.04,
+) -> float:
+    """Return the proxy gap whose spring force balances target gravity."""
+    compression = max(float(target_mass), 0.0) * abs(float(gravity)) / max(
+        float(stiffness), 1.0e-6
+    )
+    return max(float(minimum_gap), float(rest_offset) - compression)
+
+
+def episode_variant_from_uniform(
+    samples: torch.Tensor,
+    *,
+    near_probability: float,
+    captured_probability: float,
+) -> torch.Tensor:
+    """Map uniform samples to primary, near-capture, or captured starts."""
+    near_probability = max(0.0, min(float(near_probability), 1.0))
+    captured_probability = max(0.0, min(float(captured_probability), 1.0))
+    if near_probability + captured_probability > 1.0 + 1.0e-6:
+        raise ValueError("episode variant probabilities must sum to at most one")
+    variants = torch.full_like(samples, PRIMARY_VARIANT, dtype=torch.long)
+    variants = torch.where(
+        samples < captured_probability,
+        torch.full_like(variants, CAPTURED_VARIANT),
+        variants,
+    )
+    near_mask = (samples >= captured_probability) & (
+        samples < captured_probability + near_probability
+    )
+    return torch.where(
+        near_mask, torch.full_like(variants, NEAR_VARIANT), variants
+    )
+
 
 def phase_one_hot(phase: torch.Tensor) -> torch.Tensor:
     """Return a finite one-hot encoding for the capture state."""
@@ -38,6 +87,185 @@ def reference_speed(
     span = max(float(brake_distance) - float(near_distance), 1.0e-6)
     blend = ((distance - near_distance) / span).clamp(0.0, 1.0)
     return near_speed + (cruise_speed - near_speed) * blend
+
+
+def _clamp_vector_norm(vector: torch.Tensor, maximum: float) -> torch.Tensor:
+    maximum = max(float(maximum), 0.0)
+    norm = torch.linalg.vector_norm(vector, dim=-1, keepdim=True).clamp_min(1.0e-6)
+    return vector * torch.clamp(maximum / norm, max=1.0)
+
+
+def compute_guidance_velocity(
+    *,
+    staging_error: torch.Tensor,
+    net_velocity: torch.Tensor,
+    phase: torch.Tensor,
+    planar_vector: torch.Tensor,
+    net_normal: torch.Tensor,
+    cruise_speed: float,
+    brake_distance: float,
+    near_distance: float,
+    near_speed: float,
+    vertical_speed: float,
+    vertical_gain: float,
+    vertical_damping: float,
+    near_position_gain: float,
+    near_velocity_gain: float,
+    release_planar_gain: float,
+    release_damping: float,
+    scoop_speed: float,
+) -> torch.Tensor:
+    """Return a phase-aware team velocity prior in the world frame."""
+    horizontal_error = staging_error[..., :2]
+    horizontal_distance = torch.linalg.vector_norm(
+        horizontal_error, dim=-1, keepdim=True
+    )
+    horizontal_direction = F.normalize(horizontal_error, dim=-1)
+    scheduled_speed = reference_speed(
+        horizontal_distance,
+        cruise_speed=cruise_speed,
+        brake_distance=brake_distance,
+        near_distance=near_distance,
+        near_speed=near_speed,
+    )
+    transit_xy = horizontal_direction * scheduled_speed
+    hold_xy = near_position_gain * horizontal_error - (
+        near_velocity_gain * net_velocity[..., :2]
+    )
+    hold_xy = _clamp_vector_norm(hold_xy, near_speed)
+    supported_xy = torch.where(
+        horizontal_distance <= near_distance, hold_xy, transit_xy
+    )
+    supported_z = (
+        vertical_gain * staging_error[..., 2:3]
+        - vertical_damping * net_velocity[..., 2:3]
+    ).clamp(min=-float(vertical_speed), max=float(vertical_speed))
+    supported_velocity = torch.cat([supported_xy, supported_z], dim=-1)
+
+    release_planar = (
+        release_planar_gain * planar_vector - release_damping * net_velocity
+    )
+    release_planar = _clamp_vector_norm(release_planar, near_speed)
+    release_velocity = release_planar + F.normalize(net_normal, dim=-1) * float(
+        scoop_speed
+    )
+
+    phase_column = phase.reshape(-1, 1)
+    zeros = torch.zeros_like(supported_velocity)
+    return torch.where(
+        phase_column == SUPPORTED,
+        supported_velocity,
+        torch.where(phase_column == RELEASED, release_velocity, zeros),
+    )
+
+
+def compute_guided_reward_terms(
+    *,
+    distance: torch.Tensor,
+    previous_distance: torch.Tensor,
+    net_velocity: torch.Tensor,
+    reference_velocity: torch.Tensor,
+    formation_error: torch.Tensor,
+    net_up: torch.Tensor,
+    attachment_error: torch.Tensor,
+    virtual_edge_error: torch.Tensor,
+    residual_velocity: torch.Tensor,
+    action_smoothness: torch.Tensor,
+    progress_weight: float,
+    progress_clip: float,
+    velocity_weight: float,
+    formation_weight: float,
+    tilt_weight: float,
+    connection_weight: float,
+    attachment_error_scale: float,
+    virtual_edge_error_scale: float,
+    residual_weight: float,
+    smoothness_weight: float,
+    time_penalty: float,
+) -> Dict[str, torch.Tensor]:
+    """Negative-cost shaping whose optimum is zero apart from task progress."""
+    progress = (previous_distance - distance).clamp(
+        -float(progress_clip), float(progress_clip)
+    )
+    reward_progress = float(progress_weight) * progress
+    reward_velocity = -float(velocity_weight) * torch.sum(
+        torch.square(net_velocity - reference_velocity), dim=-1, keepdim=True
+    )
+    reward_formation = -float(formation_weight) * torch.mean(
+        torch.square(formation_error), dim=(-1, -2), keepdim=False
+    ).unsqueeze(-1)
+    reward_tilt = -float(tilt_weight) * torch.square(1.0 - net_up)
+    attachment_ratio = attachment_error / max(
+        float(attachment_error_scale), 1.0e-6
+    )
+    virtual_ratio = virtual_edge_error / max(
+        float(virtual_edge_error_scale), 1.0e-6
+    )
+    reward_connection = -float(connection_weight) * (
+        attachment_ratio.square() + virtual_ratio.square()
+    )
+    reward_residual = -float(residual_weight) * torch.mean(
+        torch.square(residual_velocity), dim=(-1, -2), keepdim=False
+    ).unsqueeze(-1)
+    reward_smoothness = -float(smoothness_weight) * action_smoothness
+    reward_time = torch.full_like(distance, -float(time_penalty))
+    total = (
+        reward_progress
+        + reward_velocity
+        + reward_formation
+        + reward_tilt
+        + reward_connection
+        + reward_residual
+        + reward_smoothness
+        + reward_time
+    )
+    return {
+        "progress": reward_progress,
+        "velocity": reward_velocity,
+        "formation": reward_formation,
+        "tilt": reward_tilt,
+        "connection": reward_connection,
+        "residual": reward_residual,
+        "smoothness": reward_smoothness,
+        "time": reward_time,
+        "total": total,
+    }
+
+
+def compute_capture_phase_reward_terms(
+    *,
+    phase: torch.Tensor,
+    planar_error: torch.Tensor,
+    normal_gap: torch.Tensor,
+    relative_speed: torch.Tensor,
+    entry_gap: torch.Tensor,
+    rest_offset: float,
+    planar_weight: float,
+    gap_weight: float,
+    relative_speed_weight: float,
+) -> Dict[str, torch.Tensor]:
+    """Return phase costs with the same zero optimum before and after capture."""
+    phase_column = phase.reshape(-1, 1)
+    released_cost = (
+        float(planar_weight) * planar_error.square()
+        + float(gap_weight) * torch.square(normal_gap - entry_gap)
+        + float(relative_speed_weight) * relative_speed.square()
+    )
+    captured_cost = (
+        float(planar_weight) * planar_error.square()
+        + float(gap_weight) * torch.square(normal_gap - float(rest_offset))
+        + float(relative_speed_weight) * relative_speed.square()
+    )
+    reward = torch.where(
+        phase_column == RELEASED,
+        -released_cost,
+        torch.where(phase_column == CAPTURED, -captured_cost, 0.0),
+    )
+    return {
+        "released": -released_cost,
+        "captured": -captured_cost,
+        "total": reward,
+    }
 
 
 def capture_geometry(
@@ -102,71 +330,6 @@ def capture_transition_masks(
         "capture": valid_crossing,
         "missed": missed,
         "dropped": dropped,
-    }
-
-
-def compute_approach_reward_terms(
-    *,
-    distance: torch.Tensor,
-    previous_distance: torch.Tensor,
-    net_velocity: torch.Tensor,
-    objective_direction: torch.Tensor,
-    progress_weight: float,
-    progress_clip: float,
-    distance_scale: float,
-    velocity_weight: float,
-    lateral_velocity_weight: float,
-    overspeed_weight: float,
-    cruise_speed: float,
-    brake_distance: float,
-    near_distance: float,
-    near_speed: float,
-) -> Dict[str, torch.Tensor]:
-    """Dense shaping that rewards fast transit and deliberate braking."""
-    speed_ref = reference_speed(
-        distance,
-        cruise_speed=cruise_speed,
-        brake_distance=brake_distance,
-        near_distance=near_distance,
-        near_speed=near_speed,
-    )
-    direction = F.normalize(objective_direction, dim=-1)
-    forward_speed = (net_velocity * direction).sum(dim=-1, keepdim=True)
-    lateral_velocity = net_velocity - forward_speed * direction
-    lateral_speed = torch.linalg.vector_norm(
-        lateral_velocity, dim=-1, keepdim=True
-    )
-
-    progress = (previous_distance - distance).clamp(
-        -progress_clip, progress_clip
-    )
-    reward_progress = progress_weight * progress
-    reward_distance = torch.exp(-distance_scale * distance)
-    reward_velocity = velocity_weight * torch.exp(
-        -torch.abs(forward_speed - speed_ref)
-    )
-    reward_lateral = -lateral_velocity_weight * lateral_speed.square()
-    overspeed = torch.relu(forward_speed - speed_ref - 0.25)
-    braking_zone = (distance < brake_distance).to(distance.dtype)
-    reward_overspeed = -overspeed_weight * braking_zone * overspeed.square()
-
-    total = (
-        reward_progress
-        + reward_distance
-        + reward_velocity
-        + reward_lateral
-        + reward_overspeed
-    )
-    return {
-        "progress": reward_progress,
-        "distance": reward_distance,
-        "velocity": reward_velocity,
-        "lateral": reward_lateral,
-        "overspeed": reward_overspeed,
-        "reference_speed": speed_ref,
-        "forward_speed": forward_speed,
-        "lateral_speed": lateral_speed,
-        "total": total,
     }
 
 

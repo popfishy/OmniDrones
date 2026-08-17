@@ -7,7 +7,7 @@ hydra:
 headless: true
 # Keep high-throughput training numeric-only by default. NetCaptureCloth can
 # opt into native in-process Isaac RTX evaluation with record_video=true.
-record_video: false
+record_video: true
 eval_only: false
 resume:
 
@@ -18,17 +18,22 @@ total_frames: 300_000
 max_iters: -1
 eval_interval: 1000
 save_interval: 2000
-# Print a durable ETA line every N training iterations. tqdm still refreshes
-# elapsed/remaining/finish on every iteration.
-eta_log_interval: 10
+# Keep the terminal readable. Full metrics and configuration remain in W&B.
+console:
+  log_level: INFO
+  full_config: false
+  debug_details: false
+  train_interval: 50
 seed: 0
 
 viewer:
-  # resolution: [960, 720]
-  resolution: [1920, 1080]
-  # resolution: [1280, 720]
-  eye: [8, 0., 6.]
-  lookat: [0., 0., 1.]
+  # resolution: [960, 720] original parameters
+  # resolution: [1920, 1080]
+  resolution: [1280, 720]
+  # eye: [8, 0., 6.]
+  # lookat: [0., 0., 1.]
+  eye: [8, 0., 8.]
+  lookat: [0., 0., 2.]
 
 wandb:
   group: ${oc.select:..task.name}

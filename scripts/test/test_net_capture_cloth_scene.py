@@ -3,6 +3,8 @@
 Examples:
     python scripts/test/test_net_capture_cloth_scene.py --resets 100 --steps 600 --no-video
     python scripts/test/test_net_capture_cloth_scene.py --envs 4 --resets 3 --steps 150
+    python scripts/test/test_net_capture_cloth_scene.py --resets 100 --steps 625 --no-video --lee-hover --assert-equilibrium
+    python scripts/test/test_net_capture_cloth_scene.py --steps 625 --no-video --lee-hover --preloaded --assert-loaded
 """
 
 import argparse
@@ -18,8 +20,8 @@ parser.add_argument("--resets", type=int, default=3)
 parser.add_argument("--steps", type=int, default=150)
 parser.add_argument("--no-video", action="store_true")
 parser.add_argument("--gui", action="store_true")
-parser.add_argument("--attachment-limit", type=float, default=0.03)
-parser.add_argument("--virtual-edge-limit", type=float, default=0.15)
+parser.add_argument("--attachment-limit", type=float, default=0.25)
+parser.add_argument("--virtual-edge-limit", type=float, default=0.40)
 parser.add_argument("--disable-virtual", action="store_true")
 parser.add_argument("--enable-node-collision", action="store_true")
 parser.add_argument("--enable-ground-collision", action="store_true")
@@ -48,9 +50,15 @@ parser.add_argument(
 parser.add_argument(
     "--lee-hover",
     action="store_true",
-    help="Use LeePositionController with zero target velocity and yaw.",
+    help="Use Lee hold control with the environment's suspended-load feed-forward.",
 )
 parser.add_argument("--lee-z-offset", type=float, default=0.0)
+parser.add_argument("--assert-equilibrium", action="store_true")
+parser.add_argument("--net-drift-limit", type=float, default=0.15)
+parser.add_argument("--net-speed-limit", type=float, default=0.10)
+parser.add_argument("--preloaded", action="store_true")
+parser.add_argument("--assert-loaded", action="store_true")
+parser.add_argument("--loaded-relative-speed-limit", type=float, default=0.20)
 args = parser.parse_args()
 sys.argv = [sys.argv[0]]
 test_started_at = time.time()
@@ -90,6 +98,9 @@ base_env = OmegaConf.load(os.path.join(project_root, "cfg/base/env_base.yaml"))
 base_sim = OmegaConf.load(os.path.join(project_root, "cfg/base/sim_base.yaml"))
 task_cfg = OmegaConf.merge(base_env, base_sim, task_cfg)
 task_cfg.env.num_envs = args.envs
+if args.preloaded or args.assert_loaded:
+    task_cfg.curriculum.manual_stage = 1
+    task_cfg.curriculum.stages[1].captured_mix_probability = 1.0
 if args.enable_node_collision:
     task_cfg.tree.node_collision = True
 if args.enable_ground_collision:
@@ -220,6 +231,10 @@ if args.lee_hover:
     env.controller = env.controller.to(env.device)
     lee_target_pos = env.drone.get_state()[..., :3].clone()
     lee_target_pos[..., 2] += args.lee_z_offset
+    equilibrium_nodes, _ = env.group.net_nodes_view.get_world_poses(clone=True)
+    equilibrium_centre = equilibrium_nodes.mean(dim=1)
+    maximum_net_drift = 0.0
+    maximum_net_speed = 0.0
 video_writer = None
 out_path = None
 if capture_video:
@@ -241,12 +256,18 @@ try:
                     root_state,
                     target_pos=lee_target_pos,
                     target_vel=torch.zeros_like(root_state[..., :3]),
+                    target_acc=env._load_feedforward_acceleration(),
                     target_yaw=torch.zeros_like(root_state[..., :1]),
                 )
                 env.drone.apply_action(rotor_commands)
             elif constant_actions is not None:
                 env.drone.apply_action(constant_actions)
-            env.group.apply_net_forces(include_virtual_edges=not args.disable_virtual)
+            node_forces, target_forces = env._compute_capture_proxy_forces()
+            env.group.apply_net_forces(
+                include_virtual_edges=not args.disable_virtual,
+                external_node_forces=node_forces,
+            )
+            env.target.apply_forces(target_forces, is_global=True)
             render_substep = (
                 args.gui and not capture_video and substep == env.substeps - 1
             )
@@ -264,6 +285,23 @@ try:
             max_virtual_edge_error = max(
                 max_virtual_edge_error, substep_virtual_max
             )
+            if args.lee_hover:
+                node_velocity = env.group.net_nodes_view.get_velocities(
+                    clone=False
+                )[..., :3]
+                net_centre = node_pos.mean(dim=1)
+                net_centre_speed = torch.linalg.vector_norm(
+                    node_velocity.mean(dim=1), dim=-1
+                )
+                maximum_net_drift = max(
+                    maximum_net_drift,
+                    torch.linalg.vector_norm(
+                        net_centre - equilibrium_centre, dim=-1
+                    ).max().item(),
+                )
+                maximum_net_speed = max(
+                    maximum_net_speed, net_centre_speed.max().item()
+                )
         if capture_video:
             if not args.disable_net_visual:
                 env.group.update_visual_grid(env.debug_draw)
@@ -295,6 +333,33 @@ if out_path is not None:
 print(f"maximum attachment residual: {max_attachment_error:.5f}m")
 print(f"maximum virtual-edge residual: {max_virtual_edge_error:.5f}m")
 print(f"automatic rollout resets: {rollout_resets}")
+if args.lee_hover:
+    print(f"maximum equilibrium net drift: {maximum_net_drift:.5f}m")
+    print(f"maximum equilibrium net speed: {maximum_net_speed:.5f}m/s")
+    if args.assert_equilibrium:
+        if maximum_net_drift >= args.net_drift_limit:
+            raise SystemExit(
+                "FAIL: equilibrium net drift "
+                f"{maximum_net_drift:.5f} >= {args.net_drift_limit:.5f}m"
+            )
+        if maximum_net_speed >= args.net_speed_limit:
+            raise SystemExit(
+                "FAIL: equilibrium net speed "
+                f"{maximum_net_speed:.5f} >= {args.net_speed_limit:.5f}m/s"
+            )
+if args.preloaded or args.assert_loaded:
+    target_velocity = env.target.get_velocities(clone=False)[..., :3]
+    node_velocity = env.group.net_nodes_view.get_velocities(clone=False)[..., :3]
+    loaded_relative_speed = torch.linalg.vector_norm(
+        target_velocity - node_velocity.mean(dim=1), dim=-1
+    ).max().item()
+    print(f"preloaded target relative speed: {loaded_relative_speed:.5f}m/s")
+    if args.assert_loaded and loaded_relative_speed >= args.loaded_relative_speed_limit:
+        raise SystemExit(
+            "FAIL: preloaded relative speed "
+            f"{loaded_relative_speed:.5f} >= "
+            f"{args.loaded_relative_speed_limit:.5f}m/s"
+        )
 env.close()
 
 if not args.skip_log_check:

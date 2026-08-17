@@ -84,21 +84,33 @@ class AgentSpec:
 
 class RenderCallback:
 
-    def __init__(self, interval: int=2):
+    def __init__(self, interval: int=2, stop_on_done_env: int=None):
         self.interval = interval
+        self.stop_on_done_env = stop_on_done_env
         self.frames = []
         self.i = 0
+        self.finished = False
         self.t = tqdm(desc="Rendering")
 
-    def __call__(self, env, *args):
-        if self.i % self.interval == 0:
+    def __call__(self, env, tensordict=None):
+        if not self.finished and self.i % self.interval == 0:
             frame = env.render(mode="rgb_array")
             self.frames.append(frame)
             self.t.update(self.interval)
+        if not self.finished and self.stop_on_done_env is not None:
+            done = (
+                tensordict.get(("next", "done"), None)
+                if tensordict is not None
+                else None
+            )
+            if done is not None and bool(done[self.stop_on_done_env].any().item()):
+                self.finished = True
+                self.t.close()
         self.i += 1
         return self.i
 
     def get_video_array(self, axes: str = "t c h w"):
+        self.t.close()
         return einops.rearrange(np.stack(self.frames), "t h w c -> " + axes)
 
 
@@ -125,4 +137,3 @@ class EpisodeStats:
 
     def __len__(self):
         return len(self._stats)
-

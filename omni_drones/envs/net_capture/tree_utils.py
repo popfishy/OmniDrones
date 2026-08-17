@@ -75,6 +75,7 @@ class NetCaptureTreeGroup(RobotBase):
         self.rope_links = cfg.rope_links
         self.rope_link_length = cfg.rope_link_length
         self.rope_link_radius = cfg.rope_link_radius
+        self.rope_link_mass = cfg.rope_link_mass
         self.drone_attachment_offset = tuple(cfg.drone_attachment_offset)
         self.node_mass = cfg.node_mass
         self.corner_mass = cfg.corner_mass
@@ -147,6 +148,7 @@ class NetCaptureTreeGroup(RobotBase):
                     num_links=self.rope_links,
                     link_length=self.rope_link_length,
                     link_radius=self.rope_link_radius,
+                    link_mass=self.rope_link_mass,
                     from_local_pos=(0.0, 0.0, 0.0),
                     to_local_pos=self.drone_attachment_offset,
                     rope_damping=self.rope_damping,

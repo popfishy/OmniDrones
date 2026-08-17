@@ -47,6 +47,7 @@ class NetCaptureCfg(RobotCfg):
     rope_links: int = 12
     rope_link_length: float = 0.06
     rope_link_radius: float = 0.02
+    rope_link_mass: float = 0.01
     drone_attachment_offset: tuple[float, float, float] = (0.0, 0.0, -0.06)
     node_mass: float = 0.01
     corner_mass: float = 0.02
@@ -91,6 +92,7 @@ class NetCaptureGroup(RobotBase):
         self.rope_links = cfg.rope_links
         self.rope_link_length = cfg.rope_link_length
         self.rope_link_radius = cfg.rope_link_radius
+        self.rope_link_mass = cfg.rope_link_mass
         self.drone_attachment_offset = tuple(cfg.drone_attachment_offset)
         self.node_mass = cfg.node_mass
         self.corner_mass = cfg.corner_mass
@@ -193,6 +195,7 @@ class NetCaptureGroup(RobotBase):
                     num_links=self.rope_links,
                     link_length=self.rope_link_length,
                     link_radius=self.rope_link_radius,
+                    link_mass=self.rope_link_mass,
                     from_local_pos=(0.0, 0.0, 0.0),
                     to_local_pos=self.drone_attachment_offset,
                     color=(0.4, 0.2, 0.1),

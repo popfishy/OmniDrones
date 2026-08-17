@@ -9,8 +9,14 @@ name: mappo
 # each drone's corner assignment.
 share_actor: true
 
-# NetCaptureCloth uses Lee-stabilized [vx, vy, vz, yaw_rate] commands. Zero is
-# the neutral hold command; 0.15 provides moderate setpoint exploration.
+# NetCaptureCloth uses bounded residual [vx, vy, vz, yaw_rate] commands around
+# deterministic phase guidance. Keep a nonzero exploration floor throughout
+# long curriculum stages.
 action_distribution: tanh_normal
 action_mean_init: 0.0
-action_std_init: 0.15
+action_std_init: 0.25
+action_std_min: 0.08
+curriculum_action_std_reset: 0.25
+entropy_coef: 0.01
+gamma: 0.995
+gae_lambda: 0.95

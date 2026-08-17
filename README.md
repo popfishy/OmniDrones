@@ -64,11 +64,30 @@ python train.py algo=mappo headless=true task=NetCapture/NetCapture \
   total_frames=1000 wandb.mode=offline
 
 python train.py algo=mappo_netcapture headless=true task=NetCapture/NetCaptureCloth \
-  total_frames=100_000_000 wandb.mode=offline \
+  total_frames=94_000_000 wandb.mode=offline \
   task.env.num_envs=32 \
   save_interval=500 \
   eval_interval=500 \
   record_video=true
+
+python train.py \
+  algo=mappo_netcapture \
+  task=NetCapture/NetCaptureCloth \
+  task.guidance.enabled=true \
+  task.domain_randomization.enabled=false \
+  task.curriculum.manual_stage=-1 \
+  task.curriculum.promotion.mode=performance \
+  task.curriculum.export.enabled=true \
+  task.env.num_envs=32 \
+  total_frames=94_000_000 \
+  eval_interval=500 \
+  save_interval=500 \
+  headless=true \
+  record_video=true \
+  wandb.mode=offline \
+  wandb.run_name=NetCaptureCloth-residual-static-target-v1
+
+
 
 ```
 

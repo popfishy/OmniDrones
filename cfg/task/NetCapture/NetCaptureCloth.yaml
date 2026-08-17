@@ -20,17 +20,35 @@ drone_model:
   name: Hummingbird
   controller: LeePositionController
 
-# The policy commands desired velocity and yaw rate. A persistent position
-# setpoint is integrated by the environment and tracked by Lee control, so RL
-# learns cooperative net motion instead of rediscovering four low-level flight
-# controllers from 16 raw rotor commands.
+# Lee control tracks an integrated velocity reference. By default a phase-aware
+# deterministic guide supplies the team motion and MAPPO learns only bounded
+# per-UAV velocity/yaw residuals.
 control_mode: lee_velocity
 max_command_velocity: [2.5, 2.5, 1.0]
 max_command_acceleration: [1.5, 1.5, 1.0]
 max_command_yaw_rate: 0.5
-lee_load_compensation_z: 0.8
 command_position_min: [-12.0, -12.0, 0.5]
 command_position_max: [12.0, 12.0, 8.0]
+
+load_compensation:
+  # Cache the naturally sagged empty-net pose and support its known mass with
+  # Lee target_acc feed-forward instead of a permanent position error.
+  settle_steps: 120
+
+guidance:
+  enabled: true
+  residual_velocity_scale: [0.5, 0.5, 0.3]
+  residual_yaw_rate_scale: 0.2
+  formation_position_gain: 0.8
+  formation_velocity_gain: 0.3
+  vertical_speed: 0.6
+  vertical_gain: 1.0
+  vertical_damping: 0.5
+  near_position_gain: 1.0
+  near_velocity_gain: 0.5
+  release_planar_gain: 1.0
+  release_damping: 0.5
+  scoop_speed: 0.225
 
 num_drones: 4
 
@@ -41,6 +59,7 @@ net_spacing: 0.25
 rope_links: 12
 rope_link_length: 0.1
 rope_link_radius: 0.02
+rope_link_mass: 0.01
 drone_attachment_offset: [0.0, 0.0, -0.06]
 
 solver_position_iteration_count: 16
@@ -107,9 +126,8 @@ capture:
   hold_relative_speed: 0.20
   release_hold_steps: 32       # 0.512 s at dt=0.016
   hold_steps: 125              # 2.0 s
-  stability_hold_steps: 250    # 4.0 s
   proxy_stiffness: 8.0
-  proxy_damping: 0.6
+  proxy_damping: 1.0
   proxy_max_force: 1.5
   cruise_speed: 2.0
   brake_distance: 3.0
@@ -117,11 +135,11 @@ capture:
   near_speed: 0.2
   event_bonus: 10.0
   success_bonus: 30.0
-  time_penalty: 0.002
+  time_penalty: 0.01
 
-# ``capture_v1`` combines staged approach, braking, capture and retention
-# rewards. The two legacy keys remain for structural compatibility.
-reward_mode: capture_v1
+# ``capture_v2`` uses progress plus zero-optimal costs. Waiting outside the
+# release condition therefore has a negative return.
+reward_mode: capture_v2
 reward_coverage_weight: 1.5
 reward_descend_weight: 1.0
 reward_distance_weight: 1.0
@@ -136,6 +154,18 @@ reward_action_smoothness_weight: 0.005
 reward_distance_scale: 0.8
 hover_effort: 2.6
 
+guided_reward:
+  velocity_weight: 0.5
+  formation_weight: 0.5
+  tilt_weight: 0.5
+  connection_weight: 0.1
+  attachment_error_scale: 0.10
+  virtual_edge_error_scale: 0.15
+  residual_weight: 0.02
+  phase_planar_weight: 2.0
+  phase_gap_weight: 2.0
+  phase_relative_speed_weight: 1.0
+
 failure_reward: -30.0
 success_bonus: 30.0
 success_distance: 0.25
@@ -149,7 +179,7 @@ action_scale: 1.0
 invalid_state_reward: -30.0
 observe_connection_errors: true
 
-# Performance-gated four-stage curriculum. Manual stage 0..3 freezes the task
+# Performance-gated three-stage curriculum. Manual stage 0..2 freezes the task
 # for focused training/evaluation; -1 lets train.py advance after three
 # consecutive qualifying evaluations.
 curriculum:
@@ -165,22 +195,8 @@ curriculum:
     root_dir: checkpoints/netcapture_curriculum
     update_latest: true
   stages:
-    - name: stability
-      task_mode: stability
-      min_frames: 2_000_000
-      max_frames: 6_000_000
-      preloaded_probability: 0.50
-      horizontal_distance_min: 0.0
-      horizontal_distance_max: 0.0
-      height_offset_min: 0.40
-      height_offset_max: 0.40
-      gate:
-        empty_success_rate: {min: 0.90}
-        loaded_success_rate: {min: 0.85}
-        failure_rate: {max: 0.05}
-        action_saturation: {max: 0.05}
-    - name: fast_approach
-      task_mode: fast_approach
+    - name: approach
+      task_mode: approach
       min_frames: 6_000_000
       max_frames: 20_000_000
       horizontal_distance_min: 3.0
@@ -199,6 +215,7 @@ curriculum:
       task_mode: near_capture
       min_frames: 8_000_000
       max_frames: 24_000_000
+      captured_mix_probability: 0.20
       horizontal_distance_min: 0.5
       horizontal_distance_max: 2.0
       height_offset_min: 0.8
@@ -212,10 +229,16 @@ curriculum:
       task_mode: full_capture
       min_frames: 15_000_000
       max_frames: 50_000_000
+      near_mix_probability: 0.20
+      captured_mix_probability: 0.10
       horizontal_distance_min: 5.0
       horizontal_distance_max: 10.0
       height_offset_min: 1.5
       height_offset_max: 2.5
+      mix_near_horizontal_distance_min: 0.5
+      mix_near_horizontal_distance_max: 2.0
+      mix_near_height_offset_min: 0.8
+      mix_near_height_offset_max: 1.5
       gate:
         success_rate: {min: 0.80}
         far_success_rate: {min: 0.65}

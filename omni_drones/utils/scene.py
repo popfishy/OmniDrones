@@ -76,6 +76,7 @@ def create_rope(
     enable_collision: bool = False,
     exclude_from_articulation: bool = True,
     joint_name_prefix: Optional[str] = None,
+    link_mass: float = 0.01,
 ):
     if isinstance(from_prim, str):
         from_prim = prim_utils.get_prim_at_path(from_prim)
@@ -109,7 +110,7 @@ def create_rope(
 
         UsdPhysics.RigidBodyAPI.Apply(capsuleGeom.GetPrim())
         massAPI = UsdPhysics.MassAPI.Apply(capsuleGeom.GetPrim())
-        massAPI.CreateMassAttr().Set(0.01)
+        massAPI.CreateMassAttr().Set(link_mass)
 
         UsdPhysics.CollisionAPI.Apply(capsuleGeom.GetPrim())
         physxCollisionAPI = PhysxSchema.PhysxCollisionAPI.Apply(capsuleGeom.GetPrim())

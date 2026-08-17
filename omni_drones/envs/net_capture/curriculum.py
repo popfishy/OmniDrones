@@ -11,6 +11,11 @@ class CurriculumDecision:
     stage_index: int = 0
     stage_name: str = ""
     missing_metrics: tuple = ()
+    failed_metrics: tuple = ()
+    eligible: bool = False
+    gate_passed: bool = False
+    consecutive_passes: int = 0
+    frames_in_stage: int = 0
 
     @property
     def changed(self) -> bool:
@@ -64,6 +69,7 @@ class PerformanceCurriculum:
 
     def _metric_gate_passes(self, metrics: Mapping[str, float]):
         missing = []
+        failed = []
         passed = True
         for name, limits in dict(self.stage.get("gate", {})).items():
             if name not in metrics:
@@ -73,37 +79,53 @@ class PerformanceCurriculum:
             value = float(metrics[name])
             if "min" in limits and value < float(limits["min"]):
                 passed = False
+                failed.append(
+                    f"{name}={value:.6g} < min={float(limits['min']):.6g}"
+                )
             if "max" in limits and value > float(limits["max"]):
                 passed = False
-        return passed, tuple(missing)
+                failed.append(
+                    f"{name}={value:.6g} > max={float(limits['max']):.6g}"
+                )
+        return passed, tuple(missing), tuple(failed)
 
     def record_evaluation(
         self, metrics: Mapping[str, float]
     ) -> CurriculumDecision:
-        if self.manual_stage >= 0 or self.status != "running":
-            return CurriculumDecision(
-                stage_index=self.stage_index, stage_name=self.stage_name
-            )
-
         min_frames = int(self.stage.get("min_frames", 0))
         max_frames = int(self.stage.get("max_frames", 2**63 - 1))
-        passed, missing = self._metric_gate_passes(metrics)
+        passed, missing, failed = self._metric_gate_passes(metrics)
         eligible = self.frames_in_stage >= min_frames
+        decision_state = {
+            "stage_index": self.stage_index,
+            "stage_name": self.stage_name,
+            "missing_metrics": missing,
+            "failed_metrics": failed,
+            "eligible": eligible,
+            "gate_passed": passed,
+            "frames_in_stage": self.frames_in_stage,
+        }
+        if self.manual_stage >= 0 or self.status != "running":
+            return CurriculumDecision(
+                consecutive_passes=self.consecutive_passes,
+                **decision_state
+            )
+
         if eligible and passed:
             self.consecutive_passes += 1
         else:
             self.consecutive_passes = 0
 
         completed_index = self.stage_index
-        completed_name = self.stage_name
         if self.consecutive_passes >= self.required_consecutive_evals:
+            passing_streak = self.consecutive_passes
             if completed_index == len(self.stages) - 1:
                 self.completed_stages.append(completed_index)
                 self.status = "completed"
                 return CurriculumDecision(
                     kind="completed",
-                    stage_index=completed_index,
-                    stage_name=completed_name,
+                    consecutive_passes=passing_streak,
+                    **decision_state,
                 )
             self.completed_stages.append(completed_index)
             self.stage_index += 1
@@ -111,23 +133,21 @@ class PerformanceCurriculum:
             self.consecutive_passes = 0
             return CurriculumDecision(
                 kind="advanced",
-                stage_index=completed_index,
-                stage_name=completed_name,
+                consecutive_passes=passing_streak,
+                **decision_state,
             )
 
         if self.frames_in_stage >= max_frames:
             self.status = "blocked"
             return CurriculumDecision(
                 kind="blocked",
-                stage_index=completed_index,
-                stage_name=completed_name,
-                missing_metrics=missing,
+                consecutive_passes=self.consecutive_passes,
+                **decision_state,
             )
 
         return CurriculumDecision(
-            stage_index=self.stage_index,
-            stage_name=self.stage_name,
-            missing_metrics=missing,
+            consecutive_passes=self.consecutive_passes,
+            **decision_state,
         )
 
     def state_dict(self) -> Dict[str, Any]:

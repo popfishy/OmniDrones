@@ -1,6 +1,6 @@
 # NetCapture 多无人机绳网环境：当前技术基线
 
-> 用途：作为新对话的接手说明。本文只保留当前有效结论、重大故障、已落地方案、验证结果和后续入口，不再记录全部试错流水。
+> 用途：本文只保留当前有效结论、重大故障、已落地方案、验证结果和后续入口，不再记录全部试错流水。
 
 **项目基线**：OmniDrones
 
@@ -491,3 +491,33 @@ de3b860 refactor: restructure NetCapture scene to align with TransportHover patt
 4. stage 0 没通过前，不自动进入完整 100M 课程训练，也不继续大改物理架构。
 
 当前最优先的问题不是再次重构，而是用小规模、短间隔、可观察的实验确认：训练内录像确实触发，stage 0 的闭环悬停和奖励趋势确实正确。
+
+## 15. 2026-08-17 训练记录：`attachment_error` 高比例安全终止
+
+从 `checkpoint_9216000.pt` 恢复的短跑在 `9,420,800` 帧正常结束并保存了
+`checkpoint_final.pt`，但评估阶段出现了较高比例的安全终止：
+
+```text
+success=0.281  fail=0.000  safety_failure=0.719
+attachment_error（平滑统计）=0.113
+virtual_edge_error（平滑统计）=0.039
+episode_len≈142 steps
+```
+
+安全终止日志明确给出：
+
+```text
+reasons={'attachment_error': 1}
+```
+
+这表示至少一个环境的瞬时最大连接误差超过了
+`safety.max_attachment_error`，而不是平均连接误差超过阈值。当前统计中的
+`attachment_error`/`virtual_edge_error` 是聚合或平滑值，不能替代安全判定所使用的
+`amax`。因此应同时记录触发终止时的 `attachment_error_max`、
+`virtual_edge_error_max`、环境编号、reset 后步数以及无人机/网节点速度，区分
+reset 瞬态失配和控制过程中逐渐发散两种情况。
+
+在上述诊断完成前，不建议仅通过永久放宽安全阈值来继续长训练；应先验证 reset
+恢复状态、绳端/网角耦合以及起飞初期的 Lee 控制指令是否引入连接残差。该运行的
+`checkpoint_9216000.pt` 可作为候选基线保留，`checkpoint_final.pt` 不应在未完成
+安全终止诊断前直接用于大规模续训。

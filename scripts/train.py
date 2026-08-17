@@ -46,18 +46,47 @@ def main(cfg):
     OmegaConf.register_new_resolver("eval", eval)
     OmegaConf.resolve(cfg)
     OmegaConf.set_struct(cfg, False)
+    console_cfg = cfg.get("console", {})
+    console_level = getattr(
+        logging,
+        str(console_cfg.get("log_level", "INFO")).upper(),
+        logging.INFO,
+    )
+    logging.getLogger().setLevel(console_level)
     # 初始化Isaac Sim仿真进程（必须先启动，否则环境无法加载）
     simulation_app = init_simulation_app(cfg)
+    # SimulationApp and extensions may reconfigure the Python root logger.
+    logging.getLogger().setLevel(console_level)
     run = init_wandb(cfg)
     run_dir = run.dir
     os.makedirs(run_dir, exist_ok=True)
     setproctitle(run.name)
-    print(OmegaConf.to_yaml(cfg))
+    if bool(console_cfg.get("full_config", False)):
+        print(OmegaConf.to_yaml(cfg))
+    else:
+        logging.info(
+            "Run: task=%s algo=%s envs=%s total_frames=%s eval_interval=%s "
+            "video=%s resolution=%s",
+            cfg.task.name,
+            cfg.algo.name,
+            cfg.task.env.num_envs,
+            f"{int(cfg.total_frames):,}",
+            cfg.eval_interval,
+            cfg.record_video,
+            list(cfg.viewer.resolution),
+        )
 
     from omni_drones.envs.isaac_env import IsaacEnv
 
     env_class = IsaacEnv.REGISTRY[cfg.task.name]
     base_env = env_class(cfg, headless=cfg.headless)
+    if bool(console_cfg.get("debug_details", False)):
+        logging.info(
+            "Environment TensorDict shapes: %s",
+            base_env.fake_tensordict().shapes,
+        )
+        if hasattr(base_env, "drone"):
+            logging.info("%s", base_env.drone)
 
     # 环境变换（TorchRL封装，支持观测展平、动作离散化）
     transforms = [InitTracker()]
@@ -143,6 +172,14 @@ def main(cfg):
             ),
             manual_stage=int(curriculum_cfg.get("manual_stage", -1)),
         )
+        if curriculum_manager.manual_stage >= 0:
+            logging.warning(
+                "Curriculum manual_stage=%s freezes training at stage %s; "
+                "automatic promotion is disabled. Use manual_stage=-1 for the "
+                "full curriculum.",
+                curriculum_manager.manual_stage,
+                curriculum_manager.stage_name,
+            )
         required_eval_envs = int(promotion_cfg.get("evaluation_scenarios", 32))
         if curriculum_manager.manual_stage < 0 and base_env.num_envs != required_eval_envs:
             raise ValueError(
@@ -181,7 +218,22 @@ def main(cfg):
 
     # 批次配置（环境数 × 训练间隔 = 每个批次的帧数）
     frames_per_batch = env.num_envs * int(cfg.algo.train_every)
-    total_frames = cfg.get("total_frames", -1) // frames_per_batch * frames_per_batch
+    requested_total_frames = int(cfg.get("total_frames", -1))
+    total_frames = requested_total_frames
+    if requested_total_frames > 0:
+        # Treat total_frames as a minimum budget. Rounding down made a 2M run
+        # stop at 1,998,848 frames, just below the stage-zero eligibility gate.
+        total_frames = (
+            (requested_total_frames + frames_per_batch - 1)
+            // frames_per_batch
+            * frames_per_batch
+        )
+        if total_frames != requested_total_frames:
+            logging.info(
+                "Aligned requested total_frames=%s up to batch boundary %s",
+                f"{requested_total_frames:,}",
+                f"{total_frames:,}",
+            )
     if resumed_frames > 0:
         total_frames = max(0, total_frames - resumed_frames)
         logging.info(f"Remaining frames to train: {total_frames:,}")
@@ -207,7 +259,11 @@ def main(cfg):
         env.eval()
         env.set_seed(seed)
 
-        render_callback = RenderCallback(interval=2) if record_video else None
+        render_callback = (
+            RenderCallback(interval=2, stop_on_done_env=0)
+            if record_video
+            else None
+        )
         if record_video:
             # Warm RTX/Hydra before the callback starts collecting frames. This
             # avoids a black first frame while keeping physics state unchanged.
@@ -216,7 +272,9 @@ def main(cfg):
 
         with set_exploration_type(exploration_type):
             trajs = env.rollout(
-                max_steps=base_env.max_episode_length,
+                max_steps=int(
+                    getattr(base_env, "evaluation_steps", base_env.max_episode_length)
+                ),
                 policy=policy,
                 callback=render_callback,
                 auto_reset=True,
@@ -290,17 +348,63 @@ def main(cfg):
 
         return info, gate_metrics
 
+    def current_stage_index() -> int:
+        return int(getattr(base_env, "curriculum_stage", 0))
+
+    def compact_metric(metrics, name: str) -> str:
+        value = metrics.get(name)
+        return "-" if value is None else f"{float(value):.3f}"
+
+    def log_evaluation_summary(gate_metrics, frames: int, label: str = "eval"):
+        stage = current_stage_index()
+        if stage == 0:
+            fields = (
+                ("success", "success_rate"),
+                ("fail", "failure_rate"),
+                ("cruise", "cruise_speed"),
+                ("align", "cruise_alignment"),
+                ("near_speed", "near_speed"),
+                ("staging_s", "time_to_staging"),
+                ("action_sat", "action_saturation"),
+            )
+        elif stage == 1:
+            fields = (
+                ("success", "success_rate"),
+                ("capture", "capture_event"),
+                ("impact", "capture_impact_speed"),
+                ("fail", "failure_rate"),
+                ("action_sat", "action_saturation"),
+            )
+        else:
+            fields = (
+                ("success", "success_rate"),
+                ("far", "far_success_rate"),
+                ("capture", "capture_event"),
+                ("miss", "miss_failure"),
+                ("drop", "drop_failure"),
+                ("impact", "capture_impact_speed"),
+                ("fail", "failure_rate"),
+                ("action_sat", "action_saturation"),
+            )
+        values = " ".join(
+            f"{display}={compact_metric(gate_metrics, key)}"
+            for display, key in fields
+        )
+        logging.info(
+            "%s | frame=%s stage=%s | %s",
+            label,
+            f"{int(frames):,}",
+            stage,
+            values,
+        )
+
     if cfg.get("eval_only", False):
         logging.info("Evaluation-only mode; skipping data collection and policy updates.")
         info = {"env_frames": resumed_frames}
-        eval_info, _ = evaluate()
+        eval_info, gate_metrics = evaluate()
         info.update(eval_info)
         run.log(info)
-        print(
-            OmegaConf.to_yaml(
-                {k: v for k, v in info.items() if isinstance(v, float)}
-            )
-        )
+        log_evaluation_summary(gate_metrics, resumed_frames, "eval-only")
         wandb.finish()
         simulation_app.close()
         return
@@ -308,18 +412,10 @@ def main(cfg):
     if cfg.get("eval_at_start", True):
         logging.info("Initial evaluation at 0 training iterations.")
         initial_info = {"env_frames": resumed_frames}
-        eval_info, _ = evaluate(seed=0)
+        eval_info, gate_metrics = evaluate(seed=0)
         initial_info.update(eval_info)
         run.log(initial_info)
-        print(
-            OmegaConf.to_yaml(
-                {
-                    k: v
-                    for k, v in initial_info.items()
-                    if isinstance(v, float)
-                }
-            )
-        )
+        log_evaluation_summary(gate_metrics, resumed_frames, "initial-eval")
 
     # 数据收集器（TorchRL同步收集，按批次获取环境交互数据）
     collector = SyncDataCollector(
@@ -350,7 +446,10 @@ def main(cfg):
         dynamic_ncols=True,
     )
     training_started_at = time.perf_counter()
-    eta_log_interval = max(1, int(cfg.get("eta_log_interval", 10)))
+    console_log_interval = max(
+        1,
+        int(console_cfg.get("train_interval", cfg.get("eta_log_interval", 50))),
+    )
 
     def format_duration(seconds: float) -> str:
         seconds = max(0, int(seconds))
@@ -360,6 +459,43 @@ def main(cfg):
         if days:
             return f"{days}d {hours:02d}:{minutes:02d}:{seconds:02d}"
         return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+    def training_summary(info, frames: int, eta_seconds) -> str:
+        stage = current_stage_index()
+        stage_frames = (
+            curriculum_manager.frames_in_stage
+            if curriculum_manager is not None
+            else frames
+        )
+        fields = [
+            f"train | frame={frames:,}",
+            f"stage={stage}",
+            f"stage_frame={stage_frames:,}",
+            f"fps={float(info['rollout_fps']):.0f}",
+            f"success={compact_metric(info, 'train/stats.stage_success')}",
+            f"fail={compact_metric(info, 'train/stats.failure')}",
+        ]
+        if stage == 0:
+            fields.extend(
+                [
+                    f"distance={compact_metric(info, 'train/stats.staging_error')}",
+                    f"cruise={compact_metric(info, 'train/stats.cruise_speed')}",
+                    f"near={compact_metric(info, 'train/stats.near_speed')}",
+                ]
+            )
+        else:
+            fields.extend(
+                [
+                    f"capture={compact_metric(info, 'train/stats.capture_event')}",
+                    f"drop={compact_metric(info, 'train/stats.drop_failure')}",
+                ]
+            )
+        fields.append(
+            f"eta={format_duration(eta_seconds)}"
+            if eta_seconds is not None
+            else "eta=unknown"
+        )
+        return " | ".join(fields)
 
     env.train()
 
@@ -464,6 +600,22 @@ def main(cfg):
         if curriculum_manager is None:
             return False
         decision = curriculum_manager.record_evaluation(gate_metrics)
+        gate_failures = list(decision.failed_metrics) + [
+            f"missing:{name}" for name in decision.missing_metrics
+        ]
+        logging.info(
+            "Curriculum gate: decision=%s, stage=%s (%s), frames_in_stage=%s, "
+            "eligible=%s, metrics_passed=%s, streak=%s/%s, failures=%s",
+            decision.kind,
+            decision.stage_index,
+            decision.stage_name,
+            f"{decision.frames_in_stage:,}",
+            decision.eligible,
+            decision.gate_passed,
+            decision.consecutive_passes,
+            curriculum_manager.required_consecutive_evals,
+            gate_failures or "none",
+        )
         info["curriculum/stage"] = float(curriculum_manager.stage_index)
         info["curriculum/frames_in_stage"] = float(
             curriculum_manager.frames_in_stage
@@ -471,10 +623,24 @@ def main(cfg):
         info["curriculum/consecutive_passes"] = float(
             curriculum_manager.consecutive_passes
         )
+        info["curriculum/gate_stage"] = float(decision.stage_index)
+        info["curriculum/gate_streak"] = float(decision.consecutive_passes)
+        info["curriculum/gate_passed"] = float(decision.gate_passed)
+        info["curriculum/gate_eligible"] = float(decision.eligible)
         for name, value in gate_metrics.items():
             info[f"curriculum/gate.{name}"] = float(value)
         if not decision.changed:
             return False
+        if decision.kind == "advanced" and hasattr(
+            policy, "on_curriculum_stage_change"
+        ):
+            reset_info = policy.on_curriculum_stage_change()
+            logging.info(
+                "Curriculum exploration reset: action_std=%s, "
+                "parameters=%s; value normalizer cleared",
+                reset_info.get("action_std"),
+                reset_info.get("parameters_reset"),
+            )
         export_curriculum_checkpoint(
             frames,
             decision.stage_index,
@@ -520,21 +686,10 @@ def main(cfg):
         # 2. 执行算法训练（如PPO的clip更新）
         info.update(policy.train_op(data.to_tensordict()))
 
-        # 3. 评估（生成视频，上传到WandB）
-        if eval_interval > 0 and (i + 1) % eval_interval == 0:
-            logging.info(f"Eval at {absolute_frames} steps.")
-            eval_info, gate_metrics = evaluate(seed=evaluation_count % 3)
-            evaluation_count += 1
-            last_eval_frames = absolute_frames
-            info.update(eval_info)
-            curriculum_stop_requested = process_curriculum_evaluation(
-                gate_metrics, absolute_frames, info
-            )
-            env.train()
-            base_env.train()
-
-        # 4. 保存模型
-        if save_interval > 0 and i % save_interval == 0:
+        # 3. 先保存模型，避免评估/RTX异常丢失整个周期的训练进度
+        if save_interval > 0 and (
+            i == 0 or (i + 1) % save_interval == 0
+        ):
             try:
                 ckpt_path = os.path.join(run_dir, f"checkpoint_{absolute_frames}.pt")
                 atomic_torch_save(
@@ -542,7 +697,24 @@ def main(cfg):
                 )
                 logging.info(f"Saved checkpoint to {str(ckpt_path)}")
             except AttributeError:
-                logging.warning(f"WARNING: Policy {policy} does not implement `.state_dict()`. Checkpoint NOT saved!")
+                logging.warning(
+                    f"WARNING: Policy {policy} does not implement `.state_dict()`. "
+                    "Checkpoint NOT saved!"
+                )
+
+        # 4. 评估（生成视频，上传到WandB）
+        if eval_interval > 0 and (i + 1) % eval_interval == 0:
+            logging.info(f"Eval at {absolute_frames} steps.")
+            eval_info, gate_metrics = evaluate(seed=evaluation_count % 3)
+            evaluation_count += 1
+            last_eval_frames = absolute_frames
+            info.update(eval_info)
+            log_evaluation_summary(gate_metrics, absolute_frames)
+            curriculum_stop_requested = process_curriculum_evaluation(
+                gate_metrics, absolute_frames, info
+            )
+            env.train()
+            base_env.train()
 
         completed_iters = i + 1
         elapsed_seconds = time.perf_counter() - training_started_at
@@ -561,7 +733,6 @@ def main(cfg):
 
         # 5. 日志写入WandB
         run.log(info)
-        print(OmegaConf.to_yaml({k: v for k, v in info.items() if isinstance(v, float)}))
 
         postfix = {
             "fps": f"{collector._fps:.0f}",
@@ -573,28 +744,16 @@ def main(cfg):
             postfix["finish"] = estimated_finish.strftime("%m-%d %H:%M")
         pbar.set_postfix(postfix)
 
-        should_log_eta = (
+        should_log_console = (
             completed_iters == 1
-            or completed_iters % eta_log_interval == 0
+            or completed_iters % console_log_interval == 0
             or (
                 planned_iters is not None
                 and completed_iters >= planned_iters
             )
         )
-        if should_log_eta:
-            if eta_seconds is None:
-                eta_message = (
-                    f"[training time] elapsed={format_duration(elapsed_seconds)}, "
-                    "remaining=unknown (no finite iteration limit)"
-                )
-            else:
-                eta_message = (
-                    f"[training ETA] {completed_iters}/{planned_iters} iterations, "
-                    f"elapsed={format_duration(elapsed_seconds)}, "
-                    f"remaining≈{format_duration(eta_seconds)}, "
-                    f"estimated finish={estimated_finish.strftime('%Y-%m-%d %H:%M:%S')}"
-                )
-            pbar.write(eta_message)
+        if should_log_console:
+            pbar.write(training_summary(info, absolute_frames, eta_seconds))
 
         if max_iters > 0 and i >= max_iters - 1:
             break
@@ -610,6 +769,7 @@ def main(cfg):
         eval_info, gate_metrics = evaluate(seed=evaluation_count % 3)
         evaluation_count += 1
         info.update(eval_info)
+        log_evaluation_summary(gate_metrics, absolute_frames, "final-eval")
         process_curriculum_evaluation(gate_metrics, absolute_frames, info)
         run.log(info)
 

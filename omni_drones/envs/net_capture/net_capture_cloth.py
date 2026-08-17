@@ -2,6 +2,8 @@
 #
 # Copyright (c) 2026 Jiaqi Yang, University of Defense Technology
 
+import logging
+
 import omni.usd
 import torch
 import torch.distributions as D
@@ -12,7 +14,7 @@ import omni_drones.utils.scene as scene_utils
 from omni_drones.envs.isaac_env import IsaacEnv
 from omni_drones.robots.drone import MultirotorBase
 from omni_drones.utils.torch import quat_rotate
-from omni_drones.views import RigidPrimView, XFormPrimView
+from omni_drones.views import RigidPrimView
 
 from .capture import CAPTURED, RELEASED, compute_capture_proxy_force
 from .net_capture import NetCapture
@@ -48,11 +50,8 @@ class NetCaptureCloth(NetCapture):
             shape=(-1,),
         )
         self.target.initialize()
-        self.target_heading_view = XFormPrimView(
-            "/World/envs/.*/target_heading", reset_xform_properties=False
-        )
-        self.target_heading_view.initialize()
 
+        self._settle_empty_net_template()
         self.init_drone_pos, _ = self.drone.get_world_poses(clone=True)
         self.init_group_pos, self.init_group_rot = self.group.get_world_poses(clone=True)
         self.init_group_vels = torch.zeros_like(self.group.get_velocities(clone=True))
@@ -71,6 +70,11 @@ class NetCaptureCloth(NetCapture):
         )
         self.init_net_joint_vels = torch.zeros_like(
             self.group.net_articulation_view.get_joint_velocities(clone=True)
+        )
+        settled_net_pos, _ = self.group.net_nodes_view.get_world_poses(clone=True)
+        self.init_net_centre = (
+            settled_net_pos[:, : self.n_nodes].mean(dim=1)
+            - self.envs_positions
         )
         init_offset_cfg = cfg.task.get("init_drone_offset", [1.0, 1.0, 0.5])
         self.init_pos_dist = D.Uniform(
@@ -135,6 +139,7 @@ class NetCaptureCloth(NetCapture):
             rope_links=self.cfg.task.rope_links,
             rope_link_length=self.cfg.task.rope_link_length,
             rope_link_radius=self.cfg.task.get("rope_link_radius", 0.02),
+            rope_link_mass=self.cfg.task.get("rope_link_mass", 0.01),
             drone_attachment_offset=tuple(
                 self.cfg.task.get("drone_attachment_offset", [0.0, 0.0, -0.06])
             ),
@@ -202,16 +207,6 @@ class NetCaptureCloth(NetCapture):
             max_angular_velocity=10.0,
         )
 
-        arrow = UsdGeom.Capsule.Define(
-            stage, "/World/envs/env_0/target_heading"
-        )
-        arrow.CreateAxisAttr("Z")
-        arrow.CreateHeightAttr(0.3)
-        arrow.CreateRadiusAttr(0.015)
-        arrow.CreateDisplayColorAttr().Set([(0.9, 0.8, 0.1)])
-        arrow.AddTranslateOp().Set(Gf.Vec3f(0.0, 0.0, 2.0))
-        arrow.AddOrientOp().Set(Gf.Quatf(1.0))
-
     def _post_clone(self):
         """Re-author cloned physics groups before the first PhysX parse.
 
@@ -240,13 +235,62 @@ class NetCaptureCloth(NetCapture):
         self.group.n = self.cfg.task.num_drones
         self.drone.n = self.cfg.task.num_drones
 
+    def _settle_empty_net_template(self):
+        """Let the empty suspended net sag before caching the reset template."""
+        if self.equilibrium_settle_steps <= 0:
+            return
+        if self.control_mode != "lee_velocity" or self.controller is None:
+            raise ValueError(
+                "equilibrium settling requires control_mode=lee_velocity"
+            )
+        self.controller = self.controller.to(self.device)
+        root_state = self.drone.get_state()[..., :13]
+        hold_position = root_state[..., :3].clone()
+        hold_velocity = torch.zeros_like(hold_position)
+        hold_yaw = torch.zeros(
+            *hold_position.shape[:-1], 1, device=self.device
+        )
+        target_acc = torch.zeros_like(hold_position)
+        drone_mass = self.controller.mass.to(self.device).reshape(-1)[0]
+        target_acc[..., 2] = (
+            self.gravity_magnitude
+            * self.empty_suspended_mass
+            / float(self.drone.n)
+            / drone_mass.clamp_min(1.0e-6)
+        )
+        for _ in range(self.equilibrium_settle_steps):
+            root_state = self.drone.get_state()[..., :13]
+            rotor_commands = self.controller.compute(
+                root_state,
+                target_pos=hold_position,
+                target_vel=hold_velocity,
+                target_acc=target_acc,
+                target_yaw=hold_yaw,
+            )
+            rotor_commands = torch.nan_to_num(
+                rotor_commands, nan=-1.0, posinf=1.0, neginf=-1.0
+            ).clamp(-1.0, 1.0)
+            self.drone.apply_action(rotor_commands)
+            self.group.apply_net_forces(include_virtual_edges=True)
+            self.sim.step(render=False)
+        settled_state = self.drone.get_state()[..., :13]
+        net_pos, _ = self.group.net_nodes_view.get_world_poses(clone=True)
+        if not torch.isfinite(settled_state).all() or not torch.isfinite(net_pos).all():
+            raise RuntimeError(
+                "NetCapture equilibrium settling produced a non-finite state"
+            )
+        logging.info(
+            "Cached NetCapture empty-net equilibrium after %s physics steps",
+            self.equilibrium_settle_steps,
+        )
+
     def _reset_idx(self, env_ids: torch.Tensor):
         self.group._reset_idx(env_ids)
 
         offset = self.init_pos_dist.sample((len(env_ids),))
-        target_pos = self._sample_target_positions(env_ids, offset)
-        initial_net_centre = offset.clone()
-        initial_net_centre[:, 2] += self.initial_net_height
+        initial_net_centre = self._initial_net_centre_for_reset(env_ids, offset)
+        self._sample_episode_variants(env_ids)
+        target_pos = self._sample_target_positions(env_ids, initial_net_centre)
         target_pos = self._reset_capture_runtime(
             env_ids, target_pos, initial_net_centre
         )
@@ -296,10 +340,6 @@ class NetCaptureCloth(NetCapture):
         self.target.set_velocities(
             torch.zeros(len(env_ids), 6, device=self.device), env_ids
         )
-        self.target_heading_view.set_world_poses(
-            positions=world_pos + heading_vec * 0.15,
-            indices=env_ids,
-        )
         self.stats[env_ids] = 0.0
         self.previous_net_target_dist[env_ids] = float("nan")
         self.success_counter[env_ids] = 0
@@ -307,10 +347,46 @@ class NetCaptureCloth(NetCapture):
         self.command_pos[env_ids] = (
             drone_world_pos - self.envs_positions[env_ids].unsqueeze(1)
         )
-        self.command_pos[env_ids, :, 2] += self.lee_load_compensation_z
+        self.command_origin[env_ids] = self.command_pos[env_ids]
         self.command_velocity[env_ids] = 0.0
         self.command_yaw[env_ids] = 0.0
+        self.last_actions[env_ids] = 0.0
+        self.last_rotor_commands[env_ids] = 0.0
+        self.action_change[env_ids] = 0.0
+        self.formation_reference[env_ids] = (
+            self.command_pos[env_ids] - initial_net_centre.unsqueeze(1)
+        )
+        self.formation_error[env_ids] = 0.0
+        self.guidance_velocity[env_ids] = 0.0
+        self.residual_velocity[env_ids] = 0.0
         self.last_capture_force[env_ids] = 0.0
+        self._apply_reset_hold_forces(env_ids)
+
+    def _apply_reset_hold_forces(self, env_ids):
+        """Prime the force buffers used by IsaacEnv's reset-commit step."""
+        if self.control_mode != "lee_velocity":
+            return
+        root_state = self.drone.get_state()[..., :13]
+        rotor_commands = self.last_rotor_commands.clone()
+        reset_commands = self.controller.compute(
+            root_state[env_ids],
+            target_pos=self.command_pos[env_ids],
+            target_vel=torch.zeros_like(self.command_velocity[env_ids]),
+            target_acc=self._load_feedforward_acceleration()[env_ids],
+            target_yaw=self.command_yaw[env_ids],
+        )
+        reset_commands = torch.nan_to_num(
+            reset_commands, nan=-1.0, posinf=1.0, neginf=-1.0
+        ).clamp(-1.0, 1.0)
+        rotor_commands[env_ids] = reset_commands
+        self.last_rotor_commands[env_ids] = reset_commands
+        self.effort = self.drone.apply_action(rotor_commands)
+        node_forces, target_forces = self._compute_capture_proxy_forces()
+        self.group.apply_net_forces(
+            include_virtual_edges=True,
+            external_node_forces=node_forces,
+        )
+        self.target.apply_forces(target_forces, is_global=True)
 
     def _get_net_grid_state(self):
         positions, _ = self.group.net_nodes_view.get_world_poses(clone=False)
@@ -427,10 +503,6 @@ class NetCaptureCloth(NetCapture):
 
     def _post_sim_step(self, tensordict):
         if self._should_render(0):
-            target_world, _ = self.target.get_world_poses(clone=False)
-            self.target_heading_view.set_world_poses(
-                positions=target_world + self.target_heading_vec * 0.15
-            )
             self.group.update_visual_grid(self.debug_draw)
             # ``SimulationContext.step(render=True)`` rendered before the
             # tensor-backed curve points were synchronized above. Render once
