@@ -1,0 +1,28 @@
+{
+  "run_id": "rt2rinqq",
+  "task": "NetCaptureCloth",
+  "algorithm": "mappo",
+  "resume": null,
+  "exports": [
+    {
+      "stage_index": 0,
+      "stage_name": "stability",
+      "frames": 6144000,
+      "blocked": true,
+      "final": false,
+      "archive": "/home/yjq/OmniDrones/checkpoints/netcapture_curriculum/runs/rt2rinqq/blocked_stage_0_stability.pt",
+      "latest": "/home/yjq/OmniDrones/checkpoints/netcapture_curriculum/latest/blocked_stage_0_stability.pt"
+    }
+  ],
+  "curriculum_state": {
+    "version": 1,
+    "stage_index": 0,
+    "stage_name": "stability",
+    "stage_start_frame": 0,
+    "total_frames": 6144000,
+    "frames_in_stage": 6144000,
+    "consecutive_passes": 0,
+    "completed_stages": [],
+    "status": "blocked"
+  }
+}

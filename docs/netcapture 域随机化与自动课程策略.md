@@ -1,4 +1,4 @@
-# NetCapture 域随机化与自动课程策略归档方案
+# netcapture 域随机化与自动课程策略
 
 ## Summary
 

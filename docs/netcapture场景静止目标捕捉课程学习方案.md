@@ -1,4 +1,4 @@
-# 静止目标绳网捕捉课程学习方案
+# netcapture场景静止目标捕捉课程学习方案
 
 ## 1. 控制分工
 
@@ -50,7 +50,227 @@ MAPPO 速度残差默认上限约为 `[0.5, 0.5, 0.3] m/s`，偏航只允许小�
 - 漏捕、掉落、越界和安全失败为 `-30`。
 - 释放前、释放后和捕获后的理想持续奖励处于同一标尺，不再存在停在释放条件外更划算的奖励断层。
 
-## 6. 训练与验收
+## 6. 强化学习输入、输出与数学定义
+
+### 6.1 物理状态
+
+并行环境数量为 \(N\)，无人机数量为 \(K=4\)，网格为 \(6\times6\)。网心和网心速度为：
+
+\[
+c=\frac{1}{36}\sum_{j=1}^{36}p_j,
+\qquad
+v_c=\frac{1}{36}\sum_{j=1}^{36}v_j.
+\]
+
+使用四个网角计算网面法向量：
+
+\[
+a=p_{01}-p_{00},
+\qquad
+b=p_{10}-p_{00},
+\qquad
+n=normalize(b\times a).
+\]
+
+网角与绳端通过软弹簧阻尼力连接：
+
+\[
+F_i^{att}
+=k_a(q_i^{corner}-q_i^{rope})
++d_a(u_i^{corner}-u_i^{rope}),
+\]
+
+并限制力的最大值。因此 attachment_error 是软耦合几何残差，不是被硬约束为零的误差。
+
+### 6.2 Actor 观测输入
+
+第 \(i\) 架无人机的局部观测记为 \(o_i\)，由以下字段组成并展平：
+
+\[
+o_i=
+[o_i^{self},o_i^{others},o_i^{net},o_i^{target},
+o_i^{guide},o_i^{connection},o_i^{command}].
+\]
+
+主要字段定义为：
+
+\[
+o_i^{self}=[c-p_i,\;s_i^{drone},\;onehot(i)],
+\]
+
+\[
+o_i^{others}
+=[p_j-p_i,\;\|p_j-p_i\|,\;s_j^{drone}]_{j\ne i},
+\]
+
+\[
+o_i^{net}=[c-p_i,\;v_c,\;n],
+\]
+
+\[
+o_i^{target}
+=[p^T-p_i,\;v^T,\;onehot(phase)],
+\]
+
+\[
+o_i^{guide}
+=[p^{stage}-c,\;v^{guide},\;e_i^{form},\;q_{release},\;q_{hold}],
+\]
+
+\[
+o_i^{connection}
+=[q_i^{corner}-q_i^{rope},\;
+\|q_i^{corner}-q_i^{rope}\|,\;
+e_{virtual}^{max}],
+\]
+
+\[
+o_i^{command}
+=[p_i^{cmd}-p_i,\;v_i^{cmd},\;\psi_i^{cmd}].
+\]
+
+其中 \(p^{stage}\) 是预捕获点，\(e_i^{form}\) 是单机编队误差，\(q_{release}\) 和 \(q_{hold}\) 分别表示释放准备、稳定承载的计数进度。集中式 critic 接收所有无人机、网、目标、连接和控制指令状态，输出 \(V_\phi(s_t)\)。
+
+### 6.3 Actor 输出和控制映射
+
+每架无人机输出四维有界动作：
+
+\[
+a_i=(a_{ix},a_{iy},a_{iz},a_{i\psi})\in[-1,1]^4.
+\]
+
+启用 guidance 时，前三维映射为残差速度：
+
+\[
+v_i^{res}
+=[0.5a_{ix},\;0.5a_{iy},\;0.3a_{iz}]\;m/s,
+\]
+
+偏航残差为：
+
+\[
+\dot\psi_i^{res}=0.2a_{i\psi}\;rad/s.
+\]
+
+引导器在远场以约 \(2.0\,m/s\) 巡航，在 \(3\,m\) 内制动，进入 \(0.5\,m\) 近场后将速度降低到约 \(0.2\,m/s\)。最终速度指令为：
+
+\[
+v_i^{req}=v^{guide}+v_i^{form}+v_i^{res},
+\]
+
+其中：
+
+\[
+v_i^{form}=k_p e_i^{form}-k_v(v_i-v_c).
+\]
+
+速度指令经过速度/加速度限幅，再由 Lee 控制器转换为姿态、推力和旋翼控制量。零残差动作表示“不额外修正 guidance”，不是关闭电机。
+
+### 6.4 奖励函数
+
+每步环境标量奖励复制给四架无人机：
+
+\[
+r_{i,t}=r_t.
+\]
+
+令预捕获点距离为：
+
+\[
+d_t=\|p_t^{stage}-c_t\|,
+\]
+
+距离进度奖励为：
+
+\[
+r_t^{progress}
+=w_p\,clip(d_{t-1}-d_t,-\delta_d,\delta_d),
+\]
+
+当前约为 \(w_p=8\)、\(\delta_d=0.05\)。
+
+持续性奖励采用“理想状态为零、偏离产生负代价”的形式：
+
+\[
+r_t^{vel}=-w_v\|v_c-v^{guide}\|^2,
+\]
+
+\[
+r_t^{form}
+=-w_f\frac{1}{K}\sum_i\|e_i^{form}\|^2,
+\]
+
+\[
+r_t^{tilt}=-w_n(1-n_z)^2,
+\]
+
+\[
+r_t^{conn}
+=-w_c[
+(e_{att}/\sigma_a)^2+
+(e_{virtual}/\sigma_v)^2],
+\]
+
+\[
+r_t^{res}
+=-w_a\frac{1}{K}\sum_i\|v_i^{res}\|^2,
+\qquad
+r_t^{smooth}=-w_s\|a_t-a_{t-1}\|^2,
+\]
+
+\[
+r_t^{time}=-0.01.
+\]
+
+释放和捕获阶段额外惩罚目标平面误差、法向间隙误差和相对速度：
+
+\[
+r_t^{phase}
+=-(w_c e_{planar}^2+w_g e_{gap}^2+w_v v_{rel}^2).
+\]
+
+总奖励可表示为：
+
+\[
+r_t=
+r_t^{progress}+r_t^{vel}+r_t^{form}+r_t^{tilt}
++r_t^{conn}+r_t^{res}+r_t^{smooth}
++r_t^{time}+r_t^{phase}+r_t^{event}.
+\]
+
+有效入网奖励约为 \(+10\)，稳定承载成功奖励约为 \(+30\)，漏捕、掉落、越界和安全失败约为 \(-30\)。进入 RELEASED/CAPTURED 后，应移除继续接近预捕获点的进度奖励，避免策略冲过目标。
+
+### 6.5 终止和 MAPPO 目标
+
+安全终止包括非有限物理量、位置/速度越界，以及：
+
+\[
+\max_i e_i^{att}>0.25
+\quad\text{或}\quad
+e_{virtual}^{max}>0.40.
+\]
+
+approach 阶段需要连续约 32 步满足接近、姿态和速度条件；完整捕获阶段还需要连续约 125 步（约 2 秒）满足承载稳定条件。
+
+MAPPO 使用折扣回报：
+
+\[
+G_t=\sum_{l\ge0}\gamma^l r_{t+l},
+\]
+
+TD 误差和 GAE 为：
+
+\[
+\delta_t=r_t+\gamma V(s_{t+1})-V(s_t),
+\]
+
+\[
+A_t=\sum_{l\ge0}(\gamma\lambda)^l\delta_{t+l}.
+\]
+
+当前配置应确保 gamma=0.995、gae_lambda、entropy_coef=0.01、初始动作标准差 0.25 和最小标准差 0.08 真正传入 MAPPO。
+
+## 7. 训练与验收
 
 ```bash
 python train.py \

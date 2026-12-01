@@ -85,6 +85,7 @@ python train.py \
   headless=true \
   record_video=true \
   wandb.mode=offline \
+  +resume=/home/yjq/OmniDrones/scripts/wandb/offline-run-20260803_113310-w30kazuk/files/checkpoint_8192000.pt \
   wandb.run_name=NetCaptureCloth-residual-static-target-v1
 
 
