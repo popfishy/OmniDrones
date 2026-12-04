@@ -1,0 +1,23 @@
+{
+  "suite": "holdout",
+  "episodes": 100,
+  "checkpoint": "selected.pt",
+  "checkpoint_sha256": "294df0fed4d587ffbefe2db21b1ee6fd85fca56db9d08028f3916bd581bba055",
+  "training_frames": 65536,
+  "counts": {
+    "full_pass": 100,
+    "contact": 0,
+    "invalid_crossing": 0,
+    "unstable": 0,
+    "timeout": 0
+  },
+  "other_not_passed": 0,
+  "isaac_sim": "4.1.0",
+  "isaac_sim_build": "4.1.14801.71533b68.gl",
+  "task": "NetGateTripleLoaded",
+  "gate_passes": [
+    100,
+    100,
+    100
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "suite": "development",
+  "episodes": 4,
+  "checkpoint": "checkpoint_256.pt",
+  "checkpoint_sha256": "565384ff6d0090ff8fb278e8041fb25fc8c0d9de6279eb5d3d9a1d44cd357606",
+  "training_frames": 256,
+  "counts": {
+    "full_pass": 4,
+    "contact": 0,
+    "invalid_crossing": 0,
+    "unstable": 0,
+    "timeout": 0
+  },
+  "other_not_passed": 0,
+  "isaac_sim": "4.1.0",
+  "isaac_sim_build": "4.1.14801.71533b68.gl",
+  "task": "NetGateDouble",
+  "gate_passes": [
+    4,
+    4
+  ]
+}

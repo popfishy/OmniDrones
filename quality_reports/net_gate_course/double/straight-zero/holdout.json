@@ -1,0 +1,22 @@
+{
+  "suite": "holdout",
+  "episodes": 100,
+  "checkpoint": "straight-zero",
+  "checkpoint_sha256": null,
+  "training_frames": null,
+  "counts": {
+    "full_pass": 0,
+    "contact": 18,
+    "invalid_crossing": 82,
+    "unstable": 0,
+    "timeout": 0
+  },
+  "other_not_passed": 82,
+  "isaac_sim": "4.1.0",
+  "isaac_sim_build": "4.1.14801.71533b68.gl",
+  "task": "NetGateDouble",
+  "gate_passes": [
+    100,
+    0
+  ]
+}

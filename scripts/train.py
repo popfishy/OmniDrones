@@ -763,7 +763,7 @@ def main(cfg):
     absolute_frames = resumed_frames + collector._frames
     if hasattr(base_env, "set_curriculum_frames"):
         base_env.set_curriculum_frames(absolute_frames)
-    if last_eval_frames != absolute_frames:
+    if cfg.get("final_eval", True) and last_eval_frames != absolute_frames:
         logging.info(f"Final Eval at {absolute_frames} steps.")
         info = {"env_frames": absolute_frames}
         eval_info, gate_metrics = evaluate(seed=evaluation_count % 3)

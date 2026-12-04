@@ -16,6 +16,10 @@
 
 For usage and more details, please refer to the [documentation](https://omnidrones.readthedocs.io/en/latest/). Windows is not supported. Welcome to join our [Discord](https://discord.gg/J4QvXR6tQj) for discussions and questions.
 
+## 四机柔性绳网研究
+
+[实验总结、回放与论文路线](docs/四机绳网实验总结与论文路线.md) · [环境、模型与故障排查](docs/NetCapture技术笔记.md)
+
 ## 快速开始
 
 ```bash

@@ -1,0 +1,30 @@
+{
+  "suite": "holdout",
+  "episodes": 100,
+  "checkpoint": "zero",
+  "checkpoint_sha256": null,
+  "training_frames": null,
+  "counts": {
+    "full_pass": 100,
+    "contact": 0,
+    "invalid_crossing": 0,
+    "unstable": 0,
+    "timeout": 0
+  },
+  "other_not_passed": 0,
+  "isaac_sim": "4.1.0",
+  "isaac_sim_build": "4.1.14801.71533b68.gl",
+  "task": "NetGateFormation",
+  "gate_passes": [
+    100,
+    100,
+    100
+  ],
+  "complete_successes": 0,
+  "formation_passes": [
+    0,
+    100,
+    0
+  ],
+  "mean_full_pass_steps": 1964.21
+}

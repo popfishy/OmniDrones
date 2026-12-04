@@ -1,0 +1,13 @@
+defaults:
+  - mappo
+  - _self_
+
+share_actor: true
+train_every: 64
+num_minibatches: 4
+ppo_epochs: 3
+action_std_init: 0.18
+action_std_min: 0.05
+entropy_coef: 0.002
+actor:
+  lr: 0.00025

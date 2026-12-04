@@ -1,0 +1,2 @@
+seed,start_x_m,start_y_m,outcome,physics_steps,checkpoint_sha256,passed_gates,failed_gate
+81500,-15.089801394939423,-0.06214924335479736,contact,506,,0,1

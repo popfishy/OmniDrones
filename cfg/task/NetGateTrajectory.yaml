@@ -1,0 +1,55 @@
+defaults:
+  - NetGateDouble
+  - _self_
+
+name: NetGateTrajectory
+env:
+  max_episode_length: 2300
+gates: [[-9.0, 0.0], [9.0, 0.0]]
+gate_widths: [1.60, 3.60]
+start_x: -15.0
+finish_x: 12.0
+start_x_jitter: 0.10
+start_y_jitter: 0.12
+forward_speed: 0.90
+residual_speed: [0.10, 0.10, 0.14]
+centered_frames: 0
+trajectory:
+  guidance: timed
+  # Columns are time in seconds and x, y, z in environment-local metres.
+  waypoints:
+    - [0.0, -15.0, 0.0, 2.56]
+    - [2.0, -14.65, 0.0, 2.56]
+    - [5.0, -12.25, 0.0, 2.56]
+    - [7.5, -10.0, 0.0, 2.56]
+    - [11.5, -6.4, 0.0, 2.56]
+    - [15.5, -2.8, 0.0, 3.01]
+    - [21.5, 2.6, 0.0, 3.01]
+    - [28.5, 8.9, 0.0, 3.01]
+    - [34.0, 13.4, 0.0, 3.01]
+  initial_velocity: [0.0, 0.0, 0.0]
+  final_velocity: [0.0, 0.0, 0.0]
+  shape_contract_s: [0.0, 4.5]
+  shape_expand_s: [10.2, 14.5]
+  compressed_scale: 0.55
+  yaw_rad: 0.0
+  legacy:
+    climb_m: 0.45
+    compressed_scale: 0.55
+  center_position_gain: [0.0, 0.0, 0.45]
+  center_velocity_gain: [0.0, 0.0, 0.04]
+  center_max_correction_m: [0.20, 0.20, 0.28]
+  residual_filter_s: 0.20
+  residual_position_m: [0.12, 0.12, 0.18]
+  measurement_filter_s: 0.12
+  assessment:
+    start_s: 4.0
+    end_s: 31.0
+    position_rmse_m: 0.20
+    position_peak_m: 0.40
+    velocity_rmse_m_s: 0.20
+    minimum_progress_m_s: 0.45
+    spacing_min_m: 0.60
+    minimum_clearance_m: 0.025
+    maximum_attachment_m: 0.12
+    maximum_startup_attachment_m: 0.18

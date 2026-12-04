@@ -1,0 +1,30 @@
+{
+  "suite": "holdout",
+  "episodes": 1,
+  "checkpoint": "selected.pt",
+  "checkpoint_sha256": "ca7f1be466d040ed4a8051c999df37f315b7c678ad17ed47ab8ad779c20272c8",
+  "training_frames": 49152,
+  "counts": {
+    "full_pass": 1,
+    "contact": 0,
+    "invalid_crossing": 0,
+    "unstable": 0,
+    "timeout": 0
+  },
+  "other_not_passed": 0,
+  "isaac_sim": "4.1.0",
+  "isaac_sim_build": "4.1.14801.71533b68.gl",
+  "task": "NetGateFormationLoaded",
+  "gate_passes": [
+    1,
+    1,
+    1
+  ],
+  "complete_successes": 1,
+  "formation_passes": [
+    1,
+    1,
+    1
+  ],
+  "mean_full_pass_steps": 1952.0
+}

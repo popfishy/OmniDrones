@@ -1,0 +1,27 @@
+{
+  "checks": {
+    "free fall": true,
+    "support": true,
+    "resting reaction": true,
+    "rebound": true,
+    "roll off": true,
+    "compliant plate carries ball weight": true,
+    "ball remains on compliant plate": true
+  },
+  "isaac_version": "4.1.0",
+  "isaac_build": "4.1.14801.71533b68.gl",
+  "mass_kg": 0.04,
+  "radius_m": 0.13,
+  "physics_step_s": 0.008333333333333333,
+  "free_fall_acceleration_m_s2": -9.81000280380249,
+  "settled_ball_center_height_m": 0.6800000071525574,
+  "peak_flat_plate_penetration_m": 0.0,
+  "mean_inferred_resting_reaction_N": 0.3924,
+  "peak_upward_rebound_speed_m_s": 2.2889997959136963,
+  "roll_off_time_s": 0.85,
+  "compliant_plate_stiffness_N_m": 20.0,
+  "extra_plate_deflection_m": 0.019626975059509277,
+  "expected_extra_plate_deflection_m": 0.019620000000000002,
+  "plate_load_inferred_from_deflection_N": 0.39253950119018555,
+  "peak_compliant_plate_penetration_m": 4.917383193969727e-07
+}

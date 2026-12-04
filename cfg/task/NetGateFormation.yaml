@@ -1,0 +1,24 @@
+defaults:
+  - NetGateTriple
+  - _self_
+
+name: NetGateFormation
+env:
+  max_episode_length: 2500
+gates: [[-9.0, -1.0], [4.0, 1.0], [17.0, -1.0]]
+gate_widths: [3.6, 1.60, 3.6]
+start_x: -14.5
+finish_x: 20.5
+start_y_jitter: 0.35
+forward_speed: 1.12
+residual_speed: [0.16, 0.14, 0.12]
+formation_mode: adaptive
+compressed_scale: 0.55
+transition_length: 3.6
+shape_residual: 0.035
+expanded_pair_min: 1.14
+compressed_pair_max: 0.87
+expanded_width_min: 1.70
+compressed_width_max: 1.52
+hold_steps: 12
+minimum_clearance: 0.025

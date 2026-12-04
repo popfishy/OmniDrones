@@ -1,0 +1,25 @@
+defaults:
+  - NetGate
+  - _self_
+
+name: NetGateCourse
+env:
+  env_spacing: 54
+  max_episode_length: 1400
+
+field_size: [48, 30]
+gates: [[-5.0, -2.5], [6.0, 2.5]]
+start_x: -10.0
+finish_x: 9.5
+forward_speed: 1.55
+residual_speed: [0.35, 0.80, 0.35]
+start_y_jitter: 0.9
+centered_frames: 32768
+
+# Set to zero for the straight, fixed-forward baseline.
+lateral_reference_gain: 1.1
+payload_mass: 0.0
+payload_radius: 0.13
+payload_edge_stiffness: 12.0
+payload_edge_damping: 0.45
+payload_edge_max_force: 1.0

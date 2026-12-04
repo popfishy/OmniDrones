@@ -1,0 +1,24 @@
+name: NetGate
+
+defaults:
+  - /base/env_base@_here_
+  - /base/sim_base@_here_
+
+env:
+  num_envs: 16
+  env_spacing: 36
+  max_episode_length: 640
+
+drone_model:
+  name: Hummingbird
+  controller: LeePositionController
+
+start_x: -4.0
+finish_x: 2.5
+centered_frames: 32768
+start_x_jitter: 0.25
+start_y_jitter: 1.15
+forward_speed: 1.15
+residual_speed: [0.40, 0.65, 0.35]
+max_attachment_error: 0.25
+max_virtual_edge_error: 0.40

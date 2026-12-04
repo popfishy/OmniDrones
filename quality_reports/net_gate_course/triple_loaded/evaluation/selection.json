@@ -1,0 +1,19 @@
+{
+  "candidates": [
+    {
+      "frames": 32768,
+      "passes": 20,
+      "mean_steps": 1252.6
+    },
+    {
+      "frames": 65536,
+      "passes": 20,
+      "mean_steps": 1248.05
+    }
+  ],
+  "selected": {
+    "frames": 65536,
+    "passes": 20,
+    "mean_steps": 1248.05
+  }
+}

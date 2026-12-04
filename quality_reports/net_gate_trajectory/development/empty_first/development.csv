@@ -1,0 +1,2 @@
+seed,start_x_m,start_y_m,outcome,physics_steps,checkpoint_sha256,passed_gates,failed_gate,position_rmse_m,position_peak_m,velocity_rmse_m_s,velocity_peak_m_s,progress_min_m_s,spacing_min_m,attachment_max_m,net_width_max_m,assembly_width_max_m,net_sag_max_m,gate_1_clearance_m,gate_2_clearance_m,assessment_steps,payload_retained,first_failure_step,first_failure_code,complete_success,first_failure_reason
+81500,-15.089801394939423,-0.06214924335479736,unstable,1,,0,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.2613545656204224,0.0,1.3969838619232178e-09,0.0,0.0,0.0,0.0,1,0.0,0.0,unstable

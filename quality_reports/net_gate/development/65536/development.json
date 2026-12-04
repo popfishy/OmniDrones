@@ -1,0 +1,17 @@
+{
+  "suite": "development",
+  "episodes": 20,
+  "checkpoint": "checkpoint_65536.pt",
+  "checkpoint_sha256": "36c4b8c40b880eb4bd5dbe3689420f3160fd22eb3c333c2904aae48ce916de84",
+  "training_frames": 65536,
+  "counts": {
+    "full_pass": 20,
+    "contact": 0,
+    "invalid_crossing": 0,
+    "unstable": 0,
+    "timeout": 0
+  },
+  "other_not_passed": 0,
+  "isaac_sim": "4.1.0",
+  "isaac_sim_build": "4.1.14801.71533b68.gl"
+}

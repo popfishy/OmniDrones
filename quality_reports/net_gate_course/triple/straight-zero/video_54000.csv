@@ -1,0 +1,2 @@
+seed,start_x_m,start_y_m,outcome,physics_steps,checkpoint_sha256,passed_gates,failed_gate
+54000,-10.014437675476074,-2.3895294666290283,invalid_crossing,638,,1,2

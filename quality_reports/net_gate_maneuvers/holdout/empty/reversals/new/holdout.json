@@ -1,0 +1,40 @@
+{
+  "suite": "holdout",
+  "episodes": 20,
+  "checkpoint": "checkpoint_final.pt",
+  "checkpoint_sha256": "fc4fb81bef5d9a245e7d0ca0ddc1be6be7383af99fed6ae3339fc13e8f3e6caa",
+  "training_frames": 146688,
+  "counts": {
+    "full_pass": 20,
+    "contact": 0,
+    "invalid_crossing": 0,
+    "unstable": 0,
+    "timeout": 0
+  },
+  "other_not_passed": 0,
+  "isaac_sim": "4.1.0",
+  "isaac_sim_build": "4.1.14801.71533b68.gl",
+  "task": "NetGateTrajectoryManeuver",
+  "gate_passes": [
+    20,
+    20
+  ],
+  "complete_successes": 20,
+  "assessment": {
+    "start_s": 4.32258064516129,
+    "end_s": 30.97077217165937,
+    "position_rmse_m": 0.35,
+    "position_peak_m": 0.78,
+    "velocity_rmse_m_s": 0.63,
+    "minimum_progress_m_s": 0.45,
+    "spacing_min_m": 0.6,
+    "minimum_clearance_m": 0.025,
+    "maximum_attachment_m": 0.12,
+    "maximum_startup_attachment_m": 0.18,
+    "velocity_peak_m_s": 1.75
+  },
+  "preinstalled_payload_kg": 0.0,
+  "payload_installation": "empty",
+  "telemetry_period_s": 0.016129032258064516,
+  "velocity_filter_time_constant_s": 0.12
+}

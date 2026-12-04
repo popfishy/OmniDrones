@@ -27,6 +27,11 @@ from .inv_pendulum import InvPendulumHover, InvPendulumTrack, InvPendulumFlyThro
 from .dragon import DragonHover
 from .platform import PlatformHover, PlatformTrack, PlatformFlyThrough
 from .transport import TransportHover, TransportTrack, TransportFlyThrough
+from .transport.net_gate import NetGate
+from .transport.net_gate_course import NetGateCourse
+from .transport.net_gate_formation import NetGateFormation
+from .transport.net_gate_loading import NetGateLoading
+from .transport.net_gate_trajectory import NetGateTrajectory
 from .net_capture import NetCapture
 from .formation import Formation
 from .rearrange import Rearrange

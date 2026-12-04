@@ -1,0 +1,9 @@
+# Per-family evaluation parameters. Used by the suite launcher for both payloads.
+crest: {level: 1, speed: 1.85, wide_x: 9, timing: pulse, amplitude: 1.0}
+valley: {level: 1, speed: 1.90, wide_x: 9, timing: late_surge, amplitude: 1.0}
+s_left: {level: 2, speed: 2.20, wide_x: 9, timing: pulse, amplitude: 1.0}
+s_right: {level: 2, speed: 2.25, wide_x: 10.8, recovery_margin: 4.2, timing: late_surge, amplitude: 1.0}
+reversals: {level: 3, speed: 2.75, wide_x: 32, recovery_margin: 5.4, timing: pulse, amplitude: 0.8}
+dive_recovery: {level: 3, speed: 2.80, wide_x: 30, recovery_margin: 6.4, timing: late_surge, amplitude: 1.0}
+helix: {level: 4, speed: 2.80, wide_x: 25, recovery_margin: 6.4, timing: pulse, amplitude: 1.0}
+figure_eight: {level: 4, speed: 2.85, wide_x: 27, recovery_margin: 6.4, timing: late_surge, amplitude: 1.2}

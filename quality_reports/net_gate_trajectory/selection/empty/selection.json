@@ -1,0 +1,31 @@
+{
+  "seeds": [
+    81600,
+    81611
+  ],
+  "ranking": [
+    "most complete",
+    "lowest position RMSE",
+    "lowest velocity RMSE"
+  ],
+  "candidates": [
+    {
+      "frames": 19200,
+      "complete": 12,
+      "position_rmse_m": 0.0879570518930753,
+      "velocity_rmse_m_s": 0.015044414205476642
+    },
+    {
+      "frames": 76800,
+      "complete": 12,
+      "position_rmse_m": 0.08868360271056493,
+      "velocity_rmse_m_s": 0.015071460511535406
+    }
+  ],
+  "selected": {
+    "frames": 19200,
+    "complete": 12,
+    "position_rmse_m": 0.0879570518930753,
+    "velocity_rmse_m_s": 0.015044414205476642
+  }
+}

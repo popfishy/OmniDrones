@@ -1,0 +1,78 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def Cube "Floor"
+    {
+        color3f[] primvars:displayColor = [(0.23, 0.27, 0.32)]
+        double size = 1
+        float3 xformOp:scale = (30, 30, 0.1)
+        double3 xformOp:translate = (0, 0, -0.05)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "XNegativeLine"
+    {
+        color3f[] primvars:displayColor = [(0.94, 0.87, 0.3)]
+        double size = 1
+        float3 xformOp:scale = (0.06, 30, 0.01)
+        double3 xformOp:translate = (-14.97, 0, 0.005)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "YNegativeLine"
+    {
+        color3f[] primvars:displayColor = [(0.94, 0.87, 0.3)]
+        double size = 1
+        float3 xformOp:scale = (29.88, 0.06, 0.01)
+        double3 xformOp:translate = (0, -14.97, 0.005)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "XPositiveLine"
+    {
+        color3f[] primvars:displayColor = [(0.94, 0.87, 0.3)]
+        double size = 1
+        float3 xformOp:scale = (0.06, 30, 0.01)
+        double3 xformOp:translate = (14.97, 0, 0.005)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "YPositiveLine"
+    {
+        color3f[] primvars:displayColor = [(0.94, 0.87, 0.3)]
+        double size = 1
+        float3 xformOp:scale = (29.88, 0.06, 0.01)
+        double3 xformOp:translate = (0, 14.97, 0.005)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cylinder "Post1" (
+        prepend apiSchemas = ["PhysicsCollisionAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        double height = 6
+        color3f[] primvars:displayColor = [(0.25, 0.64, 0.87)]
+        double radius = 0.25
+        double3 xformOp:translate = (0, -3.25, 3)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Cylinder "Post2" (
+        prepend apiSchemas = ["PhysicsCollisionAPI"]
+    )
+    {
+        uniform token axis = "Z"
+        double height = 6
+        color3f[] primvars:displayColor = [(0.25, 0.64, 0.87)]
+        double radius = 0.25
+        double3 xformOp:translate = (0, 3.25, 3)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

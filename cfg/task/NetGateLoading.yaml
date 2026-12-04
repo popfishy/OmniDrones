@@ -1,0 +1,30 @@
+defaults:
+  - NetGateDouble
+  - _self_
+
+name: NetGateLoading
+env:
+  max_episode_length: 2250
+gates: [[-9.0, 0.0], [9.0, 0.0]]
+gate_widths: [1.60, 3.60]
+start_x: -15.0
+finish_x: 12.0
+start_x_jitter: 0.10
+start_y_jitter: 0.12
+forward_speed: 0.90
+residual_speed: [0.12, 0.12, 0.14]
+station:
+  ball_x: -1.0
+  ball_z: 3.22
+  release_seconds: 15.85
+  cable_length: 0.7
+  cable_stiffness: 16.0
+  cable_damping: 1.0
+  climb_m: 0.45
+  compressed_scale: 0.55
+  minimum_speed: 0.50
+  support_seconds: 0.24
+  settle_seconds: 0.32
+  contact_stiffness: 28.0
+  contact_damping: 0.90
+  friction: 0.95

@@ -1,0 +1,154 @@
+[
+  {
+    "condition": "empty",
+    "method": "evaluation",
+    "episodes": 100,
+    "route_passes": 100,
+    "complete_successes": 100,
+    "contact": 0,
+    "mean_full_pass_steps": 1952.1,
+    "min_side_clearance_m": [
+      0.8933122158050537,
+      0.16514378786087036,
+      0.8949601650238037
+    ],
+    "gate_formation_passes": [
+      100,
+      100,
+      100
+    ]
+  },
+  {
+    "condition": "empty",
+    "method": "expanded",
+    "episodes": 100,
+    "route_passes": 0,
+    "complete_successes": 0,
+    "contact": 100,
+    "mean_full_pass_steps": null,
+    "min_side_clearance_m": [
+      0.8972222805023193,
+      -0.09976404905319214,
+      null
+    ],
+    "gate_formation_passes": [
+      100,
+      0,
+      0
+    ]
+  },
+  {
+    "condition": "empty",
+    "method": "compressed",
+    "episodes": 100,
+    "route_passes": 100,
+    "complete_successes": 0,
+    "contact": 0,
+    "mean_full_pass_steps": 1964.21,
+    "min_side_clearance_m": [
+      1.1543405055999756,
+      0.1654108166694641,
+      1.1647813320159912
+    ],
+    "gate_formation_passes": [
+      0,
+      100,
+      0
+    ]
+  },
+  {
+    "condition": "empty",
+    "method": "adaptive",
+    "episodes": 100,
+    "route_passes": 100,
+    "complete_successes": 100,
+    "contact": 0,
+    "mean_full_pass_steps": 1964.2,
+    "min_side_clearance_m": [
+      0.8972222805023193,
+      0.16559237241744995,
+      0.9000680446624756
+    ],
+    "gate_formation_passes": [
+      100,
+      100,
+      100
+    ]
+  },
+  {
+    "condition": "loaded",
+    "method": "evaluation",
+    "episodes": 100,
+    "route_passes": 100,
+    "complete_successes": 100,
+    "contact": 0,
+    "mean_full_pass_steps": 1946.43,
+    "min_side_clearance_m": [
+      0.8947160243988037,
+      0.16340428590774536,
+      0.8991563320159912
+    ],
+    "gate_formation_passes": [
+      100,
+      100,
+      100
+    ]
+  },
+  {
+    "condition": "loaded",
+    "method": "expanded",
+    "episodes": 100,
+    "route_passes": 0,
+    "complete_successes": 0,
+    "contact": 100,
+    "mean_full_pass_steps": null,
+    "min_side_clearance_m": [
+      0.9018685817718506,
+      -0.09380549192428589,
+      null
+    ],
+    "gate_formation_passes": [
+      100,
+      0,
+      0
+    ]
+  },
+  {
+    "condition": "loaded",
+    "method": "compressed",
+    "episodes": 100,
+    "route_passes": 100,
+    "complete_successes": 0,
+    "contact": 0,
+    "mean_full_pass_steps": 1964.54,
+    "min_side_clearance_m": [
+      1.1581780910491943,
+      0.17059117555618286,
+      1.1704728603363037
+    ],
+    "gate_formation_passes": [
+      0,
+      100,
+      0
+    ]
+  },
+  {
+    "condition": "loaded",
+    "method": "adaptive",
+    "episodes": 100,
+    "route_passes": 100,
+    "complete_successes": 100,
+    "contact": 0,
+    "mean_full_pass_steps": 1964.07,
+    "min_side_clearance_m": [
+      0.9018685817718506,
+      0.1705072522163391,
+      0.9073235988616943
+    ],
+    "gate_formation_passes": [
+      100,
+      100,
+      100
+    ]
+  }
+]

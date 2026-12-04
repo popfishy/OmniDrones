@@ -1,0 +1,112 @@
+{
+  "case": "success",
+  "num_envs": 1,
+  "release_state_max_error": 0.0,
+  "reaction_balance_max_error_n": 2.384185791015625e-07,
+  "narrow_exit": {
+    "step": 512.0,
+    "net_x": -7.890562534332275,
+    "net_z": 2.5602214336395264
+  },
+  "final": {
+    "return": [
+      80.65750122070312
+    ],
+    "episode_len": [
+      1882.0
+    ],
+    "stage_success": [
+      1.0
+    ],
+    "failure": [
+      0.0
+    ],
+    "contact": [
+      0.0
+    ],
+    "invalid_crossing": [
+      0.0
+    ],
+    "unstable": [
+      0.0
+    ],
+    "timeout": [
+      0.0
+    ],
+    "attachment_error": [
+      0.06347742676734924
+    ],
+    "net_x": [
+      12.00006103515625
+    ],
+    "passed_gates": [
+      2.0
+    ],
+    "failed_gate": [
+      0.0
+    ],
+    "gate_1": [
+      1.0
+    ],
+    "gate_2": [
+      1.0
+    ],
+    "gate_3": [
+      0.0
+    ],
+    "released": [
+      1.0
+    ],
+    "loaded": [
+      1.0
+    ],
+    "retained": [
+      1.0
+    ],
+    "settled": [
+      1.0
+    ],
+    "missed": [
+      0.0
+    ],
+    "dropped": [
+      0.0
+    ],
+    "slow": [
+      0.0
+    ],
+    "load_speed": [
+      0.9060772657394409
+    ],
+    "load_offset": [
+      0.00046933110570535064
+    ],
+    "recovery_s": [
+      0.30645161867141724
+    ],
+    "wide_clearance": [
+      0.9133949279785156
+    ],
+    "peak_penetration": [
+      0.04637768119573593
+    ],
+    "peak_support": [
+      2.29233980178833
+    ],
+    "release_x": [
+      -1.0490585565567017
+    ],
+    "release_net_z": [
+      3.045710802078247
+    ],
+    "release_step": [
+      983.0
+    ],
+    "premature_release": [
+      0.0
+    ],
+    "unsettled": [
+      0.0
+    ]
+  }
+}
