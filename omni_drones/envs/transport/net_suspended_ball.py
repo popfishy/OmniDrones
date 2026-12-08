@@ -1,0 +1,309 @@
+"""Empty-room suspension, mesh contact and transport of a 40 g test sphere."""
+
+import math
+
+import numpy as np
+import omni.usd
+import torch
+from pxr import Gf, PhysxSchema, UsdGeom, UsdPhysics
+
+from omni_drones.views import RigidPrimView
+
+from .net_gate import NetGate
+from .suspended_ball_physics import sphere_contact, suspension_force
+from .suspended_ball_trajectory import SuspendedBallTrajectory
+
+
+class NetSuspendedBall(NetGate):
+    _observation_size = 51
+    _extra_stats = (
+        'contact_step', 'break_step', 'support_step', 'peak_tension_n', 'peak_contact_n',
+        'max_relative_support_s', 'transport_m', 'recovery_step', 'effective_contact_vx_m_s',
+        'effective_contact_vz_m_s', 'peak_attachment_m', 'minimum_spacing_m',
+        'minimum_ceiling_clearance_m', 'position_rmse_m', 'velocity_rmse_m_s',
+        'break_due_to_contact', 'last_contact_before_break_step', 'complete_success',
+    )
+
+    def __init__(self, cfg, headless):
+        self.reference = SuspendedBallTrajectory(cfg.task)
+        self.ball_cfg = cfg.task.ball
+        self.assessment = cfg.task.assessment
+        if cfg.sim.substeps != 1:
+            raise ValueError('NetSuspendedBall requires one physics substep per control step')
+        super().__init__(cfg, headless)
+        self.cargo_mass = 0.0  # The test sphere is always a separate rigid body.
+        self.ball = RigidPrimView('/World/envs/env_.*/Suspension/Ball', reset_xform_properties=False)
+        self.ball.initialize()
+        _, self.ball_rotation = self.ball.get_world_poses(clone=True)
+        self.ball_initial = self.envs_positions + self.envs_positions.new_tensor(self.ball_cfg.position_m)
+        self.anchor = self.envs_positions + self.ball_initial.new_tensor([
+            *self.ball_cfg.position_m[:2], cfg.task.ceiling_m,
+        ])
+        self.gravity = abs(float(cfg.sim.gravity[2]))
+        self.rest_length = (cfg.task.ceiling_m - self.ball_cfg.position_m[2]
+                            - self.ball_cfg.mass_kg * self.gravity / self.ball_cfg.cable_stiffness_n_m)
+        if self.rest_length <= 0:
+            raise ValueError('The sphere must hang below its fixed anchor')
+        self.field_half = self.formation.new_tensor(cfg.task.field_size) / 2
+        self.ceiling = float(cfg.task.ceiling_m)
+        grid = torch.arange(self.group.n_nodes, device=self.device).reshape(self.group.net_rows, self.group.net_cols)
+        a, b, c, d = (grid[:-1, :-1], grid[:-1, 1:], grid[1:, :-1], grid[1:, 1:])
+        self.topology = torch.stack((torch.stack((a, b, c), -1), torch.stack((d, c, b), -1))).reshape(-1, 3)
+        self.reference_final_step = math.ceil(self.reference.times[-1] / self.dt)
+        if self.reference_final_step >= self.max_episode_length:
+            raise ValueError('The trajectory must finish before the episode time limit')
+        times = np.arange(self.max_episode_length + 2) * self.dt
+        self.reference_table = self.formation.new_tensor(self.reference.sample(times))
+        self.formation_table = self.formation.new_tensor(self.reference.formation(times, self.formation[0].cpu().numpy()))
+        self.attitude_table = self.formation.new_tensor(self.reference.attitude(times))
+        self.nominal_drone_offset = self.hover_position[..., 2].mean(1) - self.reference_table[0, 0, 2]
+        nominal_top = (self.reference_table[:, 0, 2, None] + self.formation_table[:, 0, :, 2]).max()
+        self.nominal_ceiling_clearance = self.ceiling - float(nominal_top + self.nominal_drone_offset.max() + 0.29)
+        if self.nominal_ceiling_clearance <= 0:
+            raise ValueError('The nominal aircraft envelope intersects the ceiling')
+        ref_cfg = cfg.task.trajectory
+        self.position_gain = self.formation.new_tensor(ref_cfg.center_position_gain)
+        self.velocity_gain = self.formation.new_tensor(ref_cfg.center_velocity_gain)
+        self.correction_limit = self.formation.new_tensor(ref_cfg.center_max_correction_m)
+        self.residual_scale = self.formation.new_tensor(ref_cfg.residual_position_m)
+        self.residual_alpha = -math.expm1(-self.dt / ref_cfg.residual_filter_s)
+        self.residual_offset = torch.zeros_like(self.formation)
+        self.feedforward = torch.zeros_like(self.formation)
+        self.ball_position = self.ball_initial - self.envs_positions
+        self.ball_velocity = torch.zeros_like(self.ball_position)
+        self.contact_force = torch.zeros_like(self.ball_position)
+        self.suspension_n = self.formation.new_zeros(self.num_envs)
+        self.applied_tension_n = self.suspension_n.clone()
+        self.penetration_m = self.suspension_n.clone()
+        self.broken = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
+        self.break_due_to_contact = self.broken.clone()
+        self.first_contact_step = torch.zeros_like(self.broken, dtype=torch.long)
+        self.last_contact_step = self.first_contact_step.clone()
+        self.last_contact_before_break_step = self.first_contact_step.clone()
+        self.break_step = self.first_contact_step.clone()
+        self.support_step = self.first_contact_step.clone()
+        self.recovery_step = self.first_contact_step.clone()
+        self.hold_steps = self.first_contact_step.clone()
+        self.longest_support = self.first_contact_step.clone()
+        self.recovery_hold = self.first_contact_step.clone()
+        self.break_x = self.suspension_n.clone()
+        self.break_ball_x = self.suspension_n.clone()
+        self.contact_velocity = torch.zeros_like(self.ball_position)
+        self.peak_tension = self.suspension_n.clone()
+        self.peak_contact = self.suspension_n.clone()
+        self.peak_attachment = self.suspension_n.clone()
+        self.minimum_spacing = self.suspension_n.new_full(self.suspension_n.shape, float('inf'))
+        self.minimum_ceiling = self.minimum_spacing.clone()
+        self.error_squares = self.formation.new_zeros((self.num_envs, 2))
+        self.error_samples = self.first_contact_step.clone()
+        self.applying_reset_forces = False
+
+    def _design_scene(self):
+        self._spawn_assembly()
+        stage = omni.usd.get_context().get_stage()
+        length, width = self.cfg.task.field_size
+        ceiling = self.cfg.task.ceiling_m
+        room = self.template_env_ns + '/Room'
+        for name, center in (('Floor', -0.05), ('Ceiling', ceiling + 0.05)):
+            slab = UsdGeom.Cube.Define(stage, f'{room}/{name}')
+            slab.CreateSizeAttr(1.0)
+            slab.AddTranslateOp().Set((0.0, 0.0, center))
+            slab.AddScaleOp().Set((length, width, 0.1))
+            slab.CreateDisplayColorAttr([(0.40, 0.48, 0.54)])
+            UsdPhysics.CollisionAPI.Apply(slab.GetPrim())
+            if name == 'Ceiling':
+                slab.CreateDisplayOpacityAttr([0.18])
+        station = self.template_env_ns + '/Suspension'
+        ball = UsdGeom.Sphere.Define(stage, station + '/Ball')
+        ball.AddTranslateOp().Set(tuple(self.ball_cfg.position_m))
+        ball.CreateRadiusAttr(self.ball_cfg.radius_m)
+        ball.CreateDisplayColorAttr([(1., .55, .12)])
+        UsdPhysics.RigidBodyAPI.Apply(ball.GetPrim())
+        UsdPhysics.MassAPI.Apply(ball.GetPrim()).CreateMassAttr(self.ball_cfg.mass_kg)
+        PhysxSchema.PhysxRigidBodyAPI.Apply(ball.GetPrim()).CreateSleepThresholdAttr(0.0)
+        pin = UsdGeom.Sphere.Define(stage, station + '/Anchor')
+        pin.AddTranslateOp().Set((*self.ball_cfg.position_m[:2], ceiling - 0.02))
+        pin.CreateRadiusAttr(0.08)
+        pin.CreateDisplayColorAttr([(0.9, 0.7, 0.3)])
+
+    def _reset_idx(self, env_ids):
+        self.ball.set_world_poses(self.ball_initial[env_ids], self.ball_rotation[env_ids], env_ids)
+        self.ball.set_velocities(torch.zeros_like(self.ball.get_velocities()[env_ids]), env_ids)
+        for value in (
+            self.contact_force, self.suspension_n, self.applied_tension_n, self.penetration_m, self.broken,
+            self.break_due_to_contact, self.first_contact_step, self.last_contact_step,
+            self.last_contact_before_break_step, self.break_step, self.support_step,
+            self.recovery_step, self.hold_steps, self.longest_support, self.recovery_hold, self.break_x, self.break_ball_x,
+            self.contact_velocity, self.peak_tension, self.peak_contact, self.peak_attachment,
+            self.error_squares, self.error_samples, self.residual_offset, self.feedforward,
+        ):
+            value[env_ids] = 0
+        self.minimum_spacing[env_ids] = float('inf')
+        self.minimum_ceiling[env_ids] = float('inf')
+        self.applying_reset_forces = True
+        try:
+            super()._reset_idx(env_ids)
+        finally:
+            self.applying_reset_forces = False
+
+    def _target_acceleration(self):
+        return self.load_acceleration + self.feedforward
+
+    def _pre_sim_step(self, tensordict):
+        step = (self.progress_buf.long() + 1).clamp_max(len(self.reference_table) - 1)
+        p, v, a = self.reference_table[step].unbind(1)
+        dp, dv, da = self.formation_table[step].unbind(1)
+        self.last_action = tensordict['agents', 'action'].nan_to_num().clamp(-1, 1)
+        residual = self.last_action * self.residual_scale
+        mean = residual.mean(1, keepdim=True)
+        adjustment = self.residual_alpha * (mean + 0.30 * (residual - mean) - self.residual_offset)
+        self.residual_offset += adjustment
+        correction = self.position_gain * (p - self.net_center) + self.velocity_gain * (v - self.net_velocity)
+        center = p + correction.clamp(-self.correction_limit, self.correction_limit)
+        center[:, 2] += self.nominal_drone_offset
+        self.command_position[:] = center[:, None] + dp + self.residual_offset
+        self.command_velocity[:] = v[:, None] + dv + adjustment / self.dt
+        self.feedforward[:] = a[:, None] + da
+        self._apply_control()
+
+    def _apply_payload_forces(self):
+        cfg = self.ball_cfg
+        ball, _ = self.ball.get_world_poses(clone=False)
+        velocity, omega = self.ball.get_velocities(clone=False).split(3, dim=-1)
+        if self.applying_reset_forces:
+            mask = self.reset_pending[:, None]
+            ball = torch.where(mask, self.ball_initial, ball)
+            velocity = torch.where(mask, 0., velocity)
+            omega = torch.where(mask, 0., omega)
+        nodes, _ = self.group.net_nodes_view.get_world_poses(clone=False)
+        node_velocity = self.group.net_nodes_view.get_velocities(clone=False)[..., :3]
+        direction, tension = suspension_force(ball, velocity, self.anchor, self.rest_length,
+                                              cfg.cable_stiffness_n_m, cfg.cable_damping_n_s_m)
+        force, torque, reaction, penetration = sphere_contact(
+            ball, velocity, omega, nodes, node_velocity, self.topology, cfg.radius_m,
+            cfg.contact_stiffness_n_m, cfg.contact_damping_n_s_m, cfg.friction,
+        )
+        valid = torch.isfinite(ball).all(1) & torch.isfinite(direction).all(1) & torch.isfinite(force).all(1)
+        force = torch.where(valid[:, None], force, 0.)
+        reaction = torch.where(valid[:, None, None], reaction, 0.)
+        active = ~self.reset_pending & valid
+        step = self.progress_buf.long() + 1
+        magnitude = force.norm(dim=-1)
+        contact = active & (magnitude >= self.assessment.contact_threshold_n)
+        first_contact = contact & (self.first_contact_step == 0)
+        first_break = active & ~self.broken & (tension > cfg.break_tension_n)
+        self.first_contact_step = torch.where(first_contact, step, self.first_contact_step)
+        self.contact_velocity = torch.where(first_contact[:, None], node_velocity.mean(1), self.contact_velocity)
+        self.break_step = torch.where(first_break, step, self.break_step)
+        self.break_x = torch.where(first_break, nodes[..., 0].mean(1) - self.envs_positions[:, 0], self.break_x)
+        self.break_ball_x = torch.where(first_break, ball[:, 0] - self.envs_positions[:, 0], self.break_ball_x)
+        # The rope breaks from physical tension. Provenance is scored separately.
+        self.break_due_to_contact |= first_break & (self.last_contact_step > 0) & (step - self.last_contact_step <= 2)
+        self.last_contact_before_break_step = torch.where(
+            first_break, self.last_contact_step, self.last_contact_before_break_step,
+        )
+        self.last_contact_step = torch.where(contact, step, self.last_contact_step)
+        self.broken |= first_break
+        self.suspension_n = torch.where(~self.broken | first_break, tension, 0.).nan_to_num()
+        self.applied_tension_n = torch.where(~self.broken & valid, tension, 0.)
+        self.contact_force = force
+        self.penetration_m = penetration.nan_to_num()
+        self.peak_tension = torch.maximum(self.peak_tension, self.suspension_n)
+        self.peak_contact = torch.maximum(self.peak_contact, magnitude)
+        self.ball.apply_forces_and_torques_at_pos(
+            forces=(force + direction * self.applied_tension_n[:, None]).nan_to_num(),
+            torques=torque.nan_to_num(), is_global=True,
+        )
+        self.group.apply_net_forces(external_node_forces=reaction)
+
+    def _update_gate_progress(self):
+        step = self.progress_buf.long().clamp_max(len(self.reference_table) - 1)
+        self.reference_position, self.reference_velocity, self.reference_acceleration = self.reference_table[step].unbind(1)
+        world_ball, _ = self.ball.get_world_poses(clone=False)
+        self.ball_position = world_ball - self.envs_positions
+        self.ball_velocity = self.ball.get_velocities(clone=False)[..., :3]
+        self.net_velocity = self.group.net_nodes_view.get_velocities(clone=False)[..., :3].mean(1)
+        nodes, _, _, _ = self._link_poses()
+        corners = nodes[:, self.group.corner_indices]
+        length = (corners[:, 1] + corners[:, 3] - corners[:, 0] - corners[:, 2]) / 2
+        width = (corners[:, 0] + corners[:, 1] - corners[:, 2] - corners[:, 3]) / 2
+        normal = torch.nn.functional.normalize(torch.linalg.cross(length, width), dim=-1)
+        normal *= torch.where(normal[:, 2:] < 0, -1., 1.)
+        self.net_pitch = torch.atan2(normal[:, 0], normal[:, 2]).rad2deg()
+        self.net_roll = torch.atan2(-normal[:, 1], normal[:, 2]).rad2deg()
+        self.net_tilt = torch.atan2(normal[:, :2].norm(dim=-1), normal[:, 2]).rad2deg()
+        self.net_sag = ((corners.mean(1) - self.net_center) * normal).sum(-1)
+        self.relative_position = self.ball_position - self.net_center
+        self.relative_speed = (self.ball_velocity - self.net_velocity).norm(dim=-1)
+        self.ceiling_clearance = self.ceiling - self.current_max[:, :, 2].amax(1)
+        drones = (self.current_min[:, :4] + self.current_max[:, :4]) / 2
+        self.drone_z = drones[..., 2]
+        self.spacing = (drones[:, (0, 0, 0, 1, 1, 2)] - drones[:, (1, 2, 3, 2, 3, 3)]).norm(dim=-1).amin(1)
+        horizontal_offset = self.ball_position[:, None, :2] - corners[..., :2]
+        # The authored corner order is top left, top right, bottom left, bottom right.
+        order = [0, 1, 3, 2]
+        edges = corners[:, order, :2].roll(-1, dims=1) - corners[:, order, :2]
+        offsets = horizontal_offset[:, order]
+        cross = edges[..., 0] * offsets[..., 1] - edges[..., 1] * offsets[..., 0]
+        self.contained = (cross <= 0).all(1) | (cross >= 0).all(1)
+
+    def _shared_observation(self):
+        return torch.cat((super()._shared_observation(), self.reference_position - self.net_center,
+                          self.reference_velocity - self.net_velocity, self.reference_acceleration,
+                          self.relative_position, self.relative_speed[:, None], self.broken[:, None].float()), dim=-1)
+
+    def _out_of_bounds(self):
+        return ((self.current_min[..., 2].amin(1) < 0.12) | (self.ceiling_clearance < 0.0)
+                | (self.current_min[..., :2].amin(1) < -self.field_half).any(1)
+                | (self.current_max[..., :2].amax(1) > self.field_half).any(1)
+                | (self.broken & (self.ball_position[:, 2] <= self.ball_cfg.radius_m)))
+
+    def _mission_complete(self):
+        velocity = self.contact_velocity
+        approach = ((velocity[:, 0] >= self.assessment.min_approach_vx_m_s)
+                    & (velocity[:, 2] >= self.cfg.task.trajectory.mid_vz_m_s * self.assessment.min_approach_vz_fraction))
+        return ((self.progress_buf >= self.reference_final_step) & (self.recovery_step > 0)
+                & self.currently_recovered & self.supporting & self.break_due_to_contact & approach
+                & (self.peak_attachment <= self.assessment.max_attachment_m)
+                & (self.minimum_spacing >= self.assessment.min_spacing_m))
+
+    def _compute_reward_and_done(self):
+        cfg = self.assessment
+        step = self.progress_buf.long()
+        self.supporting = self.broken & self.contained & (self.contact_force[:, 2] >= cfg.support_threshold_n)
+        self.hold_steps = torch.where(self.supporting, self.hold_steps + 1, 0)
+        self.longest_support = torch.maximum(self.longest_support, self.hold_steps)
+        supported = self.hold_steps >= math.ceil(cfg.support_seconds / self.dt)
+        self.support_step = torch.where(supported & (self.support_step == 0), step, self.support_step)
+        transport = torch.minimum(self.ball_position[:, 0] - self.break_ball_x, self.net_center[:, 0] - self.break_x)
+        transport = torch.where(self.broken, transport, 0.)
+        stable = (supported & (transport >= cfg.transport_distance_m) & (self.net_tilt <= cfg.recovery_tilt_deg)
+                  & (self.net_velocity.norm(dim=-1) <= cfg.recovery_net_speed_m_s)
+                  & (self.relative_speed <= cfg.recovery_relative_speed_m_s))
+        terminal_error = (self.net_center - self.reference_table[-1, 0]).norm(dim=-1)
+        self.recovery_hold = torch.where(stable & (terminal_error <= cfg.terminal_position_error_m), self.recovery_hold + 1, 0)
+        self.currently_recovered = self.recovery_hold >= math.ceil(cfg.recovery_seconds / self.dt)
+        self.recovery_step = torch.where(self.currently_recovered & (self.recovery_step == 0), step, self.recovery_step)
+        self.peak_attachment = torch.maximum(self.peak_attachment, self.attachment_error * (step * self.dt >= 2.))
+        self.minimum_spacing = torch.minimum(self.minimum_spacing, self.spacing)
+        self.minimum_ceiling = torch.minimum(self.minimum_ceiling, self.ceiling_clearance)
+        errors = torch.column_stack(((self.net_center - self.reference_position).norm(dim=-1),
+                                     (self.net_velocity - self.reference_velocity).norm(dim=-1)))
+        self.error_squares += errors.square().nan_to_num()
+        self.error_samples += 1
+        rms = (self.error_squares / self.error_samples[:, None]).sqrt()
+        result = super()._compute_reward_and_done()
+        stats = result['stats']
+        values = (self.first_contact_step, self.break_step, self.support_step, self.peak_tension, self.peak_contact,
+                  self.longest_support * self.dt, transport, self.recovery_step, self.contact_velocity[:, 0],
+                  self.contact_velocity[:, 2], self.peak_attachment, self.minimum_spacing, self.minimum_ceiling,
+                  rms[:, 0], rms[:, 1], self.break_due_to_contact, self.last_contact_before_break_step,
+                  stats['stage_success'][:, 0])
+        for key, value in zip(self._extra_stats, values):
+            self.stats[key][:, 0] = value
+            stats[key][:, 0] = value
+        shaping = -0.08 * errors[:, :1].nan_to_num().clamp_max(4).square() + 0.2 * self.supporting[:, None]
+        self.stats['return'] += shaping
+        stats['return'] += shaping
+        result['agents', 'reward'] = result['agents', 'reward'] + shaping[:, None]
+        return result

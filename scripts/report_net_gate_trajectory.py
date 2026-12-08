@@ -62,7 +62,7 @@ def comparison(root):
                 "training_frames": metadata["training_frames"],
             })
     timed_release = {}
-    loading_root = root.parent / "net_gate_loading"
+    loading_root = root.parent / "net_gate_loading-26-12-02"
     for label, folder in (("mappo", "evaluation"), ("zero", "zero")):
         path = loading_root / folder / "holdout.csv"
         if path.is_file():

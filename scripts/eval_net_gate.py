@@ -84,15 +84,34 @@ def evaluate(env, policy, starts, video_path=None, trace=None):
             if key not in ("passed_gates", "failed_gate", "gate_1", "gate_2", "gate_3")
         }
     writer = imageio.get_writer(video_path, fps=1 / (video_stride * env.dt)) if video_path else None
+    if writer is not None:
+        env.enable_render(False)
     if tracking and trace is not None:
         from net_gate_video import trajectory_sample
 
         trace.append(trajectory_sample(env))
+    if writer is not None:
+        from net_gate_video import annotate_formation, annotate_loading, annotate_trajectory, follow_net_camera
+
+        def write_frame(step, refresh=False):
+            follow_net_camera(env)
+            env.group.update_visual_grid(env.debug_draw)
+            env.sim.render()
+            if refresh:
+                env.sim.render()
+            frame = env.render("rgb_array").copy()
+            if formation:
+                frame = annotate_formation(frame, env, step)
+            if loading:
+                frame = annotate_loading(frame, env, step)
+            if tracking:
+                frame = annotate_trajectory(frame, env, trace)
+            writer.append_data(frame)
     try:
+        if writer is not None:
+            write_frame(0, refresh=True)
         with set_exploration_type(ExplorationType.MODE):
             for step in range(1, env.max_episode_length + 1):
-                if tracking and writer is not None:
-                    env.enable_render(step % video_stride == 0)
                 if policy is None:
                     state["agents", "action"] = env.action_spec.zero()
                 else:
@@ -118,23 +137,7 @@ def evaluate(env, policy, starts, video_path=None, trace=None):
                 if tracking and trace is not None:
                     trace.append(trajectory_sample(env))
                 if writer is not None and (step % video_stride == 0 or finished):
-                    if tracking and step % video_stride:
-                        env.group.update_visual_grid(env.debug_draw)
-                        env.sim.render()
-                    frame = env.render("rgb_array").copy()
-                    if formation:
-                        from net_gate_video import annotate_formation
-
-                        frame = annotate_formation(frame, env, step)
-                    if loading:
-                        from net_gate_video import annotate_loading
-
-                        frame = annotate_loading(frame, env, step)
-                    if tracking:
-                        from net_gate_video import annotate_trajectory
-
-                        frame = annotate_trajectory(frame, env, trace)
-                    writer.append_data(frame)
+                    write_frame(step)
                 if finished:
                     break
     finally:
@@ -259,6 +262,8 @@ def main():
                     else:
                         first_failure = "" if reason == "full_pass" else reason
                         records[-1]["first_failure_step"] = steps if first_failure else 0
+                        if reason == "unstable" and measurements.get("assembly_ceiling_peak_m", 0.0) > 8.0:
+                            first_failure = "assembly_above_8m_ceiling"
                     records[-1]["first_failure_reason"] = first_failure
                 elif "complete_success" in measurements:
                     records[-1]["first_failure_reason"] = (
@@ -324,6 +329,8 @@ def main():
             summary["complete_successes"] = sum(int(row["complete_success"]) for row in records)
             summary["assessment"] = OmegaConf.to_container(task.trajectory.assessment)
             summary["assessment"].update(start_s=env.assessment_start, end_s=env.assessment_end)
+            if "vertical_assessment" in task.trajectory:
+                summary["vertical_assessment"] = OmegaConf.to_container(task.trajectory.vertical_assessment)
             summary["preinstalled_payload_kg"] = float(task.payload_mass)
             summary["payload_installation"] = "fixed_at_reset" if task.payload_mass else "empty"
             summary["telemetry_period_s"] = env.dt
@@ -339,7 +346,21 @@ def main():
                     f"{quantity}_{axis}_{unit}" for quantity, unit in (("p", "m"), ("v", "m_s"), ("a", "m_s2"))
                     for axis in "xyz"
                 ]
-                samples = np.column_stack((times, env.reference.sample(times).reshape(-1, 9)))
+                center_reference = env.reference.sample(times)
+                samples = np.column_stack((times, center_reference.reshape(-1, 9)))
+                if hasattr(env, "vertical_metrics"):
+                    columns += ["roll_ref_deg", "pitch_ref_deg", "yaw_ref_deg"]
+                    for reference_kind in ("offset", "nominal"):
+                        columns += [f"drone_{agent}_{reference_kind}_{quantity}_{axis}_{unit}"
+                                    for quantity, unit in (("p", "m"), ("v", "m_s"), ("a", "m_s2"))
+                                    for agent in range(1, 5) for axis in "xyz"]
+                    offsets = env.reference.formation(times, env.formation[0].cpu().numpy(),
+                                                      task.trajectory.compressed_scale)
+                    absolute = center_reference[:, :, None, :] + offsets
+                    absolute[:, 0, :, 2] += float(env.nominal_drone_height_offset[0])
+                    diagnostics["nominal_drone_height_offset_m"] = float(env.nominal_drone_height_offset[0])
+                    samples = np.column_stack((samples, np.rad2deg(env.reference.attitude(times)),
+                                               offsets.reshape(-1, 36), absolute.reshape(-1, 36)))
                 np.savetxt(args.output / "reference.csv", samples, delimiter=",", header=",".join(columns), comments="")
             (args.output / "trajectory.json").write_text(json.dumps(diagnostics, indent=2) + "\n")
         elif "complete_success" in records[0]:

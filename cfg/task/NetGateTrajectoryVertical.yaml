@@ -1,0 +1,47 @@
+defaults:
+  - NetGateTrajectoryManeuver
+  - _self_
+
+name: NetGateTrajectoryVertical
+field_size: [76, 30]
+env:
+  env_spacing: 80
+  max_episode_length: 3800
+gates: [[-9.0, 0.0], [16.0, 0.0]]
+finish_x: 20.0
+trajectory:
+  assessment:
+    position_rmse_m: 0.35
+    position_peak_m: 0.75
+    velocity_rmse_m_s: 0.50
+    velocity_peak_m_s: 1.35
+  generated:
+    kind: climb
+    seed: 422
+    height_m: 2.56
+    cruise_m_s: 1.50
+    climb_m_s: 1.20
+    descent_m_s: 1.00
+    ramp_s: 1.20
+    hold_s: 0.72
+    return_s: 4.0
+    maneuver_margin_m: 4.20
+    gate_buffer_m: 1.65
+    pitch_deg: 15.0
+    roll_deg: 0.0
+    yaw_deg: 0.0
+    width_scale: 1.00
+    length_scale: 1.00
+    lateral_m: 0.85
+    min_height_m: 2.45
+    max_height_m: 6.75
+    max_accel_m_s2: 3.0
+    max_jerk_m_s3: 10.0
+  vertical_assessment:
+    hold_min_s: 0.30
+    speed_fraction: 0.80
+    height_rmse_m: 0.32
+    speed_rmse_m_s: 0.46
+    pitch_min_fraction: 0.42
+    roll_min_fraction: 0.40
+    height_difference_min_fraction: 0.55

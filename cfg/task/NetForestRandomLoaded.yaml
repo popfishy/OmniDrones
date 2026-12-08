@@ -1,0 +1,30 @@
+defaults:
+  - NetForestLoaded
+  - _self_
+
+name: NetForestRandomLoaded
+field_size: [50.0, 9.0]
+env:
+  max_episode_length: 4800
+
+random_forest:
+  use_physics_airframe_mass: false
+  lee_position_gain_scale: [1.0, 1.0, 1.0]
+  lee_velocity_gain_scale: [1.0, 1.0, 1.0]
+  disable_rotor_joint_drive: false
+  measurement_scales: [0.55, 0.60, 0.65]
+  compressed_scale: 0.60
+  compressed_half_width_m: 0.725
+  expanded_half_width_m: 0.95
+  longitudinal_box_m: [-0.85, 1.15]
+  planning_margin_m: 0.035
+  expanded_core_offset_m: 0.60
+  expanded_core_radius_m: 0.235
+  raster_spacing_m: 0.10
+  maximum_candidate_count: 10000
+  compressed_width_max_m: 1.40
+  compressed_pair_max_m: 0.82
+  expanded_width_min_m: 1.70
+  expanded_pair_min_m: 1.14
+  shape_hold_s: 0.20
+  minimum_transition_m: 3.6

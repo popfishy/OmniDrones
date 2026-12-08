@@ -67,7 +67,7 @@ def main():
         parser.error('Reduced load envelope requires loaded reversals or figure_eight evaluation')
     if args.gentle_eight and (not args.reduced_load_envelope or names != ['figure_eight']):
         parser.error('Gentle eight requires --reduced-load-envelope --kind figure_eight')
-    old = ROOT / 'quality_reports/net_gate_trajectory/selection'
+    old = ROOT / 'quality_reports/net_gate_trajectory-26-12-04/selection'
     for payload in payloads:
         task = 'NetGateTrajectoryManeuver' + ('Loaded' if payload == 'loaded' else '')
         if args.stage == 'train':

@@ -32,6 +32,10 @@ from .transport.net_gate_course import NetGateCourse
 from .transport.net_gate_formation import NetGateFormation
 from .transport.net_gate_loading import NetGateLoading
 from .transport.net_gate_trajectory import NetGateTrajectory
+from .transport.net_gate_trajectory_vertical import NetGateTrajectoryVertical
+from .transport.net_suspended_ball import NetSuspendedBall
+from .transport.net_forest import NetForestLoaded
+from .transport.net_forest_random import NetForestRandomLoaded
 from .net_capture import NetCapture
 from .formation import Formation
 from .rearrange import Rearrange

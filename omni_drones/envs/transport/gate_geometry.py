@@ -30,3 +30,18 @@ def gate_sweep(previous_min, previous_max, current_min, current_max, post_y, rad
     invalid = (crosses_plane & ~inside_opening).any(-1)
     fully_behind = (current_min[..., 0] > radius).all(-1)
     return contact.any(-1), invalid, fully_behind, crosses_plane.any(-1)
+
+
+def cylinder_clearance(previous_min, previous_max, current_min, current_max, columns):
+    """Clearance from swept component AABBs to arbitrary vertical cylinders.
+
+    Component and cylinder axes are retained for first-contact attribution.
+    Columns encode x, y, radius, height, with the cylinder base at z = 0.
+    """
+    lower = torch.minimum(previous_min, current_min)[..., None, :]
+    upper = torch.maximum(previous_max, current_max)[..., None, :]
+    centers = columns[:, None, :, :2]
+    delta = torch.maximum(lower[..., :2] - centers, centers - upper[..., :2]).clamp_min(0.)
+    vertical_gap = torch.maximum(lower[..., 2] - columns[:, None, :, 3], -upper[..., 2])
+    radial_gap = delta.norm(dim=-1) - columns[:, None, :, 2]
+    return torch.where(vertical_gap > 0, torch.hypot(radial_gap.clamp_min(0.), vertical_gap), radial_gap)

@@ -19,6 +19,8 @@ from .gate_geometry import gate_transition
 
 
 class NetGate(IsaacEnv):
+    drone_envelope_radius_m = 0.29
+
     def __init__(self, cfg, headless):
         self.defer_render = True
         self.training_frames = 0
@@ -26,7 +28,8 @@ class NetGate(IsaacEnv):
         super().__init__(cfg, headless)
         self.group.initialize()
         self.controller = self.controller.to(self.device)
-        self.post_y = torch.tensor(self.post_centers_y, device=self.device)
+        if hasattr(self, "post_centers_y"):
+            self.post_y = torch.tensor(self.post_centers_y, device=self.device)
         self.agent_ids = torch.eye(4, device=self.device).expand(self.num_envs, -1, -1)
         self.hover_position = self.drone.get_state()[..., :3].clone()
         self.formation = self.hover_position - self.hover_position.mean(dim=1, keepdim=True)
@@ -68,14 +71,14 @@ class NetGate(IsaacEnv):
         self.contact = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
         self.invalid = torch.zeros_like(self.contact)
         self.reset_pending = torch.zeros_like(self.contact)
-        width = upper[..., 1].amax(-1) - lower[..., 1].amin(-1)
-        logging.info(
-            "NetGate occupied width %.3f m, centered nominal clearance %.3f m per side",
-            width.max().item(),
-            (self.opening_width - width.max().item()) / 2,
-        )
+        if hasattr(self, "opening_width"):
+            width = upper[..., 1].amax(-1) - lower[..., 1].amin(-1)
+            logging.info(
+                "NetGate occupied width %.3f m, centered nominal clearance %.3f m per side",
+                width.max().item(), (self.opening_width - width.max().item()) / 2,
+            )
 
-    def _design_scene(self):
+    def _spawn_assembly(self, spawn_x=0.0):
         task = self.cfg.task
         self.drone, self.controller = MultirotorBase.make(
             task.drone_model.name, task.drone_model.controller
@@ -91,6 +94,10 @@ class NetGate(IsaacEnv):
                 solver_velocity_iteration_count=4,
             ),
         )
+        self.group.spawn(translations=[(spawn_x, 0.0, 3.0)])
+
+    def _design_scene(self):
+        task = self.cfg.task
         stage = omni.usd.get_context().get_stage()
         gate_path = self.template_env_ns + "/Gate"
         gate_asset = Path(ASSET_PATH) / "usd/net_gate.usda"
@@ -110,9 +117,9 @@ class NetGate(IsaacEnv):
             line.AddTranslateOp().Set((float(x), 0.0, 0.006))
             line.AddScaleOp().Set((0.06, self.opening_width, 0.01))
             line.CreateDisplayColorAttr([color])
-        self.group.spawn(translations=[(0.0, 0.0, 3.0)])
+        self._spawn_assembly()
 
-    def _post_clone(self):
+    def _post_clone(self, spawn_x=0.0):
         # GridCloner does not preserve all five articulations of this assembly.
         if self.num_envs == 1:
             return
@@ -121,7 +128,7 @@ class NetGate(IsaacEnv):
         for path in paths:
             stage.OverridePrim(f"{path}/{self.group.name}_0").SetActive(False)
         self.group.spawn(
-            translations=[(0.0, 0.0, 3.0)] * len(paths),
+            translations=[(spawn_x, 0.0, 3.0)] * len(paths),
             prim_paths=[f"{path}/{self.group.name}_1" for path in paths],
         )
         self.group.n = self.drone.n = 4
@@ -280,7 +287,7 @@ class NetGate(IsaacEnv):
 
     def _bounds(self, drones, nodes, ropes, rope_rot):
         # A 0.29 m sphere encloses the Hummingbird and its spinning propellers.
-        drone_radius = 0.29
+        drone_radius = self.drone_envelope_radius_m
         half_axis = (
             quat_axis(rope_rot.flatten(0, 2), axis=0).reshape_as(ropes)
             * self.group.rope_link_length

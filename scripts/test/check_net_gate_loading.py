@@ -64,8 +64,18 @@ def check(env, args, writer=None):
 
     state = env.reset()
     if writer is not None:
-        env.enable_render(True)
-        env.sim.render()
+        from net_gate_video import annotate_loading, follow_net_camera
+
+        def write_frame(step, refresh=False):
+            follow_net_camera(env)
+            env.group.update_visual_grid(env.debug_draw)
+            env.sim.render()
+            if refresh:
+                env.sim.render()
+            writer.append_data(annotate_loading(env.render("rgb_array").copy(), env, step))
+
+        env.enable_render(False)
+        write_frame(0, refresh=True)
     samples = []
     release_error = None
     dropped_injection = False
@@ -97,13 +107,7 @@ def check(env, args, writer=None):
         state["agents", "action"] = env.action_spec.zero()
         state = env.step(state)["next"]
         if writer is not None and (env.progress_buf[0].item() % 2 == 0 or state["done"].all()):
-            from net_gate_video import annotate_loading
-
-            writer.append_data(
-                annotate_loading(
-                    env.render("rgb_array").copy(), env, int(env.progress_buf[0].item())
-                )
-            )
+            write_frame(int(env.progress_buf[0].item()))
         reaction_error = max(
             reaction_error, (env.reaction.sum(1) + env.support_force).abs().amax().item()
         )

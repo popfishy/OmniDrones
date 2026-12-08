@@ -131,7 +131,18 @@ def run(output, video):
             if video and repeat == 0:
                 writer = imageio.get_writer(output / f"{name}.mp4", fps=30, macro_block_size=None)
             try:
-                for step in range(1, 841):
+                for step in range(841):
+                    if step == 0:
+                        if writer:
+                            rope.MakeVisible()
+                            height = ANCHOR_HEIGHT - pos[2] - RADIUS
+                            rope_translate.Set(Gf.Vec3d(0, 0, ANCHOR_HEIGHT - height / 2))
+                            rope_scale.Set(Gf.Vec3d(1, 1, height))
+                            world.render()
+                            frame = rgb.get_data()
+                            if frame.ndim == 3:
+                                writer.append_data(np.ascontiguousarray(frame[:, :, :3]))
+                        continue
                     t = (step - 1) * DT
                     pos, rot = ball.get_world_pose()
                     velocity = ball_view.get_velocities()[0]
@@ -169,7 +180,7 @@ def run(output, video):
                         name, repeat, step, t, int(released), candidate, applied, load,
                         *pos, *rot, *velocity, *after_pos, *after_rot, *v, *reaction,
                     ])
-                    if writer and (step == 1 or step % 8 == 0):
+                    if writer and step % 8 == 0:
                         if released:
                             rope.MakeInvisible()
                             rope_translate.Set(Gf.Vec3d(0, 0, -2.0))
@@ -184,12 +195,12 @@ def run(output, video):
                             continue
                         image = Image.fromarray(frame[:, :, :3])
                         draw = ImageDraw.Draw(image)
-                        draw.rectangle((12, 12, 434, 85), fill=(16, 23, 32))
-                        draw.text((22, 20), f"{name.replace('_', ' ').title()}   |   {t:5.2f} s", fill="white")
+                        draw.rectangle((12, 12, 302, 73), fill=(16, 23, 32))
+                        draw.text((22, 17), f"{name.replace('_', ' ').title()}   |   {step * DT:5.2f} s", fill="white")
                         text = f"Tension {applied:.3f} N   |   Reaction {reaction[2]:.3f} N"
-                        draw.text((22, 39), text, fill=(118, 225, 207))
+                        draw.text((22, 34), text, fill=(118, 225, 207))
                         if break_time is not None:
-                            draw.text((22, 58), f"Broken at {break_time:.3f} s   |   {break_tension:.4f} N", fill=(255, 178, 97))
+                            draw.text((22, 51), f"Broken at {break_time:.3f} s   |   {break_tension:.4f} N", fill=(255, 178, 97))
                         writer.append_data(np.asarray(image))
             finally:
                 if writer:

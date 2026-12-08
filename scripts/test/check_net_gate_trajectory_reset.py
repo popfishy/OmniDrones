@@ -36,6 +36,8 @@ def check(env):
         if env.generated:
             assert env.bank_counts.eq(0).all() and env.recovery_step.eq(0).all()
             assert env.curvature_histogram.eq(0).all() and env.actual_peak_speed.eq(0).all()
+        if hasattr(env, 'vertical_metrics'):
+            assert env.longest.eq(0).all() and env.pose_counts.eq(0).all()
         for _ in range(72):
             state["agents", "action"] = env.action_spec.zero()
             state = env.step(state)["next"]
@@ -61,15 +63,24 @@ def main():
     parser.add_argument("--envs", type=int, default=4)
     parser.add_argument("--loaded", action="store_true")
     parser.add_argument("--maneuver", action="store_true")
+    parser.add_argument("--vertical", action="store_true")
+    from run_net_gate_vertical import PROFILES, profile_overrides
+
+    parser.add_argument("--profile", choices=PROFILES, help="select a vertical trajectory preset")
     args = parser.parse_args()
-    task = "NetGateTrajectory" + ("Maneuver" if args.maneuver else "") + ("Loaded" if args.loaded else "")
-    cfg = evaluation_config(args.envs, False, task)
+    if args.profile and not args.vertical:
+        parser.error("--profile requires --vertical")
+    task = "NetGateTrajectory" + ("Vertical" if args.vertical else "Maneuver" if args.maneuver else "") + ("Loaded" if args.loaded else "")
+    overrides = [f"task.{item}" for item in profile_overrides(args.profile)] if args.profile else []
+    cfg = evaluation_config(args.envs, False, task, task_overrides=overrides)
     app = init_simulation_app(cfg)
     try:
         from omni_drones.envs.isaac_env import IsaacEnv
 
         env = IsaacEnv.REGISTRY[cfg.task.name](cfg, headless=True).eval()
         result = check(env)
+        if args.profile:
+            result["profile"] = args.profile
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, indent=2) + "\n")
         print(result, flush=True)

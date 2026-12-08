@@ -327,6 +327,10 @@ class NetCaptureTreeGroup(RobotBase):
             + self.attachment_damping * (corner_vel - rope_vel)
         )
         coupling_norm = coupling_force.norm(dim=-1, keepdim=True).clamp_min(1.0e-6)
+        if getattr(self, 'collect_coupling_load', False):
+            self.last_coupling_saturated = (coupling_norm[..., 0] >= self.attachment_max_force) & valid_env[:, None]
+            self.last_coupling_magnitude = coupling_force.norm(dim=-1).clamp(max=self.attachment_max_force)
+            self.last_coupling_magnitude.masked_fill_(~valid_env[:, None], 0)
         coupling_force = coupling_force * torch.clamp(
             self.attachment_max_force / coupling_norm, max=1.0
         )

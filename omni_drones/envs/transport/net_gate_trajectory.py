@@ -50,7 +50,7 @@ class NetGateTrajectory(NetGateCourse):
             self.metric_failures = (*self.metric_failures, "velocity_peak", "maneuver_profile")
         super().__init__(cfg, headless)
         self.reference = (
-            build_trajectory(cfg.task) if self.generated else TimedTrajectory(
+            self._build_generated_reference(cfg.task) if self.generated else TimedTrajectory(
                 self.trajectory_cfg.waypoints, self.trajectory_cfg.initial_velocity,
                 self.trajectory_cfg.final_velocity,
             )
@@ -125,6 +125,9 @@ class NetGateTrajectory(NetGateCourse):
             self.wide_entry_s = self.reference.time_at_distance(
                 self.reference.gate_distances[1] - self.trajectory_cfg.generated.gate_buffer_m
             ).item()
+
+    def _build_generated_reference(self, task):
+        return build_trajectory(task)
 
     def _post_offsets(self, index):
         half = self.width_values[index] / 2 + self.post_radius
@@ -298,7 +301,7 @@ class NetGateTrajectory(NetGateCourse):
         agreement = (roll * requested_roll.sign()) >= 0.45 * requested_roll.abs()
         self.bank_counts += torch.stack((banking, banking & agreement), dim=1)
         bank_fraction = self.bank_counts[:, 1] / self.bank_counts[:, 0].clamp_min(1)
-        recovered = (time >= exit_time) & (self.lateral_error.abs() < 0.25) & (tilt < 9)
+        recovered = self._recovery_condition(time, exit_time, tilt)
         self.recovery_hold = torch.where(recovered, self.recovery_hold + 1, 0)
         self.recovery_step = torch.where((self.recovery_step == 0) & (self.recovery_hold >= math.ceil(0.24 / self.dt)),
                                          self.progress_buf.long(), self.recovery_step)
@@ -321,6 +324,9 @@ class NetGateTrajectory(NetGateCourse):
                   -left, -right, -negative_roll, positive_roll, tilt_peak, bank_fraction,
                   torch.where(self.recovery_step > 0, recovery_seconds, 0.0), self.rotor_peak, success & stage_success)
         return success, values
+
+    def _recovery_condition(self, time, exit_time, tilt):
+        return (time >= exit_time) & (self.lateral_error.abs() < 0.25) & (tilt < 9)
 
     def _compute_reward_and_done(self):
         result = super()._compute_reward_and_done()

@@ -1,0 +1,47 @@
+defaults:
+  - NetGateDouble
+  - _self_
+
+name: NetForestLoaded
+payload_mass: 0.04
+field_size: [50.0, 16.0]
+entry_x: -14.0
+exit_x: 14.0
+start_x: -19.0
+finish_x: 18.0
+ceiling_m: 5.4
+centered_frames: 0
+start_x_jitter: 0.10
+start_y_jitter: 0.12
+env:
+  num_envs: 1
+  env_spacing: 54
+  max_episode_length: 3800
+forest:
+  difficulty: low
+  map_seed: 260701
+  map_file: null
+  speed: conservative
+  speed_scale: 1.0
+  min_turn_radius_m: 2.5
+  tangential_accel_m_s2: 1.6
+  lateral_accel_m_s2: 1.4
+  clearance_m: 0.12
+  formation_ramp_m: 2.5
+trajectory:
+  height_m: 2.56
+  center_position_gain: [0.0, 0.0, 0.45]
+  center_velocity_gain: [0.0, 0.0, 0.04]
+  center_max_correction_m: [0.25, 0.40, 0.28]
+  residual_filter_s: 0.20
+  residual_position_m: [0.12, 0.12, 0.18]
+  measurement_filter_s: 0.12
+assessment:
+  minimum_clearance_m: 0.025
+  minimum_spacing_m: 0.60
+  maximum_attachment_m: 0.12
+  maximum_startup_attachment_m: 0.18
+  minimum_forward_m_s: 0.35
+  minimum_conservative_mean_m_s: 0.80
+  minimum_fast_mean_m_s: 1.50
+  minimum_terminal_x_m: 16.0

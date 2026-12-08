@@ -1,0 +1,58 @@
+defaults:
+  - NetGate
+  - _self_
+
+name: NetSuspendedBall
+env:
+  env_spacing: 32
+  max_episode_length: 1050
+start_x: -9.0
+finish_x: 4.8
+start_x_jitter: 0.06
+start_y_jitter: 0.08
+centered_frames: 0
+field_size: [26.0, 13.0]
+ceiling_m: 6.5
+ball:
+  position_m: [0.0, 0.0, 3.25]
+  mass_kg: 0.04
+  radius_m: 0.13
+  break_tension_n: 0.45
+  cable_stiffness_n_m: 36.0
+  cable_damping_n_s_m: 1.6
+  contact_stiffness_n_m: 55.0
+  contact_damping_n_s_m: 1.0
+  friction: 0.55
+trajectory:
+  initial_height_m: 2.56
+  mid_time_s: 8.5
+  mid_x_m: 0.0
+  mid_y_m: 0.0
+  mid_height_m: 3.20
+  mid_vx_m_s: 1.25
+  mid_vz_m_s: 0.60
+  final_time_s: 14.0
+  final_height_m: 3.65
+  pitch_deg: 12.0
+  roll_deg: 10.0
+  length_scale: 1.0
+  width_scale: 1.0
+  center_position_gain: [0.15, 0.25, 0.45]
+  center_velocity_gain: [0.04, 0.06, 0.04]
+  center_max_correction_m: [0.20, 0.20, 0.28]
+  residual_position_m: [0.12, 0.12, 0.18]
+  residual_filter_s: 0.20
+assessment:
+  contact_threshold_n: 0.04
+  support_threshold_n: 0.10
+  support_seconds: 0.50
+  transport_distance_m: 2.0
+  min_approach_vx_m_s: 0.70
+  min_approach_vz_fraction: 0.65
+  max_attachment_m: 0.12
+  min_spacing_m: 0.60
+  recovery_relative_speed_m_s: 0.35
+  recovery_net_speed_m_s: 0.30
+  recovery_tilt_deg: 12.0
+  recovery_seconds: 0.25
+  terminal_position_error_m: 0.30
