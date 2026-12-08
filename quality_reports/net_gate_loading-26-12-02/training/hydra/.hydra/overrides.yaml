@@ -1,0 +1,12 @@
+- task=NetGateLoading
+- algo=mappo_net_gate
+- headless=true
+- record_video=false
+- wandb.mode=offline
+- task.centered_frames=16384
+- total_frames=65536
+- eval_interval=-1
+- save_interval=16
+- seed=95
+- +eval_at_start=false
+- resume=/home/yjq/OmniDrones/quality_reports/net_gate_loading-26-12-02/fixed_training/wandb/offline-run-20261202_215040-116hvf8q/files/checkpoint_16384.pt

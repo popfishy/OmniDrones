@@ -1,8 +1,0 @@
-[
-  "/home/yjq/.conda/envs/sim/bin/python",
-  "scripts/test/check_net_gate_trajectory_reset.py",
-  "/home/yjq/OmniDrones/quality_reports/net_gate_maneuvers/regression/empty/reset.json",
-  "--envs",
-  "4",
-  "--maneuver"
-]

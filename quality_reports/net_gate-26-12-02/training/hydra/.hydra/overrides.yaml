@@ -1,0 +1,10 @@
+- task=NetGate
+- algo=mappo_net_gate
+- headless=true
+- record_video=false
+- wandb.mode=offline
+- total_frames=98304
+- eval_interval=16
+- save_interval=16
+- console.train_interval=8
+- seed=37

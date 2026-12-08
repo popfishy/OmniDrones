@@ -1,0 +1,152 @@
+task:
+  env:
+    num_envs: 4
+    env_spacing: 54
+    max_episode_length: 1400
+  sim:
+    dt: 0.016
+    substeps: 1
+    gravity:
+    - 0
+    - 0
+    - -9.81
+    replicate_physics: false
+    use_flatcache: false
+    use_gpu_pipeline: true
+    device: cuda:0
+    solver_type: 1
+    use_gpu: true
+    bounce_threshold_velocity: 0.2
+    friction_offset_threshold: 0.04
+    friction_correlation_distance: 0.025
+    enable_stabilization: true
+    gpu_max_rigid_contact_count: 524288
+    gpu_max_rigid_patch_count: 163840
+    gpu_found_lost_pairs_capacity: 4194304
+    gpu_found_lost_aggregate_pairs_capacity: 33554432
+    gpu_total_aggregate_pairs_capacity: 4194304
+    gpu_max_soft_body_contacts: 1048576
+    gpu_max_particle_contacts: 1048576
+    gpu_heap_capacity: 67108864
+    gpu_temp_buffer_capacity: 16777216
+    gpu_max_num_partitions: 8
+  name: NetGateCourse
+  drone_model:
+    name: Hummingbird
+    controller: LeePositionController
+  start_x: -10.0
+  finish_x: 9.5
+  centered_frames: 32768
+  start_x_jitter: 0.25
+  start_y_jitter: 0.9
+  forward_speed: 1.55
+  residual_speed:
+  - 0.35
+  - 0.8
+  - 0.35
+  max_attachment_error: 0.25
+  max_virtual_edge_error: 0.4
+  field_size:
+  - 48
+  - 30
+  gates:
+  - - -5.0
+    - -2.5
+  - - 6.0
+    - 2.5
+  lateral_reference_gain: 1.1
+  payload_mass: 0.0
+  payload_radius: 0.13
+algo:
+  name: mappo
+  train_every: 64
+  num_minibatches: 4
+  ppo_epochs: 3
+  clip_param: 0.1
+  entropy_coef: 0.002
+  gae_lambda: 0.95
+  gamma: 0.995
+  max_grad_norm: 10.0
+  normalize_advantages: true
+  reward_weights: null
+  share_actor: true
+  critic_input: obs
+  action_distribution: tanh_normal
+  action_mean_init: 0.0
+  action_std_init: 0.18
+  actor:
+    lr: 0.00025
+    lr_scheduler: null
+    lr_scheduler_kwargs: null
+    hidden_units:
+    - 256
+    - 128
+    - 128
+    layer_norm: true
+    weight_decay: 0.0
+    gain: 0.01
+    vision_encoder: MobileNetV3Small
+    attn_encoder: PartialAttentionEncoder
+    use_orthogonal: true
+  critic:
+    num_critics: 1
+    value_norm:
+      class: ValueNorm1
+      kwargs:
+        beta: 0.995
+    lr: 0.0005
+    lr_scheduler: null
+    lr_scheduler_kwargs: null
+    hidden_units:
+    - 256
+    - 128
+    - 128
+    layer_norm: true
+    weight_decay: 0.0
+    gain: 0.01
+    use_huber_loss: true
+    huber_delta: 10
+    vision_encoder: MobileNetV3Small
+    attn_encoder: PartialAttentionEncoder
+    use_feature_normalization: true
+    use_orthogonal: true
+  action_std_min: 0.05
+headless: true
+record_video: false
+eval_only: false
+resume: null
+sim: ${task.sim}
+env: ${task.env}
+total_frames: 256
+max_iters: -1
+eval_interval: 1000
+save_interval: 1
+console:
+  log_level: INFO
+  full_config: false
+  debug_details: false
+  train_interval: 50
+seed: 0
+viewer:
+  resolution:
+  - 1280
+  - 720
+  eye:
+  - 8
+  - 0.0
+  - 12.0
+  lookat:
+  - 0.0
+  - 0.0
+  - 2.0
+wandb:
+  group: ${oc.select:..task.name}
+  run_name: ${oc.select:..task.name,test}-${oc.select:..algo.name,none}
+  job_type: train
+  entity: null
+  project: omnidrones
+  mode: offline
+  run_id: null
+  monitor_gym: true
+  tags: null
+eval_at_start: false

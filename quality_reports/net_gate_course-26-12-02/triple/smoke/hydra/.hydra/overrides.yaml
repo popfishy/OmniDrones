@@ -1,0 +1,9 @@
+- task=NetGateTriple
+- algo=mappo_net_gate
+- headless=true
+- record_video=false
+- wandb.mode=offline
+- task.env.num_envs=4
+- total_frames=256
+- +eval_at_start=false
+- save_interval=1

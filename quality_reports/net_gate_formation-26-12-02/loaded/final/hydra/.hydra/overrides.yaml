@@ -1,0 +1,13 @@
+- task=NetGateFormationLoaded
+- algo=mappo_net_gate
+- headless=true
+- record_video=false
+- wandb.mode=offline
+- task.gate_widths=[3.6,1.60,3.6]
+- total_frames=65536
+- eval_interval=-1
+- save_interval=16
+- console.train_interval=16
+- seed=82
+- +eval_at_start=false
+- resume=/home/yjq/OmniDrones/quality_reports/net_gate_formation-26-12-02/loaded/warmup/wandb/offline-run-20261202_193756-f6du7jn5/files/checkpoint_32768.pt

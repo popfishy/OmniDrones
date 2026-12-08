@@ -1,0 +1,11 @@
+- task=NetGateLoading
+- algo=mappo_net_gate
+- headless=true
+- record_video=false
+- wandb.mode=offline
+- task.env.num_envs=8
+- total_frames=16384
+- eval_interval=-1
+- save_interval=16
+- seed=94
+- +eval_at_start=false
