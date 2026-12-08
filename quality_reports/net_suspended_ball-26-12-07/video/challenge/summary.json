@@ -1,0 +1,21 @@
+{
+  "isaac_sim": "4.1.0",
+  "dt_s": 0.016129032258064516,
+  "episodes": 1,
+  "contact": 1,
+  "break_after_contact": 1,
+  "broken": 1,
+  "supported": 1,
+  "recovered": 1,
+  "complete": 0,
+  "nominal_ceiling_clearance_m": 0.5154814720153809,
+  "video": {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "fps": 24.8,
+    "stride_steps": 2,
+    "playback_speed": 0.8
+  }
+}

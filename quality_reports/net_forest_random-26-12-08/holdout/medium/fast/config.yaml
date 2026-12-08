@@ -1,0 +1,242 @@
+task:
+  env:
+    num_envs: 20
+    env_spacing: 54
+    max_episode_length: 4800
+  sim:
+    dt: 0.016
+    substeps: 1
+    gravity:
+    - 0
+    - 0
+    - -9.81
+    replicate_physics: false
+    use_flatcache: false
+    use_gpu_pipeline: true
+    device: cuda:0
+    solver_type: 1
+    use_gpu: true
+    bounce_threshold_velocity: 0.2
+    friction_offset_threshold: 0.04
+    friction_correlation_distance: 0.025
+    enable_stabilization: true
+    gpu_max_rigid_contact_count: 524288
+    gpu_max_rigid_patch_count: 163840
+    gpu_found_lost_pairs_capacity: 4194304
+    gpu_found_lost_aggregate_pairs_capacity: 33554432
+    gpu_total_aggregate_pairs_capacity: 4194304
+    gpu_max_soft_body_contacts: 1048576
+    gpu_max_particle_contacts: 1048576
+    gpu_heap_capacity: 67108864
+    gpu_temp_buffer_capacity: 16777216
+    gpu_max_num_partitions: 8
+  name: NetForestRandomLoaded
+  drone_model:
+    name: Hummingbird
+    controller: LeePositionController
+  start_x: -19.0
+  finish_x: 18.0
+  centered_frames: 0
+  start_x_jitter: 0.1
+  start_y_jitter: 0.12
+  forward_speed: 1.55
+  residual_speed:
+  - 0.35
+  - 0.8
+  - 0.35
+  max_attachment_error: 0.25
+  max_virtual_edge_error: 0.4
+  field_size:
+  - 50.0
+  - 9.0
+  gates:
+  - - -5.0
+    - -2.5
+  - - 6.0
+    - 2.5
+  lateral_reference_gain: 1.1
+  payload_mass: 0.04
+  payload_radius: 0.13
+  payload_edge_stiffness: 12.0
+  payload_edge_damping: 0.45
+  payload_edge_max_force: 1.0
+  entry_x: -14.0
+  exit_x: 14.0
+  ceiling_m: 5.4
+  forest:
+    difficulty: medium
+    map_seed: 260701
+    map_file: null
+    speed: fast
+    speed_scale: 1.0
+    min_turn_radius_m: 2.5
+    tangential_accel_m_s2: 1.6
+    lateral_accel_m_s2: 1.4
+    clearance_m: 0.12
+    formation_ramp_m: 2.5
+  trajectory:
+    height_m: 2.56
+    center_position_gain:
+    - 0.0
+    - 0.0
+    - 0.45
+    center_velocity_gain:
+    - 0.0
+    - 0.0
+    - 0.04
+    center_max_correction_m:
+    - 0.25
+    - 0.4
+    - 0.28
+    residual_filter_s: 0.2
+    residual_position_m:
+    - 0.12
+    - 0.12
+    - 0.18
+    measurement_filter_s: 0.12
+  assessment:
+    minimum_clearance_m: 0.025
+    minimum_spacing_m: 0.6
+    maximum_attachment_m: 0.12
+    maximum_startup_attachment_m: 0.18
+    minimum_forward_m_s: 0.35
+    minimum_conservative_mean_m_s: 0.8
+    minimum_fast_mean_m_s: 1.5
+    minimum_terminal_x_m: 16.0
+  random_forest:
+    measurement_scales:
+    - 0.55
+    - 0.6
+    - 0.65
+    compressed_scale: 0.6
+    compressed_half_width_m: 0.725
+    expanded_half_width_m: 0.95
+    longitudinal_box_m:
+    - -0.85
+    - 1.15
+    planning_margin_m: 0.035
+    expanded_core_offset_m: 0.6
+    expanded_core_radius_m: 0.235
+    raster_spacing_m: 0.1
+    maximum_candidate_count: 10000
+    compressed_width_max_m: 1.4
+    compressed_pair_max_m: 0.82
+    expanded_width_min_m: 1.7
+    expanded_pair_min_m: 1.14
+    shape_hold_s: 0.2
+    minimum_transition_m: 3.6
+algo:
+  name: mappo
+  train_every: 64
+  num_minibatches: 4
+  ppo_epochs: 3
+  clip_param: 0.1
+  entropy_coef: 0.002
+  gae_lambda: 0.95
+  gamma: 0.995
+  max_grad_norm: 10.0
+  normalize_advantages: true
+  reward_weights: null
+  share_actor: true
+  critic_input: obs
+  action_distribution: tanh_normal
+  action_mean_init: 0.0
+  action_std_init: 0.18
+  actor:
+    lr: 0.00025
+    lr_scheduler: null
+    lr_scheduler_kwargs: null
+    hidden_units:
+    - 256
+    - 128
+    - 128
+    layer_norm: true
+    weight_decay: 0.0
+    gain: 0.01
+    vision_encoder: MobileNetV3Small
+    attn_encoder: PartialAttentionEncoder
+    use_orthogonal: true
+  critic:
+    num_critics: 1
+    value_norm:
+      class: ValueNorm1
+      kwargs:
+        beta: 0.995
+    lr: 0.0005
+    lr_scheduler: null
+    lr_scheduler_kwargs: null
+    hidden_units:
+    - 256
+    - 128
+    - 128
+    layer_norm: true
+    weight_decay: 0.0
+    gain: 0.01
+    use_huber_loss: true
+    huber_delta: 10
+    vision_encoder: MobileNetV3Small
+    attn_encoder: PartialAttentionEncoder
+    use_feature_normalization: true
+    use_orthogonal: true
+  action_std_min: 0.05
+headless: true
+record_video: false
+sim:
+  dt: 0.016
+  substeps: 1
+  gravity:
+  - 0
+  - 0
+  - -9.81
+  replicate_physics: false
+  use_flatcache: false
+  use_gpu_pipeline: true
+  device: cuda:0
+  solver_type: 1
+  use_gpu: true
+  bounce_threshold_velocity: 0.2
+  friction_offset_threshold: 0.04
+  friction_correlation_distance: 0.025
+  enable_stabilization: true
+  gpu_max_rigid_contact_count: 524288
+  gpu_max_rigid_patch_count: 163840
+  gpu_found_lost_pairs_capacity: 4194304
+  gpu_found_lost_aggregate_pairs_capacity: 33554432
+  gpu_total_aggregate_pairs_capacity: 4194304
+  gpu_max_soft_body_contacts: 1048576
+  gpu_max_particle_contacts: 1048576
+  gpu_heap_capacity: 67108864
+  gpu_temp_buffer_capacity: 16777216
+  gpu_max_num_partitions: 8
+env:
+  num_envs: 20
+  env_spacing: 54
+  max_episode_length: 4800
+total_frames: 250000000
+max_iters: -1
+eval_interval: -1
+save_interval: -1
+eval_at_start: true
+seed: 0
+viewer:
+  resolution:
+  - 960
+  - 540
+  eye:
+  - 12
+  - -29
+  - 20
+  lookat:
+  - 4
+  - 0
+  - 1.5
+wandb:
+  group: NetForestRandomLoaded
+  run_name: NetForestRandomLoaded-mappo
+  job_type: train
+  entity: null
+  project: omnidrones
+  mode: online
+  run_id: null
+  monitor_gym: true
+  tags: null

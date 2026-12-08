@@ -1,0 +1,336 @@
+Disabling PyTorch because PyTorch >= 2.4 is required but found 2.2.2+cu118
+PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:199: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/torchrl/data/replay_buffers/samplers.py:37: UserWarning: Failed to import torchrl C++ binaries. Some modules (eg, prioritized replay buffers) may not work with your installation. If you installed TorchRL from PyPI, please report the bug on TorchRL github. If you installed TorchRL locally and/or in development mode, check that you have all the required compiling packages.
+  warnings.warn(EXTENSION_WARNING)
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+[Warning] [omni.isaac.kit.simulation_app] Modules: ['omni_drones'] were loaded before SimulationApp was started and might not be loaded correctly.
+[Warning] [omni.isaac.kit.simulation_app] Please check to make sure no extra omniverse or pxr modules are imported before the call to SimulationApp(...)
+Starting kit application with the following args:  ['/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.kit/omni/isaac/kit/simulation_app.py', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/apps/omni.isaac.sim.python.gym.kit', '--/app/tokens/exe-path=/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni.kit.plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=960', '--/app/renderer/resolution/height=540', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--ext-folder', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts', '--ext-folder', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/apps', '--/physics/cudaDevice=0', '--/renderer/multiGpu/maxGpuCount=1', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  ['quality_reports/net_gate_course/triple_loaded/evaluation/selected.pt', 'quality_reports/net_gate_course/triple_loaded/evaluation', '--task', 'NetGateTripleLoaded', '--first-seed', '54000', '--video-seed', '54000']
+Loading user config located at: '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit/data/Kit/omni.isaac.sim.python.gym/4.1/user.config.json'
+[Info] [carb] Logging to file: /home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit/logs/Kit/omni.isaac.sim.python.gym/4.1/kit_20261202_182826.log
+2026-12-02 10:28:26 [0ms] [Warning] [omni.kit.app.plugin] No crash reporter present, dumps uploading isn't available.
+[0.036s] [ext: omni.kit.async_engine-0.0.0] startup
+[0.194s] [ext: omni.stats-1.0.1] startup
+[0.195s] [ext: omni.client-1.1.0] startup
+[0.212s] [ext: omni.datastore-0.0.0] startup
+[0.212s] [ext: omni.blobkey-1.1.0] startup
+[0.212s] [ext: omni.ujitso.default-1.0.0] startup
+[0.212s] [ext: omni.hsscclient-0.0.0] startup
+[0.213s] [ext: omni.rtx.shadercache.vulkan-1.0.0] startup
+[0.213s] [ext: omni.assets.plugins-0.0.0] startup
+[0.214s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.218s] [ext: carb.windowing.plugins-1.0.0] startup
+2026-12-02 10:28:26 [200ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:26 [200ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.219s] [ext: omni.kit.renderer.init-0.0.0] startup
+2026-12-02 10:28:26 [233ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 535.146.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4070 Ti       | Yes: 0 |     | 12282   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2782      | 02763667.. |
+|     |                                  |        |     |            | 1         |            |
+|=============================================================================================|
+| OS: 20.04.6 LTS (Focal Fossa) ubuntu, Version: 20.04.6, Kernel: 5.15.0-102-generic
+| Processor: 13th Gen Intel(R) Core(TM) i7-13700KF | Cores: 16 | Logical: 16
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 31814 | Free Memory: 25238
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 1834
+|---------------------------------------------------------------------------------------------|
+[0.682s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.683s] [ext: omni.kit.pip_archive-0.0.0] startup
+[0.684s] [ext: omni.pip.compute-1.4.0] startup
+[0.684s] [ext: omni.pip.cloud-1.1.3] startup
+[0.685s] [ext: omni.isaac.core_archive-2.3.0] startup
+[0.685s] [ext: omni.kit.loop-isaac-1.2.0] startup
+[0.686s] [ext: omni.kit.test-0.0.0] startup
+[0.705s] [ext: omni.isaac.ml_archive-2.0.1] startup
+[0.705s] [ext: omni.mtlx-0.1.0] startup
+[0.705s] [ext: omni.usd.config-1.0.4] startup
+[0.706s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[0.707s] [ext: omni.usd.libs-1.0.1] startup
+[0.750s] [ext: omni.kit.telemetry-0.5.0] startup
+[0.771s] [ext: omni.appwindow-1.1.8] startup
+2026-12-02 10:28:27 [793ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:27 [793ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.813s] [ext: omni.kit.renderer.core-1.0.1] startup
+2026-12-02 10:28:27 [795ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:27 [795ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 10:28:27 [801ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:27 [801ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.820s] [ext: omni.kit.renderer.capture-0.0.0] startup
+[0.822s] [ext: omni.kit.renderer.imgui-1.0.1] startup
+2026-12-02 10:28:27 [805ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:27 [805ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 10:28:27 [806ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:27 [806ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 10:28:27 [806ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:27 [806ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.880s] [ext: omni.ui-2.23.11] startup
+[0.887s] [ext: omni.kit.mainwindow-1.0.3] startup
+[0.888s] [ext: omni.usd.schema.geospatial-0.0.0] startup
+[0.938s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[0.948s] [ext: omni.usd.schema.anim-0.0.0] startup
+[0.957s] [ext: omni.usd.schema.audio-0.0.0] startup
+[0.958s] [ext: omni.usd.schema.physx-106.0.20] startup
+[0.981s] [ext: omni.usd.schema.omnigraph-1.0.0] startup
+[0.985s] [ext: omni.usd_resolver-1.0.0] startup
+[0.988s] [ext: omni.kit.usd_undo-0.1.8] startup
+[0.988s] [ext: omni.usd.core-1.2.11] startup
+[0.990s] [ext: omni.timeline-1.0.10] startup
+[0.991s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[0.992s] [ext: omni.hydra.scene_delegate-0.3.3] startup
+[0.996s] [ext: omni.kit.clipboard-1.0.3] startup
+[0.996s] [ext: carb.audio-0.1.0] startup
+[0.998s] [ext: omni.ujitso.processor.texture-1.0.0] startup
+[0.998s] [ext: omni.kit.audiodeviceenum-1.0.1] startup
+[0.999s] [ext: omni.activity.core-1.0.1] startup
+[1.000s] [ext: omni.resourcemonitor-105.0.1] startup
+[1.001s] [ext: omni.kit.window.popup_dialog-2.0.24] startup
+[1.003s] [ext: omni.graph.exec-0.9.3] startup
+[1.004s] [ext: omni.kit.actions.core-1.0.0] startup
+[1.004s] [ext: usdrt.scenegraph-7.4.8] startup
+[1.029s] [ext: omni.kit.widget.nucleus_connector-1.1.8] startup
+[1.030s] [ext: omni.kit.exec.core-0.13.2] startup
+[1.031s] [ext: omni.kit.commands-1.4.9] startup
+[1.032s] [ext: omni.hydra.usdrt_delegate-7.4.7] startup
+[1.045s] [ext: omni.kit.notification_manager-1.0.8] startup
+[1.045s] [ext: omni.usd-1.11.2] startup
+[1.069s] [ext: omni.kit.widget.context_menu-1.2.1] startup
+[1.069s] [ext: omni.kit.usd.layers-2.1.31] startup
+[1.074s] [ext: omni.kit.menu.utils-1.5.27] startup
+[1.080s] [ext: omni.kit.context_menu-1.8.0] startup
+[1.081s] [ext: omni.ujitso.client-0.0.0] startup
+[1.081s] [ext: omni.iray.libs-0.0.0] startup
+[1.084s] [ext: omni.kit.helper.file_utils-0.1.8] startup
+[1.085s] [ext: omni.volume-0.5.0] startup
+[1.086s] [ext: omni.mdl.neuraylib-0.2.5] startup
+[1.087s] [ext: omni.kit.widget.filebrowser-2.10.48] startup
+[1.089s] [ext: omni.hydra.rtx-0.2.0] startup
+[1.097s] [ext: omni.kit.widget.options_menu-1.1.4] startup
+[1.098s] [ext: omni.kit.widget.path_field-2.0.9] startup
+[1.099s] [ext: omni.kit.hydra_texture-1.2.6] startup
+[1.102s] [ext: omni.ui.scene-1.9.3] startup
+[1.105s] [ext: omni.kit.widget.options_button-1.0.2] startup
+[1.105s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[1.105s] [ext: omni.kit.widget.viewport-106.0.3] startup
+[1.107s] [ext: omni.kit.window.filepicker-2.10.34] startup
+[1.113s] [ext: omni.mdl-52.0.1] startup
+[1.129s] [ext: omni.kit.window.file_importer-1.1.11] startup
+[1.131s] [ext: omni.kit.raycast.query-1.0.5] startup
+[1.136s] [ext: omni.kit.material.library-1.4.4] startup
+[1.139s] [ext: omni.kit.viewport.window-106.0.8] startup
+[1.148s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[1.148s] [ext: omni.kit.widget.text_editor-1.0.2] startup
+[1.149s] [ext: omni.kit.viewport.utility-1.0.17] startup
+[1.149s] [ext: omni.graph.core-2.170.3] startup
+[1.151s] [ext: omni.kit.widget.filter-1.1.4] startup
+[1.152s] [ext: omni.kit.hotkeys.core-1.3.3] startup
+[1.152s] [ext: omni.kit.widget.searchfield-1.1.6] startup
+[1.153s] [ext: omni.kit.widget.highlight_label-1.0.2] startup
+[1.153s] [ext: omni.kit.window.file_exporter-1.0.29] startup
+[1.153s] [ext: omni.kit.widget.settings-1.1.1] startup
+[1.154s] [ext: omni.kit.window.property-1.11.1] startup
+[1.155s] [ext: omni.kit.widget.stage-2.10.26] startup
+[1.160s] [ext: omni.graph.tools-1.78.0] startup
+[1.170s] [ext: omni.kit.window.extensions-1.4.9] startup
+[1.176s] [ext: omni.kit.window.preferences-1.5.3] startup
+[1.178s] [ext: omni.kit.property.usd-3.21.28] startup
+[1.183s] [ext: omni.graph-1.135.0] startup
+[1.204s] [ext: omni.graph.image.core-0.3.2] startup
+[1.207s] [ext: omni.graph.ui-1.70.0] startup
+[1.212s] [ext: omni.graph.image.nodes-1.0.2] startup
+[1.214s] [ext: omni.graph.nodes-1.143.0] startup
+Warning: Possible version incompatibility. Attempting to load omni::fabric::IPath with version v0.2 against v0.1.
+[1.220s] [ext: omni.kvdb-106.0.20] startup
+[1.222s] [ext: omni.convexdecomposition-106.0.20] startup
+[1.225s] [ext: omni.localcache-106.0.20] startup
+[1.226s] [ext: omni.physx.foundation-106.0.20] startup
+[1.226s] [ext: omni.isaac.kit-1.13.0] startup
+[1.226s] [ext: omni.graph.action_core-1.1.4] startup
+[1.236s] [ext: omni.usdphysics-106.0.20] startup
+[1.238s] [ext: omni.debugdraw-0.1.3] startup
+[1.244s] [ext: omni.graph.action_nodes-1.23.0] startup
+[1.253s] [ext: omni.physx.cooking-106.0.20] startup
+[1.262s] [ext: omni.graph.ui_nodes-1.25.1] startup
+Warning: Possible version incompatibility. Attempting to load omni::fabric::IPath with version v0.2 against v0.1.
+[1.266s] [ext: omni.graph.action-1.102.1] startup
+[1.268s] [ext: omni.physx-106.0.20] startup
+[1.277s] [ext: omni.physics.tensors-106.0.20] startup
+[1.283s] [ext: omni.graph.bundle.action-2.0.4] startup
+[1.284s] [ext: omni.physx.tensors-106.0.20] startup
+[1.287s] [ext: omni.isaac.version-1.1.0] startup
+[1.288s] [ext: omni.warp.core-1.2.1] startup
+[1.358s] [ext: omni.physx.stageupdate-106.0.20] startup
+[1.421s] [ext: omni.isaac.nucleus-0.3.0] startup
+[1.444s] [ext: omni.isaac.cloner-0.8.1] startup
+[1.462s] [ext: omni.isaac.core-3.18.1] startup
+[1.621s] [ext: omni.kit.selection-0.1.4] startup
+[1.627s] [ext: omni.physx.fabric-106.0.20] startup
+[1.630s] [ext: omni.kit.window.title-1.1.3] startup
+2026-12-02 10:28:27 [1,613ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:27 [1,613ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 10:28:27 [1,613ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:28:27 [1,613ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[1.633s] [ext: omni.isaac.gym-0.11.3] startup
+[1.634s] [ext: omni.kit.menu.edit-1.1.24] startup
+[1.636s] [ext: omni.isaac.sim.python.gym.headless-4.1.0] startup
+[1.636s] [ext: omni.kit.manipulator.transform-104.7.5] startup
+[1.639s] [ext: omni.kit.stage_template.core-1.1.21] startup
+[1.640s] [ext: omni.kit.primitive.mesh-1.0.16] startup
+[1.643s] [ext: omni.kit.widget.toolbar-1.6.2] startup
+[1.649s] [ext: omni.kit.property.material-1.9.4] startup
+[1.653s] [ext: omni.kit.stage_templates-1.2.3] startup
+[1.656s] [ext: omni.kit.manipulator.tool.snap-1.4.5] startup
+[1.661s] [ext: omni.usdphysics.ui-106.0.20] startup
+[1.677s] [ext: omni.physx.commands-106.0.20] startup
+[1.680s] [ext: omni.kit.widget.stage_icons-1.0.4] startup
+[1.682s] [ext: omni.kit.window.file-1.3.52] startup
+[1.684s] [ext: omni.physx.ui-106.0.20] startup
+[1.707s] [ext: omni.kit.window.stage-2.5.10] startup
+[1.710s] [ext: omni.kit.menu.file-1.1.10] startup
+[1.714s] [ext: omni.kit.property.physx-106.0.20] startup
+[1.755s] [ext: omni.kit.menu.stage-1.2.5] startup
+[1.758s] [ext: omni.kit.viewport.rtx-104.0.1] startup
+[1.758s] [ext: omni.kit.window.script_editor-1.7.6] startup
+[1.761s] [ext: omni.kit.window.status_bar-0.1.6] startup
+[1.764s] [ext: omni.kit.property.audio-1.0.11] startup
+[1.766s] [ext: omni.kit.property.camera-1.0.6] startup
+[1.767s] [ext: omni.hydra.scene_api-0.1.2] startup
+[1.773s] [ext: omni.kit.ui.actions-1.0.1] startup
+[1.774s] [ext: omni.kit.property.render-1.1.1] startup
+[1.776s] [ext: omni.kit.property.geometry-1.3.0] startup
+[1.780s] [ext: omni.kit.property.transform-1.5.1] startup
+[1.784s] [ext: omni.kit.property.light-1.0.8] startup
+[1.786s] [ext: omni.kit.menu.common-1.1.5] startup
+[1.788s] [ext: omni.kit.quicklayout-1.0.7] startup
+[1.790s] [ext: omni.kit.window.toolbar-1.6.1] startup
+[1.793s] [ext: omni.kit.property.bundle-1.2.11] startup
+[1.795s] [ext: omni.kit.menu.create-1.0.13] startup
+[1.798s] [ext: omni.isaac.app.setup-0.13.2] startup
+[1.800s] Isaac Sim Version: 4.1.0-rc.7
+[1.810s] Writing Isaac Sim icon file
+[1.810s] [ext: omni.isaac.sim.python.gym-4.1.0] startup
+[1.813s] Simulation App Starting
+[3.729s] app ready
+2026-12-02 10:28:30 [3,756ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:30 [3,756ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:30 [3,767ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:30 [3,767ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:30 [3,823ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:30 [3,823ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:30 [3,837ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:30 [3,837ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[3.913s] Isaac Sim App is loaded.
+2026-12-02 10:28:30 [3,957ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:30 [3,957ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:30 [3,973ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:30 [3,973ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:30 [3,989ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:30 [3,989ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[4.045s] Simulation App Startup Complete
+[4.053s] [ext: omni.isaac.debug_draw-1.1.0] startup
+[5.023s] [ext: omni.hydra.pxr-1.1.7] startup
+[5.027s] [ext: omni.kit.viewport.pxr-104.0.2] startup
+[5.030s] [ext: omni.kit.window.drop_support-1.0.2] startup
+[5.032s] [ext: omni.kit.viewport.legacy_gizmos-1.0.15] startup
+[5.035s] [ext: omni.hydra.engine.stats-1.0.2] startup
+[5.038s] [ext: omni.kit.manipulator.selector-1.1.1] startup
+[5.039s] [ext: omni.kit.manipulator.selection-104.0.9] startup
+[5.040s] [ext: omni.kit.manipulator.camera-105.0.5] startup
+[5.042s] [ext: omni.kit.viewport.manipulator.transform-106.0.1] startup
+[5.043s] [ext: omni.fabric.commands-1.1.4] startup
+[5.047s] [ext: omni.kit.viewport.menubar.core-106.0.2] startup
+[5.055s] [ext: omni.kit.manipulator.prim.core-107.0.3] startup
+[5.059s] [ext: omni.kit.viewport.menubar.camera-105.1.8] startup
+[5.062s] [ext: omni.kit.manipulator.prim.fabric-106.0.1] startup
+[5.064s] [ext: omni.kit.manipulator.prim.usd-106.0.1] startup
+[5.065s] [ext: omni.kit.manipulator.prim-106.0.0] startup
+[5.065s] [ext: omni.kit.viewport.actions-106.0.3] startup
+[5.067s] [ext: omni.kit.viewport.menubar.display-106.0.2] startup
+[5.069s] [ext: omni.kit.viewport.menubar.settings-106.0.1] startup
+[5.071s] [ext: omni.kit.viewport.menubar.render-106.1.3] startup
+[5.073s] [ext: omni.kit.viewport.bundle-104.0.1] startup
+[5.080s] [ext: omni.usd.schema.forcefield-106.0.20] startup
+[5.090s] [ext: omni.inspect-1.0.1] startup
+[5.092s] [ext: omni.kit.widget.graph-1.12.8] startup
+[5.094s] [ext: omni.graph.scriptnode-1.19.1] startup
+[5.099s] [ext: omni.command.usd-1.0.3] startup
+[5.100s] [ext: omni.physx.demos-106.0.20] startup
+2026-12-02 10:28:31 [5,089ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,089ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[5.127s] [ext: omni.ui_query-1.1.2] startup
+[5.128s] [ext: omni.physx.vehicle-106.0.20] startup
+2026-12-02 10:28:31 [5,121ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,121ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:31 [5,137ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,137ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:31 [5,155ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,155ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:31 [5,170ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,170ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[5.205s] [ext: omni.kit.ui_test-1.2.18] startup
+[5.206s] [ext: omni.kit.graph.delegate.default-1.2.2] startup
+[5.206s] [ext: omni.physx.camera-106.0.20] startup
+[5.213s] [ext: omni.physx.cct-106.0.20] startup
+2026-12-02 10:28:31 [5,204ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,204ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[5.241s] [ext: omni.kit.graph.editor.core-1.5.3] startup
+[5.242s] [ext: omni.kit.widget.layers-1.7.9] startup
+2026-12-02 10:28:31 [5,233ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,233ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[5.266s] [ext: omni.kit.graph.usd.commands-1.3.1] startup
+[5.266s] [ext: omni.kit.widget.material_preview-1.0.16] startup
+[5.268s] [ext: omni.physx.graph-106.0.20] startup
+[5.283s] [ext: omni.physx.supportui-106.0.20] startup
+2026-12-02 10:28:31 [5,281ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,281ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[5.312s] [ext: omni.physx.telemetry-106.0.20] startup
+[5.313s] [ext: omni.kit.window.material_graph-1.8.15] startup
+2026-12-02 10:28:31 [5,304ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,304ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:31 [5,459ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,459ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+2026-12-02 10:28:31 [5,475ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,475ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[5.512s] [ext: omni.sensors.tiled-0.0.4] startup
+[5.514s] [ext: omni.syntheticdata-0.6.7] startup
+[5.530s] [ext: omni.warp-1.2.1] startup
+2026-12-02 10:28:31 [5,518ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,518ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[5.586s] [ext: omni.physx.bundle-106.0.20] startup
+[5.586s] [ext: omni.replicator.core-1.11.14] startup
+2026-12-02 10:28:31 [5,578ms] [Warning] [omni.replicator.core.scripts.annotators] Annotator PostProcessDispatch is already registered, overwriting annotator template
+2026-12-02 10:28:31 [5,621ms] [Warning] [omni.kit.menu.utils.scripts.layout] Menu Replicator not found. Create with; ("menu_index" controls menu order)
+2026-12-02 10:28:31 [5,621ms] [Warning] [omni.kit.menu.utils.scripts.layout]   self._menu_placeholder = omni.kit.menu.utils.add_menu_items([MenuItemDescription(name="placeholder", show_fn=lambda: False)], name="Replicator", menu_index=90)
+[5.723s] [ext: omni.replicator.isaac-1.15.0] startup
+2026-12-02 10:28:35 [8,968ms] [Warning] [omni.hydra] Disabling DLSS Frame Generation for at least one view due to incompatible render outputs and OmniGraph postprocessing being active
+2026-12-02 10:28:35 [9,067ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-02 10:28:35 [9,144ms] [Error] [omni.kit.app._impl] [py stderr]: /home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.ml_archive/pip_prebundle/torch/nn/modules/lazy.py:181: UserWarning: Lazy modules are a new feature under heavy development so changes to the API or functionality can happen at any moment.
+  warnings.warn('Lazy modules are a new feature under heavy development '
+2026-12-02 10:28:35 [9,258ms] [Error] [omni.physx.plugin] PhysX error: PxArticulationLink::setGlobalPose(): it is illegal to call this method if PxSceneFlag::eENABLE_DIRECT_GPU_API is enabled!, FILE /builds/omniverse/physics/physx/source/physx/src/NpArticulationLink.cpp, LINE 353
+2026-12-02 10:28:35 [9,258ms] [Error] [omni.physx.plugin] PhysX error: PxArticulationLink::setGlobalPose(): it is illegal to call this method if PxSceneFlag::eENABLE_DIRECT_GPU_API is enabled!, FILE /builds/omniverse/physics/physx/source/physx/src/NpArticulationLink.cpp, LINE 353
+2026-12-02 10:28:35 [9,259ms] [Error] [omni.physx.plugin] PhysX error: PxArticulationLink::setGlobalPose(): it is illegal to call this method if PxSceneFlag::eENABLE_DIRECT_GPU_API is enabled!, FILE /builds/omniverse/physics/physx/source/physx/src/NpArticulationLink.cpp, LINE 353
+2026-12-02 10:28:35 [9,259ms] [Error] [omni.physx.plugin] PhysX error: PxArticulationLink::setGlobalPose(): it is illegal to call this method if PxSceneFlag::eENABLE_DIRECT_GPU_API is enabled!, FILE /builds/omniverse/physics/physx/source/physx/src/NpArticulationLink.cpp, LINE 353
+2026-12-02 10:28:35 [9,259ms] [Error] [omni.physx.plugin] PhysX error: PxArticulationLink::setGlobalPose(): it is illegal to call this method if PxSceneFlag::eENABLE_DIRECT_GPU_API is enabled!, FILE /builds/omniverse/physics/physx/source/physx/src/NpArticulationLink.cpp, LINE 353
+2026-12-02 10:28:35 [9,273ms] [Error] [omni.kit.app._impl] [py stderr]: /home/yjq/.conda/envs/sim/lib/python3.10/site-packages/torchrl/modules/distributions/continuous.py:478: DeprecationWarning: This computation of the mode is based on an inaccurate estimation of the mode given the base_dist mode. To use a more stable implementation of the mode, use dist.get_mode() method instead. To silence this warning, consider using the DETERMINISTIC exploration_type.This implementation will be removed in v0.6.
+  warnings.warn(
+2026-12-02 10:28:35 [9,510ms] [Warning] [imageio_ffmpeg] IMAGEIO FFMPEG_WRITER WARNING: input image is not divisible by macro_block_size=16, resizing from (960, 540) to (960, 544) to ensure video compatibility with most codecs and players. To prevent resizing, make your input image divisible by the macro_block_size or set the macro_block_size to 1 (risking incompatibility).
+Evaluated 1/1
+{"suite": "holdout", "episodes": 1, "checkpoint": "selected.pt", "checkpoint_sha256": "294df0fed4d587ffbefe2db21b1ee6fd85fca56db9d08028f3916bd581bba055", "training_frames": 65536, "counts": {"full_pass": 1, "contact": 0, "invalid_crossing": 0, "unstable": 0, "timeout": 0}, "other_not_passed": 0, "isaac_sim": "4.1.0", "isaac_sim_build": "4.1.14801.71533b68.gl", "task": "NetGateTripleLoaded", "gate_passes": [1, 1, 1]}
+2026-12-02 10:29:09 [43,227ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 10:29:09 [43,227ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 10:29:09 [43,416ms] [Warning] [omni.usd] Unexpected reference count of 4 for UsdStage 'anon:0x5557d75612f0:World1.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+[43.471s] Simulation App Shutting Down
+2026-12-02 10:29:09 [43,483ms] [Warning] [carb.audio.context] 1 contexts were leaked

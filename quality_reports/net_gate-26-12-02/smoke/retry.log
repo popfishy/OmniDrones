@@ -1,0 +1,328 @@
+Disabling PyTorch because PyTorch >= 2.4 is required but found 2.2.2+cu118
+PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:199: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/torchrl/data/replay_buffers/samplers.py:37: UserWarning: Failed to import torchrl C++ binaries. Some modules (eg, prioritized replay buffers) may not work with your installation. If you installed TorchRL from PyPI, please report the bug on TorchRL github. If you installed TorchRL locally and/or in development mode, check that you have all the required compiling packages.
+  warnings.warn(EXTENSION_WARNING)
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+[Warning] [omni.isaac.kit.simulation_app] Modules: ['omni_drones', 'omni_drones.utils', 'omni_drones.utils.torchrl.env', 'omni_drones.utils.torchrl.collector', 'omni_drones.utils.torchrl', 'omni_drones.utils.torchrl.transforms', 'omni_drones.utils.wandb', 'omni_drones.learning.utils', 'omni_drones.learning.utils.valuenorm', 'omni_drones.learning.utils.gae', 'omni_drones.learning.modules', 'omni_drones.learning.modules.distributions', 'omni_drones.learning.modules.rnn', 'omni_drones.learning.modules.networks', 'omni_drones.learning.common', 'omni_drones.learning.mappo', 'omni_drones.learning.ppo.common', 'omni_drones.learning.ppo.ppo', 'omni_drones.learning.ppo.ppo_rnn', 'omni_drones.learning.ppo.ppo_adapt', 'omni_drones.learning.ppo', 'omni_drones.learning.ppo.mappo', 'omni_drones.learning.happo', 'omni_drones.learning.qmix', 'omni_drones.learning.dqn', 'omni_drones.learning.sac', 'omni_drones.learning.td3', 'omni_drones.learning.matd3', 'omni_drones.learning.tdmpc', 'omni_drones.learning.maddpg', 'omni_drones.learning.mappo_mask', 'omni_drones.learning.mat', 'omni_drones.learning.psro.utils', 'omni_drones.learning.psro.psro', 'omni_drones.learning.psro', 'omni_drones.learning'] were loaded before SimulationApp was started and might not be loaded correctly.
+[Warning] [omni.isaac.kit.simulation_app] Please check to make sure no extra omniverse or pxr modules are imported before the call to SimulationApp(...)
+Starting kit application with the following args:  ['/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.kit/omni/isaac/kit/simulation_app.py', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/apps/omni.isaac.sim.python.gym.headless.kit', '--/app/tokens/exe-path=/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni.kit.plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--ext-folder', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts', '--ext-folder', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/apps', '--/physics/cudaDevice=0', '--/renderer/multiGpu/maxGpuCount=1', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  ['task=NetGate', 'algo=mappo_net_gate', 'headless=true', 'record_video=false', 'wandb.mode=offline', 'task.env.num_envs=4', 'total_frames=256', 'max_iters=1', 'eval_interval=-1', '+eval_at_start=false', 'console.train_interval=1', 'hydra.run.dir=../quality_reports/net_gate/smoke/hydra']
+Loading user config located at: '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit/data/Kit/Isaac-Sim/4.1/user.config.json'
+[Info] [carb] Logging to file: /home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit/logs/Kit/Isaac-Sim/4.1/kit_20261202_163830.log
+2026-12-02 08:38:30 [0ms] [Warning] [omni.kit.app.plugin] No crash reporter present, dumps uploading isn't available.
+[0.027s] [ext: omni.kit.async_engine-0.0.0] startup
+[2026-12-02 16:38:30,632][asyncio][DEBUG] - Using selector: EpollSelector
+[0.167s] [ext: omni.stats-1.0.1] startup
+[0.167s] [ext: omni.client-1.1.0] startup
+[0.184s] [ext: omni.rtx.shadercache.vulkan-1.0.0] startup
+[0.184s] [ext: omni.assets.plugins-0.0.0] startup
+[0.185s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.189s] [ext: carb.windowing.plugins-1.0.0] startup
+2026-12-02 08:38:30 [178ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:30 [178ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.190s] [ext: omni.kit.renderer.init-0.0.0] startup
+2026-12-02 08:38:30 [211ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 535.146.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4070 Ti       | Yes: 0 |     | 12282   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2782      | 02763667.. |
+|     |                                  |        |     |            | 1         |            |
+|=============================================================================================|
+| OS: 20.04.6 LTS (Focal Fossa) ubuntu, Version: 20.04.6, Kernel: 5.15.0-102-generic
+| Processor: 13th Gen Intel(R) Core(TM) i7-13700KF | Cores: 16 | Logical: 16
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 31814 | Free Memory: 25167
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 2047
+|---------------------------------------------------------------------------------------------|
+[0.626s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.627s] [ext: omni.kit.pip_archive-0.0.0] startup
+[0.628s] [ext: omni.pip.compute-1.4.0] startup
+[0.628s] [ext: omni.pip.cloud-1.1.3] startup
+[0.629s] [ext: omni.isaac.core_archive-2.3.0] startup
+[0.629s] [ext: omni.kit.loop-isaac-1.2.0] startup
+[0.630s] [ext: omni.kit.test-0.0.0] startup
+[0.649s] [ext: omni.kit.telemetry-0.5.0] startup
+[2026-12-02 16:38:31,130][omni.kit.telemetry.impl.sentry_extension][INFO] - sentry is disabled for external build
+[2026-12-02 16:38:31,131][omni.kit.telemetry.impl.sentry_extension][INFO] - sentry is disabled for external build
+[0.665s] [ext: omni.mtlx-0.1.0] startup
+[0.716s] [ext: omni.usd.config-1.0.4] startup
+[0.718s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[0.718s] [ext: omni.usd.libs-1.0.1] startup
+[0.787s] [ext: omni.isaac.ml_archive-2.0.1] startup
+[0.787s] [ext: omni.appwindow-1.1.8] startup
+2026-12-02 08:38:31 [775ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:31 [775ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.789s] [ext: omni.kit.renderer.core-1.0.1] startup
+2026-12-02 08:38:31 [778ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:31 [778ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 08:38:31 [782ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:31 [782ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.795s] [ext: omni.kit.renderer.capture-0.0.0] startup
+[0.797s] [ext: omni.kit.renderer.imgui-1.0.1] startup
+2026-12-02 08:38:31 [786ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:31 [786ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 08:38:31 [787ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:31 [787ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 08:38:31 [787ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:31 [787ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.841s] [ext: omni.ui-2.23.11] startup
+[0.847s] [ext: omni.kit.mainwindow-1.0.3] startup
+[0.848s] [ext: omni.usd.schema.physx-106.0.20] startup
+[0.927s] [ext: omni.usd.schema.omnigraph-1.0.0] startup
+[0.931s] [ext: omni.usd.schema.audio-0.0.0] startup
+[0.933s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[0.937s] [ext: omni.usd.schema.geospatial-0.0.0] startup
+[0.938s] [ext: omni.usd.schema.anim-0.0.0] startup
+[0.948s] [ext: omni.graph.exec-0.9.3] startup
+[0.949s] [ext: omni.kit.exec.core-0.13.2] startup
+[0.949s] [ext: omni.kit.notification_manager-1.0.8] startup
+[0.950s] [ext: omni.kit.clipboard-1.0.3] startup
+[0.951s] [ext: omni.kit.widget.context_menu-1.2.1] startup
+[0.951s] [ext: omni.usd_resolver-1.0.0] startup
+[0.954s] [ext: omni.kit.widget.path_field-2.0.9] startup
+[0.956s] [ext: usdrt.scenegraph-7.4.8] startup
+[0.981s] [ext: omni.usd.core-1.2.11] startup
+[0.984s] [ext: omni.resourcemonitor-105.0.1] startup
+[0.985s] [ext: omni.activity.core-1.0.1] startup
+[0.986s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[0.986s] [ext: omni.hydra.usdrt_delegate-7.4.7] startup
+[1.001s] [ext: omni.kit.window.popup_dialog-2.0.24] startup
+[1.002s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.002s] [ext: omni.kit.actions.core-1.0.0] startup
+[1.003s] [ext: carb.audio-0.1.0] startup
+[1.005s] [ext: omni.kit.widget.nucleus_connector-1.1.8] startup
+[1.005s] [ext: omni.timeline-1.0.10] startup
+[1.006s] [ext: omni.kit.commands-1.4.9] startup
+[1.008s] [ext: omni.kit.audiodeviceenum-1.0.1] startup
+[1.009s] [ext: omni.hydra.scene_delegate-0.3.3] startup
+[1.014s] [ext: omni.kvdb-106.0.20] startup
+[1.015s] [ext: omni.usd-1.11.2] startup
+[1.041s] [ext: omni.kit.widget.options_menu-1.1.4] startup
+[1.043s] [ext: omni.kit.helper.file_utils-0.1.8] startup
+[1.043s] [ext: omni.kit.widget.options_button-1.0.2] startup
+[1.044s] [ext: omni.ui.scene-1.9.3] startup
+[1.046s] [ext: omni.kit.widget.filebrowser-2.10.48] startup
+[1.048s] [ext: omni.convexdecomposition-106.0.20] startup
+[1.051s] [ext: omni.kit.window.filepicker-2.10.34] startup
+[1.055s] [ext: omni.physx.foundation-106.0.20] startup
+[1.055s] [ext: omni.localcache-106.0.20] startup
+[1.056s] [ext: omni.kit.widget.filter-1.1.4] startup
+[1.056s] [ext: omni.usdphysics-106.0.20] startup
+[1.059s] [ext: omni.kit.usd.layers-2.1.31] startup
+[1.064s] [ext: omni.physx.cooking-106.0.20] startup
+[1.070s] [ext: omni.datastore-0.0.0] startup
+[1.070s] [ext: omni.blobkey-1.1.0] startup
+[1.070s] [ext: omni.ujitso.default-1.0.0] startup
+[1.072s] [ext: omni.hsscclient-0.0.0] startup
+[1.073s] [ext: omni.kit.window.file_exporter-1.0.29] startup
+[1.074s] [ext: omni.kit.hotkeys.core-1.3.3] startup
+[1.076s] [ext: omni.kit.context_menu-1.8.0] startup
+[1.079s] [ext: omni.physx-106.0.20] startup
+[1.088s] [ext: omni.kit.widget.stage-2.10.26] startup
+[1.093s] [ext: omni.physx.stageupdate-106.0.20] startup
+[1.094s] [ext: omni.graph.core-2.170.3] startup
+[1.096s] [ext: omni.kit.menu.utils-1.5.27] startup
+[1.099s] [ext: omni.kit.widget.highlight_label-1.0.2] startup
+[1.099s] [ext: omni.isaac.cloner-0.8.1] startup
+[1.099s] [ext: omni.graph.action_core-1.1.4] startup
+[1.105s] [ext: omni.kit.widget.searchfield-1.1.6] startup
+[1.105s] [ext: omni.physics.tensors-106.0.20] startup
+[1.110s] [ext: omni.graph.tools-1.78.0] startup
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'any' as 'Any'
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'bool' as 'Bool' and array 'BoolArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'bundle' as 'Bundle'
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'colord[3]' as 'Color3d' and array 'Color3dArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'colorf[3]' as 'Color3f' and array 'Color3fArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'colorh[3]' as 'Color3h' and array 'Color3hArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'colord[4]' as 'Color4d' and array 'Color4dArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'colorf[4]' as 'Color4f' and array 'Color4fArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'colorh[4]' as 'Color4h' and array 'Color4hArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'double' as 'Double' and array 'DoubleArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'double[2]' as 'Double2' and array 'Double2Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'double[3]' as 'Double3' and array 'Double3Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'double[4]' as 'Double4' and array 'Double4Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'execution' as 'Execution'
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'float' as 'Float' and array 'FloatArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'float[2]' as 'Float2' and array 'Float2Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'float[3]' as 'Float3' and array 'Float3Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'float[4]' as 'Float4' and array 'Float4Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'frame[4]' as 'Frame' and array 'FrameArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'half' as 'Half' and array 'HalfArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'half[2]' as 'Half2' and array 'Half2Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'half[3]' as 'Half3' and array 'Half3Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'half[4]' as 'Half4' and array 'Half4Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'int' as 'Int' and array 'IntArray
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'int[2]' as 'Int2' and array 'Int2Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'int[3]' as 'Int3' and array 'Int3Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'int[4]' as 'Int4' and array 'Int4Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'int64' as 'Int64' and array 'Int64Array
+[2026-12-02 16:38:31,585][AutoNode][DEBUG] - Defining data type 'matrixd[2]' as 'Matrix2d' and array 'Matrix2dArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'matrixd[3]' as 'Matrix3d' and array 'Matrix3dArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'matrixd[4]' as 'Matrix4d' and array 'Matrix4dArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'normald[3]' as 'Normal3d' and array 'Normal3dArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'normalf[3]' as 'Normal3f' and array 'Normal3fArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'normalh[3]' as 'Normal3h' and array 'Normal3hArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'objectId' as 'ObjectId' and array 'ObjectIdArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'path' as 'Path'
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'pointd[3]' as 'Point3d' and array 'Point3dArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'pointf[3]' as 'Point3f' and array 'Point3fArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'pointh[3]' as 'Point3h' and array 'Point3hArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'quatd[4]' as 'Quatd' and array 'QuatdArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'quatf[4]' as 'Quatf' and array 'QuatfArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'quath[4]' as 'Quath' and array 'QuathArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'string' as 'String'
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'target' as 'Target'
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'texcoordd[2]' as 'TexCoord2d' and array 'TexCoord2dArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'texcoordf[2]' as 'TexCoord2f' and array 'TexCoord2fArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'texcoordh[2]' as 'TexCoord2h' and array 'TexCoord2hArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'texcoordd[3]' as 'TexCoord3d' and array 'TexCoord3dArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'texcoordf[3]' as 'TexCoord3f' and array 'TexCoord3fArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'texcoordh[3]' as 'TexCoord3h' and array 'TexCoord3hArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'timecode' as 'Timecode' and array 'TimecodeArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'token' as 'Token' and array 'TokenArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'uchar' as 'UChar' and array 'UCharArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'uint' as 'UInt' and array 'UIntArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'uint64' as 'UInt64' and array 'UInt64Array
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'vectord[3]' as 'Vector3d' and array 'Vector3dArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'vectorf[3]' as 'Vector3f' and array 'Vector3fArray
+[2026-12-02 16:38:31,586][AutoNode][DEBUG] - Defining data type 'vectorh[3]' as 'Vector3h' and array 'Vector3hArray
+[1.122s] [ext: omni.kit.window.property-1.11.1] startup
+[1.123s] [ext: omni.physx.tensors-106.0.20] startup
+[1.127s] [ext: omni.graph-1.135.0] startup
+[1.148s] [ext: omni.kit.property.usd-3.21.28] startup
+[1.153s] [ext: omni.kit.widget.settings-1.1.1] startup
+[1.154s] [ext: omni.kit.viewport.utility-1.0.17] startup
+[1.155s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[1.156s] [ext: omni.isaac.version-1.1.0] startup
+[1.156s] [ext: omni.kit.window.preferences-1.5.3] startup
+[1.158s] [ext: omni.kit.widget.text_editor-1.0.2] startup
+[1.159s] [ext: omni.graph.image.core-0.3.2] startup
+[1.162s] [ext: omni.warp.core-1.2.1] startup
+[1.201s] [ext: omni.isaac.nucleus-0.3.0] startup
+[1.202s] [ext: omni.graph.ui-1.70.0] startup
+[1.207s] [ext: omni.graph.image.nodes-1.0.2] startup
+[1.209s] [ext: omni.isaac.core-3.18.1] startup
+[1.341s] [ext: omni.graph.nodes-1.143.0] startup
+Warning: Possible version incompatibility. Attempting to load omni::fabric::IPath with version v0.2 against v0.1.
+[1.348s] [ext: omni.isaac.gym-0.11.3] startup
+[1.349s] [ext: omni.graph.action_nodes-1.23.0] startup
+[1.358s] [ext: omni.physx.fabric-106.0.20] startup
+[1.368s] [ext: omni.graph.ui_nodes-1.25.1] startup
+Warning: Possible version incompatibility. Attempting to load omni::fabric::IPath with version v0.2 against v0.1.
+[1.372s] [ext: omni.graph.action-1.102.1] startup
+[1.375s] [ext: omni.kit.window.title-1.1.3] startup
+2026-12-02 08:38:31 [1,364ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:31 [1,364ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 08:38:31 [1,365ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 08:38:31 [1,365ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[1.378s] [ext: omni.isaac.kit-1.13.0] startup
+[1.379s] [ext: omni.graph.bundle.action-2.0.4] startup
+[1.379s] [ext: omni.isaac.sim.python.gym.headless-4.1.0] startup
+[1.383s] Simulation App Starting
+[1.539s] app ready
+[1.672s] Simulation App Startup Complete
+2026-12-02 08:38:32 [2,197ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: Tracking run with wandb version 0.25.1
+2026-12-02 08:38:32 [2,198ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/smoke/wandb/offline-run-20261202_163832-j9w8m7gs
+[2026-12-02 16:38:32,786][root][INFO] - Run: task=NetGate algo=mappo envs=4 total_frames=256 eval_interval=-1 video=False resolution=[1280, 720]
+[2.326s] [ext: omni.iray.libs-0.0.0] startup
+[2.329s] [ext: omni.mdl.neuraylib-0.2.5] startup
+[2.331s] [ext: omni.ujitso.processor.texture-1.0.0] startup
+[2.332s] [ext: omni.ujitso.client-0.0.0] startup
+[2.332s] [ext: omni.volume-0.5.0] startup
+[2.334s] [ext: omni.hydra.rtx-0.2.0] startup
+[2.343s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.344s] [ext: omni.kit.hydra_texture-1.2.6] startup
+[2.348s] [ext: omni.kit.widget.viewport-106.0.3] startup
+[2.350s] [ext: omni.kit.viewport.window-106.0.8] startup
+[3.153s] [ext: omni.isaac.debug_draw-1.1.0] startup
+[2026-12-02 16:38:34,455][root][INFO] - Reading Hummingbird's params from /home/yjq/OmniDrones/omni_drones/robots/assets/usd/hummingbird.yaml.
+[2026-12-02 16:38:40,342][root][INFO] - NetGate occupied width 1.789 m, centered nominal clearance 2.106 m per side
+2026-12-02 08:38:40 [9,867ms] [Error] [omni.kit.app._impl] [py stderr]: /home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.ml_archive/pip_prebundle/torch/nn/modules/lazy.py:181: UserWarning: Lazy modules are a new feature under heavy development so changes to the API or functionality can happen at any moment.
+  warnings.warn('Lazy modules are a new feature under heavy development '
+[2026-12-02 16:38:40,353][root][INFO] - Curriculum synchronized to 0 absolute frames (stage=0)
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   0%|          | 0/1 [00:00<?, ?it/s]  0%|          | 0/1 [00:01<?, ?it/s]
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]: Error executing job with overrides: ['task=NetGate', 'algo=mappo_net_gate', 'headless=true', 'record_video=false', 'wandb.mode=offline', 'task.env.num_envs=4', 'total_frames=256', 'max_iters=1', 'eval_interval=-1', '+eval_at_start=false', 'console.train_interval=1']
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/OmniDrones/scripts/train.py", line 800, in <module>
+    main()
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/main.py", line 94, in decorated_main
+    _run_hydra(
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 394, in _run_hydra
+    _run_app(
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 457, in _run_app
+    run_and_report(
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 223, in run_and_report
+    raise ex
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 220, in run_and_report
+    return func()
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 458, in <lambda>
+    lambda: hydra.run(
+2026-12-02 08:38:41 [11,390ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/hydra.py", line 132, in run
+    _ = ret.return_value
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/core/utils.py", line 260, in return_value
+    raise self._return_value
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/core/utils.py", line 186, in run_job
+    ret.return_value = task_function(task_cfg)
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/OmniDrones/scripts/train.py", line 687, in main
+    info.update(policy.train_op(data.to_tensordict()))
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/OmniDrones/omni_drones/learning/ppo/mappo.py", line 382, in train_op
+    info = self._update(minibatch)
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/OmniDrones/omni_drones/learning/ppo/mappo.py", line 402, in _update
+    log_probs = dist.log_prob(tensordict[("agents", "action")])
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.ml_archive/pip_prebundle/torch/distributions/transformed_distribution.py", line 170, in log_prob
+    log_prob = log_prob - _sum_rightmost(
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.ml_archive/pip_prebundle/torch/distributions/utils.py", line 77, in _sum_rightmost
+    return value.reshape(required_shape).sum(-1)
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: cannot reshape tensor of 0 elements into shape [0, 4, -1] because the unspecified dimension size -1 can be any value and is ambiguous
+2026-12-02 08:38:41 [11,391ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+  File "/home/yjq/OmniDrones/scripts/train.py", line 800, in <module>
+    main()
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/main.py", line 94, in decorated_main
+    _run_hydra(
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 394, in _run_hydra
+    _run_app(
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 457, in _run_app
+    run_and_report(
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 223, in run_and_report
+    raise ex
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 220, in run_and_report
+    return func()
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/utils.py", line 458, in <lambda>
+    lambda: hydra.run(
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/_internal/hydra.py", line 132, in run
+    _ = ret.return_value
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/core/utils.py", line 260, in return_value
+    raise self._return_value
+  File "/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/hydra/core/utils.py", line 186, in run_job
+    ret.return_value = task_function(task_cfg)
+  File "/home/yjq/OmniDrones/scripts/train.py", line 687, in main
+    info.update(policy.train_op(data.to_tensordict()))
+  File "/home/yjq/OmniDrones/omni_drones/learning/ppo/mappo.py", line 382, in train_op
+    info = self._update(minibatch)
+  File "/home/yjq/OmniDrones/omni_drones/learning/ppo/mappo.py", line 402, in _update
+    log_probs = dist.log_prob(tensordict[("agents", "action")])
+  File "/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.ml_archive/pip_prebundle/torch/distributions/transformed_distribution.py", line 170, in log_prob
+    log_prob = log_prob - _sum_rightmost(
+  File "/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.ml_archive/pip_prebundle/torch/distributions/utils.py", line 77, in _sum_rightmost
+    return value.reshape(required_shape).sum(-1)
+RuntimeError: cannot reshape tensor of 0 elements into shape [0, 4, -1] because the unspecified dimension size -1 can be any value and is ambiguous
+[1;34mwandb[0m: 
+[1;34mwandb[0m: You can sync this run to the cloud by running:
+[1;34mwandb[0m: [1mwandb sync /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/smoke/wandb/offline-run-20261202_163832-j9w8m7gs[0m
+[1;34mwandb[0m: Find logs at: [1;35m../quality_reports/net_gate/smoke/wandb/offline-run-20261202_163832-j9w8m7gs/logs[0m
+2026-12-02 08:38:42 [11,568ms] [Warning] [carb.audio.context] 1 contexts were leaked
+2026-12-02 08:38:42 [11,595ms] [Warning] [carb] Recursive unloadAllPlugins() detected!
+/home/yjq/.conda/envs/sim/lib/python3.10/multiprocessing/resource_tracker.py:224: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

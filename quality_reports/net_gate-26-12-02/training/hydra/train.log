@@ -1,0 +1,87 @@
+[2026-12-02 16:48:35,856][asyncio][DEBUG] - Using selector: EpollSelector
+[2026-12-02 16:48:36,602][omni.kit.telemetry.impl.sentry_extension][INFO] - sentry is disabled for external build
+[2026-12-02 16:48:36,603][omni.kit.telemetry.impl.sentry_extension][INFO] - sentry is disabled for external build
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'any' as 'Any'
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'bool' as 'Bool' and array 'BoolArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'bundle' as 'Bundle'
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'colord[3]' as 'Color3d' and array 'Color3dArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'colorf[3]' as 'Color3f' and array 'Color3fArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'colorh[3]' as 'Color3h' and array 'Color3hArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'colord[4]' as 'Color4d' and array 'Color4dArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'colorf[4]' as 'Color4f' and array 'Color4fArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'colorh[4]' as 'Color4h' and array 'Color4hArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'double' as 'Double' and array 'DoubleArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'double[2]' as 'Double2' and array 'Double2Array
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'double[3]' as 'Double3' and array 'Double3Array
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'double[4]' as 'Double4' and array 'Double4Array
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'execution' as 'Execution'
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'float' as 'Float' and array 'FloatArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'float[2]' as 'Float2' and array 'Float2Array
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'float[3]' as 'Float3' and array 'Float3Array
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'float[4]' as 'Float4' and array 'Float4Array
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'frame[4]' as 'Frame' and array 'FrameArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'half' as 'Half' and array 'HalfArray
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'half[2]' as 'Half2' and array 'Half2Array
+[2026-12-02 16:48:37,311][AutoNode][DEBUG] - Defining data type 'half[3]' as 'Half3' and array 'Half3Array
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'half[4]' as 'Half4' and array 'Half4Array
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'int' as 'Int' and array 'IntArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'int[2]' as 'Int2' and array 'Int2Array
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'int[3]' as 'Int3' and array 'Int3Array
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'int[4]' as 'Int4' and array 'Int4Array
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'int64' as 'Int64' and array 'Int64Array
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'matrixd[2]' as 'Matrix2d' and array 'Matrix2dArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'matrixd[3]' as 'Matrix3d' and array 'Matrix3dArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'matrixd[4]' as 'Matrix4d' and array 'Matrix4dArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'normald[3]' as 'Normal3d' and array 'Normal3dArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'normalf[3]' as 'Normal3f' and array 'Normal3fArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'normalh[3]' as 'Normal3h' and array 'Normal3hArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'objectId' as 'ObjectId' and array 'ObjectIdArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'path' as 'Path'
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'pointd[3]' as 'Point3d' and array 'Point3dArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'pointf[3]' as 'Point3f' and array 'Point3fArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'pointh[3]' as 'Point3h' and array 'Point3hArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'quatd[4]' as 'Quatd' and array 'QuatdArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'quatf[4]' as 'Quatf' and array 'QuatfArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'quath[4]' as 'Quath' and array 'QuathArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'string' as 'String'
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'target' as 'Target'
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'texcoordd[2]' as 'TexCoord2d' and array 'TexCoord2dArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'texcoordf[2]' as 'TexCoord2f' and array 'TexCoord2fArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'texcoordh[2]' as 'TexCoord2h' and array 'TexCoord2hArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'texcoordd[3]' as 'TexCoord3d' and array 'TexCoord3dArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'texcoordf[3]' as 'TexCoord3f' and array 'TexCoord3fArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'texcoordh[3]' as 'TexCoord3h' and array 'TexCoord3hArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'timecode' as 'Timecode' and array 'TimecodeArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'token' as 'Token' and array 'TokenArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'uchar' as 'UChar' and array 'UCharArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'uint' as 'UInt' and array 'UIntArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'uint64' as 'UInt64' and array 'UInt64Array
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'vectord[3]' as 'Vector3d' and array 'Vector3dArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'vectorf[3]' as 'Vector3f' and array 'Vector3fArray
+[2026-12-02 16:48:37,312][AutoNode][DEBUG] - Defining data type 'vectorh[3]' as 'Vector3h' and array 'Vector3hArray
+[2026-12-02 16:48:38,912][root][INFO] - Run: task=NetGate algo=mappo envs=16 total_frames=98,304 eval_interval=16 video=False resolution=[1280, 720]
+[2026-12-02 16:48:41,472][root][INFO] - Reading Hummingbird's params from /home/yjq/OmniDrones/omni_drones/robots/assets/usd/hummingbird.yaml.
+[2026-12-02 16:48:48,358][root][INFO] - NetGate occupied width 1.830 m, centered nominal clearance 2.085 m per side
+[2026-12-02 16:48:48,405][root][INFO] - Curriculum synchronized to 0 absolute frames (stage=0)
+[2026-12-02 16:48:48,406][root][INFO] - Initial evaluation at 0 training iterations.
+[2026-12-02 16:48:58,119][root][INFO] - initial-eval | frame=0 stage=0 | success=1.000 fail=0.000 cruise=- align=- near_speed=- staging_s=- action_sat=-
+[2026-12-02 16:48:59,211][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/training/wandb/offline-run-20261202_164838-v9qdgjdz/files/checkpoint_1024.pt
+[2026-12-02 16:49:15,254][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/training/wandb/offline-run-20261202_164838-v9qdgjdz/files/checkpoint_16384.pt
+[2026-12-02 16:49:15,255][root][INFO] - Eval at 16384 steps.
+[2026-12-02 16:49:24,992][root][INFO] - eval | frame=16,384 stage=0 | success=1.000 fail=0.000 cruise=- align=- near_speed=- staging_s=- action_sat=-
+[2026-12-02 16:49:41,932][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/training/wandb/offline-run-20261202_164838-v9qdgjdz/files/checkpoint_32768.pt
+[2026-12-02 16:49:41,933][root][INFO] - Eval at 32768 steps.
+[2026-12-02 16:49:51,895][root][INFO] - eval | frame=32,768 stage=0 | success=1.000 fail=0.000 cruise=- align=- near_speed=- staging_s=- action_sat=-
+[2026-12-02 16:50:08,927][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/training/wandb/offline-run-20261202_164838-v9qdgjdz/files/checkpoint_49152.pt
+[2026-12-02 16:50:08,927][root][INFO] - Eval at 49152 steps.
+[2026-12-02 16:50:18,658][root][INFO] - eval | frame=49,152 stage=0 | success=1.000 fail=0.000 cruise=- align=- near_speed=- staging_s=- action_sat=-
+[2026-12-02 16:50:35,672][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/training/wandb/offline-run-20261202_164838-v9qdgjdz/files/checkpoint_65536.pt
+[2026-12-02 16:50:35,673][root][INFO] - Eval at 65536 steps.
+[2026-12-02 16:50:45,272][root][INFO] - eval | frame=65,536 stage=0 | success=1.000 fail=0.000 cruise=- align=- near_speed=- staging_s=- action_sat=-
+[2026-12-02 16:51:01,952][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/training/wandb/offline-run-20261202_164838-v9qdgjdz/files/checkpoint_81920.pt
+[2026-12-02 16:51:01,953][root][INFO] - Eval at 81920 steps.
+[2026-12-02 16:51:11,615][root][INFO] - eval | frame=81,920 stage=0 | success=1.000 fail=0.000 cruise=- align=- near_speed=- staging_s=- action_sat=-
+[2026-12-02 16:51:29,422][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/training/wandb/offline-run-20261202_164838-v9qdgjdz/files/checkpoint_98304.pt
+[2026-12-02 16:51:29,423][root][INFO] - Eval at 98304 steps.
+[2026-12-02 16:51:39,170][root][INFO] - eval | frame=98,304 stage=0 | success=1.000 fail=0.000 cruise=- align=- near_speed=- staging_s=- action_sat=-
+[2026-12-02 16:51:39,213][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/scripts/../quality_reports/net_gate/training/wandb/offline-run-20261202_164838-v9qdgjdz/files/checkpoint_final.pt

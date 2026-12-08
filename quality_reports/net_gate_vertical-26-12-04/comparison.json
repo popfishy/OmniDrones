@@ -1,0 +1,5102 @@
+[
+  {
+    "profile": "A12",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.2525449991226196,
+        1.2527981996536255
+      ],
+      "actual_descent_m_s": [
+        1.0960034132003784,
+        1.09616219997406
+      ],
+      "climb_s": [
+        1.4032257795333862,
+        1.4032257795333862
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        41.80054473876953,
+        41.869850158691406
+      ],
+      "height_rmse_m": [
+        0.03942551091313362,
+        0.03956478089094162
+      ],
+      "height_peak_m": [
+        0.07701396942138672,
+        0.07716751098632812
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.053861889988183975,
+        0.053896717727184296
+      ],
+      "vertical_speed_peak_m_s": [
+        0.11971521377563477,
+        0.11991739273071289
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.489972710609436,
+        1.49136221408844
+      ],
+      "fore_aft_gap_peak_m": [
+        0.2114558219909668,
+        0.21175551414489746
+      ],
+      "left_right_gap_peak_m": [
+        0.01049041748046875,
+        0.012017011642456055
+      ],
+      "net_pitch_peak_deg": [
+        13.116497993469238,
+        13.129968643188477
+      ],
+      "actual_roll_min_deg": [
+        -1.0776864290237427,
+        -0.8268396854400635
+      ],
+      "actual_roll_max_deg": [
+        0.5001201629638672,
+        0.545070230960846
+      ],
+      "pitch_rmse_deg": [
+        3.331949234008789,
+        3.350034475326538
+      ],
+      "roll_rmse_deg": [
+        0.4525088667869568,
+        0.47225573658943176
+      ],
+      "plane_sag_mean_m": [
+        0.3901909589767456,
+        0.3903108537197113
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48835963010787964,
+        0.48931822180747986
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6839358806610107,
+        0.6843782067298889
+      ],
+      "flight_attachment_max_m": [
+        0.07386811077594757,
+        0.07462610304355621
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9104516506195068,
+        0.910714864730835
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.2436518669128418,
+        0.24395036697387695
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.25265890955925,
+      "actual_descent_m_s": 1.0960951387882232,
+      "climb_s": 1.4032257795333862,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 41.838287925720216,
+      "height_rmse_m": 0.0395032936707139,
+      "height_peak_m": 0.07710916996002197,
+      "vertical_speed_rmse_m_s": 0.05388029050081968,
+      "vertical_speed_peak_m_s": 0.1198333740234375,
+      "vertical_accel_peak_m_s2": 1.4908553779125213,
+      "fore_aft_gap_peak_m": 0.21162424087524415,
+      "left_right_gap_peak_m": 0.011236572265625,
+      "net_pitch_peak_deg": 13.125138902664185,
+      "actual_roll_min_deg": -0.9704785019159317,
+      "actual_roll_max_deg": 0.5220142662525177,
+      "pitch_rmse_deg": 3.3438161611557007,
+      "roll_rmse_deg": 0.46025254428386686,
+      "plane_sag_mean_m": 0.39026622474193573,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.4887760266661644,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6841785460710526,
+      "flight_attachment_max_m": 0.0741773348301649,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.9106114864349365,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.24381439685821532,
+      "tilt_onset_delay_s": 0.1572580337524414
+    },
+    "worst_attachment_m": 0.07462610304355621,
+    "reference_climb_m_s": 1.1999999999999997,
+    "reference_descent_m_s": 1.079999999983333,
+    "reference_path": "holdout/A12/empty/zero/trajectory.json",
+    "episode_path": "holdout/A12/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "A12",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 19,
+    "passed_gates": 20,
+    "first_failures": {
+      "maneuver_profile": 1
+    },
+    "first_failure_time_range_s": [
+      27.64516129032258,
+      27.64516129032258
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        1.2567540407180786,
+        1.25761079788208
+      ],
+      "actual_descent_m_s": [
+        1.0952138900756836,
+        1.0957417488098145
+      ],
+      "climb_s": [
+        1.4032257795333862,
+        1.4032257795333862
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        42.15026092529297,
+        42.29411315917969
+      ],
+      "height_rmse_m": [
+        0.03716687485575676,
+        0.03744661808013916
+      ],
+      "height_peak_m": [
+        0.0715174674987793,
+        0.07244586944580078
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.05889444798231125,
+        0.05911700055003166
+      ],
+      "vertical_speed_peak_m_s": [
+        0.13918590545654297,
+        0.14020109176635742
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.6057745218276978,
+        1.612855076789856
+      ],
+      "fore_aft_gap_peak_m": [
+        0.17510151863098145,
+        0.18044567108154297
+      ],
+      "left_right_gap_peak_m": [
+        0.03790426254272461,
+        0.04557061195373535
+      ],
+      "net_pitch_peak_deg": [
+        10.360600471496582,
+        11.000792503356934
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.3066186904907227
+      ],
+      "actual_roll_max_deg": [
+        -1.6955063343048096,
+        -1.0115149021148682
+      ],
+      "pitch_rmse_deg": [
+        5.558559894561768,
+        5.753506183624268
+      ],
+      "roll_rmse_deg": [
+        1.9640182256698608,
+        2.945577621459961
+      ],
+      "plane_sag_mean_m": [
+        0.3986559808254242,
+        0.3999582827091217
+      ],
+      "plane_sag_peak_m": [
+        0.41879749298095703,
+        0.4203813374042511
+      ],
+      "minimum_projected_area_m2": [
+        0.40646880865097046,
+        0.41783976554870605
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6901719570159912,
+        0.6910382509231567
+      ],
+      "flight_attachment_max_m": [
+        0.08417324721813202,
+        0.08452175557613373
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9168679714202881,
+        0.9182908535003662
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.23633575439453125,
+        0.23818063735961914
+      ],
+      "tilt_onset_delay_s": [
+        0.23790264129638672,
+        0.23790264129638672
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.257100123167038,
+      "actual_descent_m_s": 1.0954788386821748,
+      "climb_s": 1.4032257795333862,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 42.190505027770996,
+      "height_rmse_m": 0.03730392549186945,
+      "height_peak_m": 0.07201817035675048,
+      "vertical_speed_rmse_m_s": 0.05902720671147108,
+      "vertical_speed_peak_m_s": 0.13957391381263734,
+      "vertical_accel_peak_m_s2": 1.6088123977184297,
+      "fore_aft_gap_peak_m": 0.17846399545669556,
+      "left_right_gap_peak_m": 0.04295339584350586,
+      "net_pitch_peak_deg": 10.748481464385986,
+      "actual_roll_min_deg": -3.7417898774147034,
+      "actual_roll_max_deg": -1.3532435894012451,
+      "pitch_rmse_deg": 5.655359935760498,
+      "roll_rmse_deg": 2.5283229291439056,
+      "plane_sag_mean_m": 0.3993310183286667,
+      "plane_sag_peak_m": 0.41944883614778516,
+      "minimum_projected_area_m2": 0.41488191932439805,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6906674355268478,
+      "flight_attachment_max_m": 0.08428538516163826,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9178805828094483,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.23723323345184327,
+      "tilt_onset_delay_s": 0.23790264129638672
+    },
+    "worst_attachment_m": 0.08452175557613373,
+    "reference_climb_m_s": 1.1999999999999997,
+    "reference_descent_m_s": 1.079999999983333,
+    "reference_path": "holdout/A12/loaded/zero/trajectory.json",
+    "episode_path": "holdout/A12/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "A15",
+    "payload": "empty",
+    "method": "equal",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.558046817779541,
+        1.558371663093567
+      ],
+      "actual_descent_m_s": [
+        1.3700506687164307,
+        1.3702635765075684
+      ],
+      "climb_s": [
+        1.419354796409607,
+        1.419354796409607
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        46.27077865600586,
+        46.33108901977539
+      ],
+      "height_rmse_m": [
+        0.04407014697790146,
+        0.044222354888916016
+      ],
+      "height_peak_m": [
+        0.08134078979492188,
+        0.08165693283081055
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.06222856789827347,
+        0.062304213643074036
+      ],
+      "vertical_speed_peak_m_s": [
+        0.1406567096710205,
+        0.14093124866485596
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.8599317073822021,
+        1.8609516620635986
+      ],
+      "fore_aft_gap_peak_m": [
+        0.04864001274108887,
+        0.04901862144470215
+      ],
+      "left_right_gap_peak_m": [
+        0.01033782958984375,
+        0.011788606643676758
+      ],
+      "net_pitch_peak_deg": [
+        3.708927631378174,
+        3.7578940391540527
+      ],
+      "actual_roll_min_deg": [
+        -1.0808695554733276,
+        -0.8677935004234314
+      ],
+      "actual_roll_max_deg": [
+        0.5672973394393921,
+        0.6013708710670471
+      ],
+      "pitch_rmse_deg": [
+        2.9703335762023926,
+        2.9855172634124756
+      ],
+      "roll_rmse_deg": [
+        0.4384845197200775,
+        0.46060431003570557
+      ],
+      "plane_sag_mean_m": [
+        0.3916754722595215,
+        0.3918125033378601
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48834264278411865,
+        0.4893057942390442
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6896615624427795,
+        0.6902481317520142
+      ],
+      "flight_attachment_max_m": [
+        0.06791220605373383,
+        0.06841463595628738
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9125268459320068,
+        0.9130380153656006
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.2537112236022949,
+        0.25423240661621094
+      ],
+      "tilt_onset_delay_s": [
+        0.0,
+        0.0
+      ],
+      "assembly_ceiling_peak_m": [
+        7.207887649536133,
+        7.208229064941406
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.5581991076469421,
+      "actual_descent_m_s": 1.370168387889862,
+      "climb_s": 1.419354796409607,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 46.30052146911621,
+      "height_rmse_m": 0.044150108471512794,
+      "height_peak_m": 0.08152172565460206,
+      "vertical_speed_rmse_m_s": 0.06227174308151007,
+      "vertical_speed_peak_m_s": 0.1407906234264374,
+      "vertical_accel_peak_m_s2": 1.8605215072631835,
+      "fore_aft_gap_peak_m": 0.04882129430770874,
+      "left_right_gap_peak_m": 0.01091904640197754,
+      "net_pitch_peak_deg": 3.7399209856987,
+      "actual_roll_min_deg": -0.9841193318367004,
+      "actual_roll_max_deg": 0.5861826002597809,
+      "pitch_rmse_deg": 2.9804357409477236,
+      "roll_rmse_deg": 0.4489451482892036,
+      "plane_sag_mean_m": 0.39175535142421725,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.48876539021730425,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6899810194969177,
+      "flight_attachment_max_m": 0.0681378934532404,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.9128406047821045,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.2539776563644409,
+      "tilt_onset_delay_s": 0.0,
+      "assembly_ceiling_peak_m": 7.208054518699646
+    },
+    "worst_attachment_m": 0.06841463595628738,
+    "reference_climb_m_s": 1.5000000000000007,
+    "reference_descent_m_s": 1.3499999999791656,
+    "reference_path": "holdout/A15/empty/equal/trajectory.json",
+    "episode_path": "holdout/A15/empty/equal/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "A15",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.565015196800232,
+        1.565268635749817
+      ],
+      "actual_descent_m_s": [
+        1.3701814413070679,
+        1.3703749179840088
+      ],
+      "climb_s": [
+        1.4032257795333862,
+        1.4032257795333862
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        48.286502838134766,
+        48.362796783447266
+      ],
+      "height_rmse_m": [
+        0.04645933583378792,
+        0.046587780117988586
+      ],
+      "height_peak_m": [
+        0.08980798721313477,
+        0.08997106552124023
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.0665479451417923,
+        0.0665869414806366
+      ],
+      "vertical_speed_peak_m_s": [
+        0.14805960655212402,
+        0.1483008861541748
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.8615318536758423,
+        1.8627957105636597
+      ],
+      "fore_aft_gap_peak_m": [
+        0.2153465747833252,
+        0.21567988395690918
+      ],
+      "left_right_gap_peak_m": [
+        0.010520458221435547,
+        0.012030601501464844
+      ],
+      "net_pitch_peak_deg": [
+        13.35842514038086,
+        13.37353229522705
+      ],
+      "actual_roll_min_deg": [
+        -1.0776864290237427,
+        -0.8268396854400635
+      ],
+      "actual_roll_max_deg": [
+        0.5014688372612,
+        0.5457726120948792
+      ],
+      "pitch_rmse_deg": [
+        3.3530006408691406,
+        3.371150493621826
+      ],
+      "roll_rmse_deg": [
+        0.4544971287250519,
+        0.4739746153354645
+      ],
+      "plane_sag_mean_m": [
+        0.39011862874031067,
+        0.39023953676223755
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48835963010787964,
+        0.48931822180747986
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6951273679733276,
+        0.6956092715263367
+      ],
+      "flight_attachment_max_m": [
+        0.07617583870887756,
+        0.07692618668079376
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9104745388031006,
+        0.910775899887085
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.24319934844970703,
+        0.24351882934570312
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.5651511311531068,
+      "actual_descent_m_s": 1.3702961683273316,
+      "climb_s": 1.4032257795333862,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 48.32166938781738,
+      "height_rmse_m": 0.046530349366366866,
+      "height_peak_m": 0.08990719318389892,
+      "vertical_speed_rmse_m_s": 0.06656771600246429,
+      "vertical_speed_peak_m_s": 0.14822420477867126,
+      "vertical_accel_peak_m_s2": 1.8621861398220063,
+      "fore_aft_gap_peak_m": 0.2155247688293457,
+      "left_right_gap_peak_m": 0.0112787127494812,
+      "net_pitch_peak_deg": 13.36865291595459,
+      "actual_roll_min_deg": -0.9704785019159317,
+      "actual_roll_max_deg": 0.5239881068468094,
+      "pitch_rmse_deg": 3.364925754070282,
+      "roll_rmse_deg": 0.4620204374194145,
+      "plane_sag_mean_m": 0.3901954308152199,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.4887760266661644,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6953712314367294,
+      "flight_attachment_max_m": 0.07647420875728131,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.910600996017456,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.24334166049957276,
+      "tilt_onset_delay_s": 0.1572580337524414
+    },
+    "worst_attachment_m": 0.07692618668079376,
+    "reference_climb_m_s": 1.5000000000000007,
+    "reference_descent_m_s": 1.3499999999791656,
+    "reference_path": "holdout/A15/empty/zero/trajectory.json",
+    "episode_path": "holdout/A15/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "A15",
+    "payload": "loaded",
+    "method": "equal",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.5625970363616943,
+        1.5628801584243774
+      ],
+      "actual_descent_m_s": [
+        1.3705745935440063,
+        1.370766043663025
+      ],
+      "climb_s": [
+        1.4032257795333862,
+        1.4032257795333862
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        46.350189208984375,
+        46.403995513916016
+      ],
+      "height_rmse_m": [
+        0.04445454478263855,
+        0.0449625626206398
+      ],
+      "height_peak_m": [
+        0.07868576049804688,
+        0.07972383499145508
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.06824324280023575,
+        0.06839395314455032
+      ],
+      "vertical_speed_peak_m_s": [
+        0.1660589575767517,
+        0.16660630702972412
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.008542060852051,
+        2.012193202972412
+      ],
+      "fore_aft_gap_peak_m": [
+        0.058091163635253906,
+        0.05990767478942871
+      ],
+      "left_right_gap_peak_m": [
+        0.0306551456451416,
+        0.03935575485229492
+      ],
+      "net_pitch_peak_deg": [
+        5.1342902183532715,
+        5.207073211669922
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.1717042922973633
+      ],
+      "actual_roll_max_deg": [
+        -0.37731480598449707,
+        -0.2594221532344818
+      ],
+      "pitch_rmse_deg": [
+        4.113161563873291,
+        4.177391052246094
+      ],
+      "roll_rmse_deg": [
+        1.501700758934021,
+        1.9388536214828491
+      ],
+      "plane_sag_mean_m": [
+        0.3949282169342041,
+        0.39642855525016785
+      ],
+      "plane_sag_peak_m": [
+        0.4187980592250824,
+        0.42038148641586304
+      ],
+      "minimum_projected_area_m2": [
+        0.40646985173225403,
+        0.4178245961666107
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6943982839584351,
+        0.6953362226486206
+      ],
+      "flight_attachment_max_m": [
+        0.07641489803791046,
+        0.07666153460741043
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9131982326507568,
+        0.9143350124359131
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.2521648406982422,
+        0.2528362274169922
+      ],
+      "tilt_onset_delay_s": [
+        0.0,
+        0.0
+      ],
+      "assembly_ceiling_peak_m": [
+        7.225942134857178,
+        7.227947235107422
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.5626913368701936,
+      "actual_descent_m_s": 1.370665955543518,
+      "climb_s": 1.4032257795333862,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 46.37856273651123,
+      "height_rmse_m": 0.04479725733399391,
+      "height_peak_m": 0.07935025691986083,
+      "vertical_speed_rmse_m_s": 0.0683138508349657,
+      "vertical_speed_peak_m_s": 0.1663375198841095,
+      "vertical_accel_peak_m_s2": 2.010064971446991,
+      "fore_aft_gap_peak_m": 0.05925782918930054,
+      "left_right_gap_peak_m": 0.0335202693939209,
+      "net_pitch_peak_deg": 5.178881764411926,
+      "actual_roll_min_deg": -3.732940649986267,
+      "actual_roll_max_deg": -0.3089930683374405,
+      "pitch_rmse_deg": 4.148657584190369,
+      "roll_rmse_deg": 1.661171305179596,
+      "plane_sag_mean_m": 0.39538699239492414,
+      "plane_sag_peak_m": 0.41944912672042844,
+      "minimum_projected_area_m2": 0.41487921625375745,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6949957638978959,
+      "flight_attachment_max_m": 0.07653035782277584,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9136933803558349,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.2525000095367432,
+      "tilt_onset_delay_s": 0.0,
+      "assembly_ceiling_peak_m": 7.226758742332459
+    },
+    "worst_attachment_m": 0.07666153460741043,
+    "reference_climb_m_s": 1.5000000000000007,
+    "reference_descent_m_s": 1.3499999999791656,
+    "reference_path": "holdout/A15/loaded/equal/trajectory.json",
+    "episode_path": "holdout/A15/loaded/equal/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "A15",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.5702251195907593,
+        1.5711170434951782
+      ],
+      "actual_descent_m_s": [
+        1.3695319890975952,
+        1.370124340057373
+      ],
+      "climb_s": [
+        1.4032257795333862,
+        1.4032257795333862
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        48.64430236816406,
+        48.788856506347656
+      ],
+      "height_rmse_m": [
+        0.04513204097747803,
+        0.045406047254800797
+      ],
+      "height_peak_m": [
+        0.0851130485534668,
+        0.08610200881958008
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.07168592512607574,
+        0.07190021872520447
+      ],
+      "vertical_speed_peak_m_s": [
+        0.16846656799316406,
+        0.16943144798278809
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.9738672971725464,
+        1.9817571640014648
+      ],
+      "fore_aft_gap_peak_m": [
+        0.1776587963104248,
+        0.1846919059753418
+      ],
+      "left_right_gap_peak_m": [
+        0.037024497985839844,
+        0.045638322830200195
+      ],
+      "net_pitch_peak_deg": [
+        10.600299835205078,
+        11.286420822143555
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.3066186904907227
+      ],
+      "actual_roll_max_deg": [
+        -1.703169584274292,
+        -0.9753758907318115
+      ],
+      "pitch_rmse_deg": [
+        5.566514492034912,
+        5.778439521789551
+      ],
+      "roll_rmse_deg": [
+        1.9270737171173096,
+        2.9448626041412354
+      ],
+      "plane_sag_mean_m": [
+        0.39855000376701355,
+        0.39993396401405334
+      ],
+      "plane_sag_peak_m": [
+        0.41879749298095703,
+        0.4203813374042511
+      ],
+      "minimum_projected_area_m2": [
+        0.40646880865097046,
+        0.41783976554870605
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.701362133026123,
+        0.7022098302841187
+      ],
+      "flight_attachment_max_m": [
+        0.08671659976243973,
+        0.08705117553472519
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9168832302093506,
+        0.9183099269866943
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.23570728302001953,
+        0.23772621154785156
+      ],
+      "tilt_onset_delay_s": [
+        0.23790264129638672,
+        0.23790264129638672
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.570560783147812,
+      "actual_descent_m_s": 1.3697522580623627,
+      "climb_s": 1.4032257795333862,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 48.68728046417236,
+      "height_rmse_m": 0.04527044277638197,
+      "height_peak_m": 0.08564534187316894,
+      "vertical_speed_rmse_m_s": 0.0718075230717659,
+      "vertical_speed_peak_m_s": 0.16886847019195556,
+      "vertical_accel_peak_m_s2": 1.9768562078475953,
+      "fore_aft_gap_peak_m": 0.18220252990722657,
+      "left_right_gap_peak_m": 0.042932438850402835,
+      "net_pitch_peak_deg": 11.015009880065918,
+      "actual_roll_min_deg": -3.7412455439567567,
+      "actual_roll_max_deg": -1.3353789150714874,
+      "pitch_rmse_deg": 5.67333037853241,
+      "roll_rmse_deg": 2.516794276237488,
+      "plane_sag_mean_m": 0.39927653670310975,
+      "plane_sag_peak_m": 0.41944883614778516,
+      "minimum_projected_area_m2": 0.41488191932439805,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.70183285176754,
+      "flight_attachment_max_m": 0.08683737590909005,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9178815364837647,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.23669652938842772,
+      "tilt_onset_delay_s": 0.23790264129638672
+    },
+    "worst_attachment_m": 0.08705117553472519,
+    "reference_climb_m_s": 1.5000000000000007,
+    "reference_descent_m_s": 1.3499999999791656,
+    "reference_path": "holdout/A15/loaded/zero/trajectory.json",
+    "episode_path": "holdout/A15/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "B13",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.3567028045654297,
+        1.356941819190979
+      ],
+      "actual_descent_m_s": [
+        1.0324825048446655,
+        1.0326241254806519
+      ],
+      "climb_s": [
+        1.4032257795333862,
+        1.4032257795333862
+      ],
+      "descent_s": [
+        2.0,
+        2.0
+      ],
+      "flight_path_angle_deg": [
+        44.12889099121094,
+        44.19047927856445
+      ],
+      "height_rmse_m": [
+        0.042574699968099594,
+        0.04270661622285843
+      ],
+      "height_peak_m": [
+        0.08126592636108398,
+        0.0814361572265625
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.055404212325811386,
+        0.055434003472328186
+      ],
+      "vertical_speed_peak_m_s": [
+        0.12913846969604492,
+        0.1294330358505249
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.6143295764923096,
+        1.6150834560394287
+      ],
+      "fore_aft_gap_peak_m": [
+        0.2127552032470703,
+        0.21305227279663086
+      ],
+      "left_right_gap_peak_m": [
+        0.010490655899047852,
+        0.012017011642456055
+      ],
+      "net_pitch_peak_deg": [
+        13.200980186462402,
+        13.211421966552734
+      ],
+      "actual_roll_min_deg": [
+        -1.0776864290237427,
+        -0.8268396854400635
+      ],
+      "actual_roll_max_deg": [
+        0.4537181556224823,
+        0.4895431399345398
+      ],
+      "pitch_rmse_deg": [
+        3.3453686237335205,
+        3.363940954208374
+      ],
+      "roll_rmse_deg": [
+        0.449983149766922,
+        0.47093576192855835
+      ],
+      "plane_sag_mean_m": [
+        0.39021769165992737,
+        0.3903323709964752
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48835963010787964,
+        0.48931822180747986
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6876917481422424,
+        0.6881325244903564
+      ],
+      "flight_attachment_max_m": [
+        0.07463136315345764,
+        0.07538571208715439
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9104516506195068,
+        0.9107797145843506
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2307729721069336,
+        0.2307729721069336
+      ],
+      "recovery_distance_m": [
+        0.2511429786682129,
+        0.2518925666809082
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ],
+      "assembly_ceiling_peak_m": [
+        6.90219783782959,
+        6.902742385864258
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.3568223357200622,
+      "actual_descent_m_s": 1.0325639963150024,
+      "climb_s": 1.4032257795333862,
+      "descent_s": 2.0,
+      "flight_path_angle_deg": 44.16079883575439,
+      "height_rmse_m": 0.042647440917789936,
+      "height_peak_m": 0.08137223720550538,
+      "vertical_speed_rmse_m_s": 0.05542189516127109,
+      "vertical_speed_peak_m_s": 0.12930962443351746,
+      "vertical_accel_peak_m_s2": 1.6146928429603578,
+      "fore_aft_gap_peak_m": 0.21291483640670777,
+      "left_right_gap_peak_m": 0.011250030994415284,
+      "net_pitch_peak_deg": 13.206622123718262,
+      "actual_roll_min_deg": -0.9704785019159317,
+      "actual_roll_max_deg": 0.4711089313030243,
+      "pitch_rmse_deg": 3.3575703740119933,
+      "roll_rmse_deg": 0.4583811491727829,
+      "plane_sag_mean_m": 0.3902911007404327,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.4887760266661644,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6879269272089005,
+      "flight_attachment_max_m": 0.0749369751662016,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.9106515407562256,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2307729721069336,
+      "recovery_distance_m": 0.2516390323638916,
+      "tilt_onset_delay_s": 0.1572580337524414,
+      "assembly_ceiling_peak_m": 6.90241506099701
+    },
+    "worst_attachment_m": 0.07538571208715439,
+    "reference_climb_m_s": 1.300000000000001,
+    "reference_descent_m_s": 1.0000000000000018,
+    "reference_path": "holdout/B13/empty/zero/trajectory.json",
+    "episode_path": "holdout/B13/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "B13",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 19,
+    "passed_gates": 20,
+    "first_failures": {
+      "maneuver_profile": 1
+    },
+    "first_failure_time_range_s": [
+      27.64516129032258,
+      27.64516129032258
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        1.3612689971923828,
+        1.362078309059143
+      ],
+      "actual_descent_m_s": [
+        1.0358128547668457,
+        1.03693425655365
+      ],
+      "climb_s": [
+        1.4032257795333862,
+        1.4032257795333862
+      ],
+      "descent_s": [
+        2.0,
+        2.0
+      ],
+      "flight_path_angle_deg": [
+        44.4773063659668,
+        44.62294387817383
+      ],
+      "height_rmse_m": [
+        0.040530554950237274,
+        0.040784724056720734
+      ],
+      "height_peak_m": [
+        0.07604026794433594,
+        0.07696771621704102
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.06040087714791298,
+        0.06058821827173233
+      ],
+      "vertical_speed_peak_m_s": [
+        0.1489241123199463,
+        0.14990675449371338
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.7284647226333618,
+        1.735744833946228
+      ],
+      "fore_aft_gap_peak_m": [
+        0.1754140853881836,
+        0.18178272247314453
+      ],
+      "left_right_gap_peak_m": [
+        0.034098148345947266,
+        0.0455319881439209
+      ],
+      "net_pitch_peak_deg": [
+        10.440384864807129,
+        11.094082832336426
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.171781539916992
+      ],
+      "actual_roll_max_deg": [
+        -1.6983044147491455,
+        -0.9957550168037415
+      ],
+      "pitch_rmse_deg": [
+        5.543344974517822,
+        5.75675106048584
+      ],
+      "roll_rmse_deg": [
+        1.873868465423584,
+        2.935349941253662
+      ],
+      "plane_sag_mean_m": [
+        0.3987176716327667,
+        0.400215208530426
+      ],
+      "plane_sag_peak_m": [
+        0.41879749298095703,
+        0.4203813374042511
+      ],
+      "minimum_projected_area_m2": [
+        0.40646880865097046,
+        0.41783976554870605
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6939305067062378,
+        0.694779634475708
+      ],
+      "flight_attachment_max_m": [
+        0.08501726388931274,
+        0.085362508893013
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9168069362640381,
+        0.9182145595550537
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2307729721069336,
+        0.2307729721069336
+      ],
+      "recovery_distance_m": [
+        0.23955535888671875,
+        0.24115991592407227
+      ],
+      "tilt_onset_delay_s": [
+        0.23790264129638672,
+        0.23790264129638672
+      ],
+      "assembly_ceiling_peak_m": [
+        6.9020256996154785,
+        6.905124664306641
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.3615712642669677,
+      "actual_descent_m_s": 1.036510980129242,
+      "climb_s": 1.4032257795333862,
+      "descent_s": 2.0,
+      "flight_path_angle_deg": 44.52023124694824,
+      "height_rmse_m": 0.04066774472594261,
+      "height_peak_m": 0.07655122280120849,
+      "vertical_speed_rmse_m_s": 0.060497977584600446,
+      "vertical_speed_peak_m_s": 0.1493334650993347,
+      "vertical_accel_peak_m_s2": 1.7314501225948333,
+      "fore_aft_gap_peak_m": 0.17956138849258424,
+      "left_right_gap_peak_m": 0.04118037223815918,
+      "net_pitch_peak_deg": 10.836860513687133,
+      "actual_roll_min_deg": -3.7328465819358825,
+      "actual_roll_max_deg": -1.3470231145620346,
+      "pitch_rmse_deg": 5.644318342208862,
+      "roll_rmse_deg": 2.4569047927856444,
+      "plane_sag_mean_m": 0.39946994334459307,
+      "plane_sag_peak_m": 0.41944883614778516,
+      "minimum_projected_area_m2": 0.41488191932439805,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6944051921367645,
+      "flight_attachment_max_m": 0.08513040952384472,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9178155422210693,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2307729721069336,
+      "recovery_distance_m": 0.24040522575378417,
+      "tilt_onset_delay_s": 0.23790264129638672,
+      "assembly_ceiling_peak_m": 6.903589749336243
+    },
+    "worst_attachment_m": 0.085362508893013,
+    "reference_climb_m_s": 1.300000000000001,
+    "reference_descent_m_s": 1.0000000000000018,
+    "reference_path": "holdout/B13/loaded/zero/trajectory.json",
+    "episode_path": "holdout/B13/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "B16",
+    "payload": "empty",
+    "method": "equal",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.6607983112335205,
+        1.661178708076477
+      ],
+      "actual_descent_m_s": [
+        1.3385802507400513,
+        1.3387902975082397
+      ],
+      "climb_s": [
+        1.467741847038269,
+        1.467741847038269
+      ],
+      "descent_s": [
+        1.9354838132858276,
+        1.9354838132858276
+      ],
+      "flight_path_angle_deg": [
+        48.05882263183594,
+        48.10346603393555
+      ],
+      "height_rmse_m": [
+        0.04702436551451683,
+        0.04718519374728203
+      ],
+      "height_peak_m": [
+        0.08332395553588867,
+        0.08364534378051758
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.06137444078922272,
+        0.06146736070513725
+      ],
+      "vertical_speed_peak_m_s": [
+        0.1333390474319458,
+        0.13358604907989502
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.8425037860870361,
+        1.8432650566101074
+      ],
+      "fore_aft_gap_peak_m": [
+        0.048697710037231445,
+        0.04907488822937012
+      ],
+      "left_right_gap_peak_m": [
+        0.01033782958984375,
+        0.011788606643676758
+      ],
+      "net_pitch_peak_deg": [
+        3.708927631378174,
+        3.7578940391540527
+      ],
+      "actual_roll_min_deg": [
+        -1.0808695554733276,
+        -0.8677935004234314
+      ],
+      "actual_roll_max_deg": [
+        0.5277733206748962,
+        0.5719209909439087
+      ],
+      "pitch_rmse_deg": [
+        2.9712674617767334,
+        2.987245559692383
+      ],
+      "roll_rmse_deg": [
+        0.4339178502559662,
+        0.45575928688049316
+      ],
+      "plane_sag_mean_m": [
+        0.3917193114757538,
+        0.3918569087982178
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48834264278411865,
+        0.4893057942390442
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6894965171813965,
+        0.6899862289428711
+      ],
+      "flight_attachment_max_m": [
+        0.06791582703590393,
+        0.06853197515010834
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9126260280609131,
+        0.9129998683929443
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2309417724609375,
+        0.2309417724609375
+      ],
+      "recovery_distance_m": [
+        0.24213886260986328,
+        0.24280023574829102
+      ],
+      "tilt_onset_delay_s": [
+        0.0,
+        0.0
+      ],
+      "assembly_ceiling_peak_m": [
+        7.561273574829102,
+        7.561697006225586
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.6610235393047332,
+      "actual_descent_m_s": 1.3387034475803374,
+      "climb_s": 1.467741847038269,
+      "descent_s": 1.9354838132858276,
+      "flight_path_angle_deg": 48.08299026489258,
+      "height_rmse_m": 0.04711170960217714,
+      "height_peak_m": 0.08351445198059082,
+      "vertical_speed_rmse_m_s": 0.06142791826277971,
+      "vertical_speed_peak_m_s": 0.1334758222103119,
+      "vertical_accel_peak_m_s2": 1.8428805410861968,
+      "fore_aft_gap_peak_m": 0.04887974262237549,
+      "left_right_gap_peak_m": 0.01091904640197754,
+      "net_pitch_peak_deg": 3.7399209856987,
+      "actual_roll_min_deg": -0.9841193318367004,
+      "actual_roll_max_deg": 0.5498935461044312,
+      "pitch_rmse_deg": 2.9817684412002565,
+      "roll_rmse_deg": 0.44380866587162016,
+      "plane_sag_mean_m": 0.39180109053850176,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.48876539021730425,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6897670567035675,
+      "flight_attachment_max_m": 0.06817049495875835,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.912836217880249,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2309417724609375,
+      "recovery_distance_m": 0.24246296882629395,
+      "tilt_onset_delay_s": 0.0,
+      "assembly_ceiling_peak_m": 7.561488461494446
+    },
+    "worst_attachment_m": 0.06853197515010834,
+    "reference_climb_m_s": 1.6000000000000016,
+    "reference_descent_m_s": 1.3000000000000007,
+    "reference_path": "holdout/B16/empty/equal/trajectory.json",
+    "episode_path": "holdout/B16/empty/equal/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "B16",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.6689153909683228,
+        1.6692081689834595
+      ],
+      "actual_descent_m_s": [
+        1.3389568328857422,
+        1.3391759395599365
+      ],
+      "climb_s": [
+        1.467741847038269,
+        1.467741847038269
+      ],
+      "descent_s": [
+        1.9354838132858276,
+        1.9354838132858276
+      ],
+      "flight_path_angle_deg": [
+        49.98571014404297,
+        50.04874801635742
+      ],
+      "height_rmse_m": [
+        0.04931565001606941,
+        0.04944270849227905
+      ],
+      "height_peak_m": [
+        0.0912623405456543,
+        0.09140777587890625
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.0646730288863182,
+        0.06472090631723404
+      ],
+      "vertical_speed_peak_m_s": [
+        0.13905692100524902,
+        0.13931047916412354
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.8483870029449463,
+        1.8498615026474
+      ],
+      "fore_aft_gap_peak_m": [
+        0.21387243270874023,
+        0.21413230895996094
+      ],
+      "left_right_gap_peak_m": [
+        0.01050877571105957,
+        0.01202702522277832
+      ],
+      "net_pitch_peak_deg": [
+        13.36378288269043,
+        13.377946853637695
+      ],
+      "actual_roll_min_deg": [
+        -1.0776864290237427,
+        -0.8268396854400635
+      ],
+      "actual_roll_max_deg": [
+        0.48833388090133667,
+        0.5399926900863647
+      ],
+      "pitch_rmse_deg": [
+        3.3409008979797363,
+        3.3590760231018066
+      ],
+      "roll_rmse_deg": [
+        0.45567625761032104,
+        0.47534018754959106
+      ],
+      "plane_sag_mean_m": [
+        0.3900637924671173,
+        0.3901812732219696
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48835963010787964,
+        0.48931822180747986
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6955004334449768,
+        0.6958536505699158
+      ],
+      "flight_attachment_max_m": [
+        0.07639697939157486,
+        0.07724127173423767
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9105660915374756,
+        0.9107034206390381
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2309417724609375,
+        0.2309417724609375
+      ],
+      "recovery_distance_m": [
+        0.2449202537536621,
+        0.2453908920288086
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ],
+      "assembly_ceiling_peak_m": [
+        7.647747039794922,
+        7.647915840148926
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.6690770149230958,
+      "actual_descent_m_s": 1.3390839874744416,
+      "climb_s": 1.467741847038269,
+      "descent_s": 1.9354838132858276,
+      "flight_path_angle_deg": 50.01667366027832,
+      "height_rmse_m": 0.04938369411975145,
+      "height_peak_m": 0.09134931564331054,
+      "vertical_speed_rmse_m_s": 0.06469966024160385,
+      "vertical_speed_peak_m_s": 0.13917468786239623,
+      "vertical_accel_peak_m_s2": 1.849171370267868,
+      "fore_aft_gap_peak_m": 0.21399853229522706,
+      "left_right_gap_peak_m": 0.01126645803451538,
+      "net_pitch_peak_deg": 13.370558261871338,
+      "actual_roll_min_deg": -0.9704785019159317,
+      "actual_roll_max_deg": 0.5152871385216713,
+      "pitch_rmse_deg": 3.35292192697525,
+      "roll_rmse_deg": 0.46321442276239394,
+      "plane_sag_mean_m": 0.3901379182934761,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.4887760266661644,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6956885784864426,
+      "flight_attachment_max_m": 0.07673460021615028,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.9106439113616943,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2309417724609375,
+      "recovery_distance_m": 0.24513499736785888,
+      "tilt_onset_delay_s": 0.1572580337524414,
+      "assembly_ceiling_peak_m": 7.64781231880188
+    },
+    "worst_attachment_m": 0.07724127173423767,
+    "reference_climb_m_s": 1.6000000000000016,
+    "reference_descent_m_s": 1.3000000000000007,
+    "reference_path": "holdout/B16/empty/zero/trajectory.json",
+    "episode_path": "holdout/B16/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "B16",
+    "payload": "loaded",
+    "method": "equal",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.6666020154953003,
+        1.66688072681427
+      ],
+      "actual_descent_m_s": [
+        1.3422857522964478,
+        1.3424596786499023
+      ],
+      "climb_s": [
+        1.467741847038269,
+        1.467741847038269
+      ],
+      "descent_s": [
+        1.919354796409607,
+        1.919354796409607
+      ],
+      "flight_path_angle_deg": [
+        48.1525993347168,
+        48.199520111083984
+      ],
+      "height_rmse_m": [
+        0.04745948314666748,
+        0.047990281134843826
+      ],
+      "height_peak_m": [
+        0.0810995101928711,
+        0.08214712142944336
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.06695830076932907,
+        0.06709586828947067
+      ],
+      "vertical_speed_peak_m_s": [
+        0.16310322284698486,
+        0.163560152053833
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.017913818359375,
+        2.0214614868164062
+      ],
+      "fore_aft_gap_peak_m": [
+        0.05816793441772461,
+        0.05991172790527344
+      ],
+      "left_right_gap_peak_m": [
+        0.0306551456451416,
+        0.03935575485229492
+      ],
+      "net_pitch_peak_deg": [
+        5.1342902183532715,
+        5.207073211669922
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.1717042922973633
+      ],
+      "actual_roll_max_deg": [
+        -0.4194492697715759,
+        -0.28983786702156067
+      ],
+      "pitch_rmse_deg": [
+        4.111223220825195,
+        4.1792778968811035
+      ],
+      "roll_rmse_deg": [
+        1.524410367012024,
+        1.9688398838043213
+      ],
+      "plane_sag_mean_m": [
+        0.39518365263938904,
+        0.3966832160949707
+      ],
+      "plane_sag_peak_m": [
+        0.4187980592250824,
+        0.42038148641586304
+      ],
+      "minimum_projected_area_m2": [
+        0.40646985173225403,
+        0.4178245961666107
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.6944555640220642,
+        0.695365309715271
+      ],
+      "flight_attachment_max_m": [
+        0.07647637277841568,
+        0.07686672359704971
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9131906032562256,
+        0.91434645652771
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2309417724609375,
+        0.2309417724609375
+      ],
+      "recovery_distance_m": [
+        0.2409677505493164,
+        0.24154949188232422
+      ],
+      "tilt_onset_delay_s": [
+        0.0,
+        0.0
+      ],
+      "assembly_ceiling_peak_m": [
+        7.579466342926025,
+        7.581218242645264
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.6667199075222014,
+      "actual_descent_m_s": 1.3423690855503083,
+      "climb_s": 1.467741847038269,
+      "descent_s": 1.919354796409607,
+      "flight_path_angle_deg": 48.18098087310791,
+      "height_rmse_m": 0.04781452100723982,
+      "height_peak_m": 0.0817763328552246,
+      "vertical_speed_rmse_m_s": 0.06702982448041439,
+      "vertical_speed_peak_m_s": 0.1632761687040329,
+      "vertical_accel_peak_m_s2": 2.019136106967926,
+      "fore_aft_gap_peak_m": 0.05928107500076294,
+      "left_right_gap_peak_m": 0.0335202693939209,
+      "net_pitch_peak_deg": 5.178881764411926,
+      "actual_roll_min_deg": -3.732940649986267,
+      "actual_roll_max_deg": -0.3420199453830719,
+      "pitch_rmse_deg": 4.149159455299378,
+      "roll_rmse_deg": 1.6865760147571565,
+      "plane_sag_mean_m": 0.39563740491867067,
+      "plane_sag_peak_m": 0.41944912672042844,
+      "minimum_projected_area_m2": 0.41487921625375745,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.6950201153755188,
+      "flight_attachment_max_m": 0.07663919851183891,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9136905193328857,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2309417724609375,
+      "recovery_distance_m": 0.24124855995178224,
+      "tilt_onset_delay_s": 0.0,
+      "assembly_ceiling_peak_m": 7.58011474609375
+    },
+    "worst_attachment_m": 0.07686672359704971,
+    "reference_climb_m_s": 1.6000000000000016,
+    "reference_descent_m_s": 1.3000000000000007,
+    "reference_path": "holdout/B16/loaded/equal/trajectory.json",
+    "episode_path": "holdout/B16/loaded/equal/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "B16",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.6752501726150513,
+        1.676082968711853
+      ],
+      "actual_descent_m_s": [
+        1.3454136848449707,
+        1.3462964296340942
+      ],
+      "climb_s": [
+        1.467741847038269,
+        1.467741847038269
+      ],
+      "descent_s": [
+        1.9354838132858276,
+        1.9354838132858276
+      ],
+      "flight_path_angle_deg": [
+        50.34250259399414,
+        50.49302291870117
+      ],
+      "height_rmse_m": [
+        0.04806116595864296,
+        0.04833453148603439
+      ],
+      "height_peak_m": [
+        0.0867772102355957,
+        0.08773136138916016
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.06968683004379272,
+        0.069881372153759
+      ],
+      "vertical_speed_peak_m_s": [
+        0.15935862064361572,
+        0.16013240814208984
+      ],
+      "vertical_accel_peak_m_s2": [
+        1.9823447465896606,
+        1.9866832494735718
+      ],
+      "fore_aft_gap_peak_m": [
+        0.17580389976501465,
+        0.18253660202026367
+      ],
+      "left_right_gap_peak_m": [
+        0.03644824028015137,
+        0.04564166069030762
+      ],
+      "net_pitch_peak_deg": [
+        10.577963829040527,
+        11.252198219299316
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.2266685962677
+      ],
+      "actual_roll_max_deg": [
+        -1.6976683139801025,
+        -0.9566076993942261
+      ],
+      "pitch_rmse_deg": [
+        5.556330680847168,
+        5.766650676727295
+      ],
+      "roll_rmse_deg": [
+        1.9036105871200562,
+        2.93495774269104
+      ],
+      "plane_sag_mean_m": [
+        0.3986322283744812,
+        0.40011054277420044
+      ],
+      "plane_sag_peak_m": [
+        0.41879749298095703,
+        0.4203813374042511
+      ],
+      "minimum_projected_area_m2": [
+        0.40646880865097046,
+        0.41783976554870605
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7019852995872498,
+        0.7027353048324585
+      ],
+      "flight_attachment_max_m": [
+        0.08697949349880219,
+        0.08752579241991043
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9171731472015381,
+        0.9182679653167725
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2309417724609375,
+        0.2309417724609375
+      ],
+      "recovery_distance_m": [
+        0.23517465591430664,
+        0.23662567138671875
+      ],
+      "tilt_onset_delay_s": [
+        0.23790264129638672,
+        0.23790264129638672
+      ],
+      "assembly_ceiling_peak_m": [
+        7.647299766540527,
+        7.651191711425781
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.6756022274494171,
+      "actual_descent_m_s": 1.3459149062633515,
+      "climb_s": 1.467741847038269,
+      "descent_s": 1.9354838132858276,
+      "flight_path_angle_deg": 50.38626842498779,
+      "height_rmse_m": 0.048203897476196286,
+      "height_peak_m": 0.08727271556854248,
+      "vertical_speed_rmse_m_s": 0.06978830508887768,
+      "vertical_speed_peak_m_s": 0.1596546947956085,
+      "vertical_accel_peak_m_s2": 1.9840590834617615,
+      "fore_aft_gap_peak_m": 0.1801331162452698,
+      "left_right_gap_peak_m": 0.0419042706489563,
+      "net_pitch_peak_deg": 10.99027214050293,
+      "actual_roll_min_deg": -3.7360417246818542,
+      "actual_roll_max_deg": -1.3317450046539308,
+      "pitch_rmse_deg": 5.656423854827881,
+      "roll_rmse_deg": 2.47781121134758,
+      "plane_sag_mean_m": 0.3993762135505676,
+      "plane_sag_peak_m": 0.41944883614778516,
+      "minimum_projected_area_m2": 0.41488191932439805,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7024109840393067,
+      "flight_attachment_max_m": 0.08716742806136608,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9179131984710693,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2309417724609375,
+      "recovery_distance_m": 0.23602573871612548,
+      "tilt_onset_delay_s": 0.23790264129638672,
+      "assembly_ceiling_peak_m": 7.649225211143493
+    },
+    "worst_attachment_m": 0.08752579241991043,
+    "reference_climb_m_s": 1.6000000000000016,
+    "reference_descent_m_s": 1.3000000000000007,
+    "reference_path": "holdout/B16/loaded/zero/trajectory.json",
+    "episode_path": "holdout/B16/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C16",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.6448848247528076,
+        1.6470258235931396
+      ],
+      "actual_descent_m_s": [
+        1.4678725004196167,
+        1.46820867061615
+      ],
+      "climb_s": [
+        1.419354796409607,
+        1.419354796409607
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        49.51338577270508,
+        49.54684066772461
+      ],
+      "height_rmse_m": [
+        0.048092082142829895,
+        0.04820215702056885
+      ],
+      "height_peak_m": [
+        0.09442424774169922,
+        0.0945730209350586
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.0731261745095253,
+        0.07356858253479004
+      ],
+      "vertical_speed_peak_m_s": [
+        0.16237390041351318,
+        0.16326093673706055
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.002559185028076,
+        2.0221376419067383
+      ],
+      "fore_aft_gap_peak_m": [
+        0.21384811401367188,
+        0.21418190002441406
+      ],
+      "left_right_gap_peak_m": [
+        0.23656558990478516,
+        0.23844099044799805
+      ],
+      "net_pitch_peak_deg": [
+        13.659860610961914,
+        13.682784080505371
+      ],
+      "actual_roll_min_deg": [
+        -1.057691216468811,
+        -0.7616599202156067
+      ],
+      "actual_roll_max_deg": [
+        15.003461837768555,
+        15.130387306213379
+      ],
+      "pitch_rmse_deg": [
+        3.321436882019043,
+        3.3402717113494873
+      ],
+      "roll_rmse_deg": [
+        1.912975549697876,
+        1.9624091386795044
+      ],
+      "plane_sag_mean_m": [
+        0.38772863149642944,
+        0.3878450095653534
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.4883524775505066,
+        0.4893198013305664
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7066391706466675,
+        0.7072171568870544
+      ],
+      "flight_attachment_max_m": [
+        0.08663000911474228,
+        0.08723233640193939
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9096200466156006,
+        0.9097955226898193
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.2466120719909668,
+        0.24755191802978516
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ],
+      "assembly_ceiling_peak_m": [
+        7.552185535430908,
+        7.55283260345459
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.6460583806037903,
+      "actual_descent_m_s": 1.468060040473938,
+      "climb_s": 1.419354796409607,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 49.529715347290036,
+      "height_rmse_m": 0.04815593715757131,
+      "height_peak_m": 0.0944892406463623,
+      "vertical_speed_rmse_m_s": 0.0733749408274889,
+      "vertical_speed_peak_m_s": 0.16287569999694823,
+      "vertical_accel_peak_m_s2": 2.0140191197395323,
+      "fore_aft_gap_peak_m": 0.21398837566375734,
+      "left_right_gap_peak_m": 0.23764735460281372,
+      "net_pitch_peak_deg": 13.672614336013794,
+      "actual_roll_min_deg": -0.9335720658302307,
+      "actual_roll_max_deg": 15.07568850517273,
+      "pitch_rmse_deg": 3.3346226692199705,
+      "roll_rmse_deg": 1.9420014441013336,
+      "plane_sag_mean_m": 0.38779098987579347,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.4887729659676552,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7069570660591126,
+      "flight_attachment_max_m": 0.08697471506893635,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.9097102642059326,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.2471458673477173,
+      "tilt_onset_delay_s": 0.1572580337524414,
+      "assembly_ceiling_peak_m": 7.55249514579773
+    },
+    "worst_attachment_m": 0.08723233640193939,
+    "reference_climb_m_s": 1.6000000000000019,
+    "reference_descent_m_s": 1.4399999999777768,
+    "reference_path": "holdout/C16/empty/zero/trajectory.json",
+    "episode_path": "holdout/C16/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C16",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.6448453664779663,
+        1.6503362655639648
+      ],
+      "actual_descent_m_s": [
+        1.4625370502471924,
+        1.463843584060669
+      ],
+      "climb_s": [
+        1.419354796409607,
+        1.419354796409607
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        49.64799499511719,
+        49.74738693237305
+      ],
+      "height_rmse_m": [
+        0.04639777913689613,
+        0.04722651094198227
+      ],
+      "height_peak_m": [
+        0.08873796463012695,
+        0.09154129028320312
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.07817202061414719,
+        0.07889434695243835
+      ],
+      "vertical_speed_peak_m_s": [
+        0.1904071569442749,
+        0.1933736801147461
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.1833572387695312,
+        2.1969897747039795
+      ],
+      "fore_aft_gap_peak_m": [
+        0.17778635025024414,
+        0.18146371841430664
+      ],
+      "left_right_gap_peak_m": [
+        0.21903705596923828,
+        0.22729825973510742
+      ],
+      "net_pitch_peak_deg": [
+        10.433571815490723,
+        11.544357299804688
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.1716885566711426
+      ],
+      "actual_roll_max_deg": [
+        12.95096492767334,
+        13.842733383178711
+      ],
+      "pitch_rmse_deg": [
+        5.430548667907715,
+        5.762892723083496
+      ],
+      "roll_rmse_deg": [
+        2.6860499382019043,
+        3.5236728191375732
+      ],
+      "plane_sag_mean_m": [
+        0.3949625790119171,
+        0.3986068069934845
+      ],
+      "plane_sag_peak_m": [
+        0.4187983274459839,
+        0.42038148641586304
+      ],
+      "minimum_projected_area_m2": [
+        0.4064624309539795,
+        0.417829304933548
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7126922011375427,
+        0.7134849429130554
+      ],
+      "flight_attachment_max_m": [
+        0.0955393984913826,
+        0.0969044417142868
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9123132228851318,
+        0.9181268215179443
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.2376995086669922,
+        0.24218320846557617
+      ],
+      "tilt_onset_delay_s": [
+        0.2056446075439453,
+        0.23790264129638672
+      ],
+      "assembly_ceiling_peak_m": [
+        7.512487411499023,
+        7.522881507873535
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.6477998435497283,
+      "actual_descent_m_s": 1.4632418692111968,
+      "climb_s": 1.419354796409607,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 49.70606861114502,
+      "height_rmse_m": 0.04683926459401846,
+      "height_peak_m": 0.09050710201263427,
+      "vertical_speed_rmse_m_s": 0.07848661467432975,
+      "vertical_speed_peak_m_s": 0.1915605843067169,
+      "vertical_accel_peak_m_s2": 2.188274347782135,
+      "fore_aft_gap_peak_m": 0.18016899824142457,
+      "left_right_gap_peak_m": 0.224396812915802,
+      "net_pitch_peak_deg": 11.19708342552185,
+      "actual_roll_min_deg": -3.731681752204895,
+      "actual_roll_max_deg": 13.560766649246215,
+      "pitch_rmse_deg": 5.557875680923462,
+      "roll_rmse_deg": 2.9893798351287844,
+      "plane_sag_mean_m": 0.39661284238100053,
+      "plane_sag_peak_m": 0.41944895386695863,
+      "minimum_projected_area_m2": 0.41487700045108794,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7131428867578506,
+      "flight_attachment_max_m": 0.09626816622912884,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9147990703582763,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.24064238071441652,
+      "tilt_onset_delay_s": 0.23628973960876465,
+      "assembly_ceiling_peak_m": 7.519487643241883
+    },
+    "worst_attachment_m": 0.0969044417142868,
+    "reference_climb_m_s": 1.6000000000000019,
+    "reference_descent_m_s": 1.4399999999777768,
+    "reference_path": "holdout/C16/loaded/zero/trajectory.json",
+    "episode_path": "holdout/C16/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C18",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.8449914455413818,
+        1.8468331098556519
+      ],
+      "actual_descent_m_s": [
+        1.6509556770324707,
+        1.651262879371643
+      ],
+      "climb_s": [
+        1.419354796409607,
+        1.419354796409607
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        52.88823699951172,
+        52.925899505615234
+      ],
+      "height_rmse_m": [
+        0.052984826266765594,
+        0.053089335560798645
+      ],
+      "height_peak_m": [
+        0.1031026840209961,
+        0.10326766967773438
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.08142460137605667,
+        0.0818229392170906
+      ],
+      "vertical_speed_peak_m_s": [
+        0.18136703968048096,
+        0.18211448192596436
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.2406113147735596,
+        2.260012626647949
+      ],
+      "fore_aft_gap_peak_m": [
+        0.21655726432800293,
+        0.21690106391906738
+      ],
+      "left_right_gap_peak_m": [
+        0.2362537384033203,
+        0.23810768127441406
+      ],
+      "net_pitch_peak_deg": [
+        13.816826820373535,
+        13.840170860290527
+      ],
+      "actual_roll_min_deg": [
+        -1.057691216468811,
+        -0.7616599202156067
+      ],
+      "actual_roll_max_deg": [
+        14.980024337768555,
+        15.105299949645996
+      ],
+      "pitch_rmse_deg": [
+        3.337355852127075,
+        3.3562562465667725
+      ],
+      "roll_rmse_deg": [
+        1.9250400066375732,
+        1.9735405445098877
+      ],
+      "plane_sag_mean_m": [
+        0.38766753673553467,
+        0.387783020734787
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.4883524775505066,
+        0.4893198013305664
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7138991951942444,
+        0.7145018577575684
+      ],
+      "flight_attachment_max_m": [
+        0.08808818459510803,
+        0.088717520236969
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9096391201019287,
+        0.9098031520843506
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.24619245529174805,
+        0.24732160568237305
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ],
+      "assembly_ceiling_peak_m": [
+        7.946017742156982,
+        7.946690559387207
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.8460525810718535,
+      "actual_descent_m_s": 1.6511385023593903,
+      "climb_s": 1.419354796409607,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 52.905999946594235,
+      "height_rmse_m": 0.05304347388446331,
+      "height_peak_m": 0.10316810607910157,
+      "vertical_speed_rmse_m_s": 0.08164948932826518,
+      "vertical_speed_peak_m_s": 0.18183351159095765,
+      "vertical_accel_peak_m_s2": 2.2518463373184203,
+      "fore_aft_gap_peak_m": 0.2166961669921875,
+      "left_right_gap_peak_m": 0.2373284101486206,
+      "net_pitch_peak_deg": 13.828490829467773,
+      "actual_roll_min_deg": -0.9335720658302307,
+      "actual_roll_max_deg": 15.051491928100585,
+      "pitch_rmse_deg": 3.350578474998474,
+      "roll_rmse_deg": 1.95337735414505,
+      "plane_sag_mean_m": 0.3877293676137924,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.4887729659676552,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7142225801944733,
+      "flight_attachment_max_m": 0.08844028748571872,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.9097268581390381,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.246854567527771,
+      "tilt_onset_delay_s": 0.1572580337524414,
+      "assembly_ceiling_peak_m": 7.946329474449158
+    },
+    "worst_attachment_m": 0.088717520236969,
+    "reference_climb_m_s": 1.8000000000000012,
+    "reference_descent_m_s": 1.6199999999749994,
+    "reference_path": "holdout/C18/empty/zero/trajectory.json",
+    "episode_path": "holdout/C18/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C18",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        1.8446733951568604,
+        1.8499609231948853
+      ],
+      "actual_descent_m_s": [
+        1.6456005573272705,
+        1.6470005512237549
+      ],
+      "climb_s": [
+        1.419354796409607,
+        1.419354796409607
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        53.04220199584961,
+        53.118560791015625
+      ],
+      "height_rmse_m": [
+        0.05181233212351799,
+        0.052620384842157364
+      ],
+      "height_peak_m": [
+        0.09803009033203125,
+        0.10085344314575195
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.08651451766490936,
+        0.08725100755691528
+      ],
+      "vertical_speed_peak_m_s": [
+        0.21012699604034424,
+        0.21321094036102295
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.4200494289398193,
+        2.4334418773651123
+      ],
+      "fore_aft_gap_peak_m": [
+        0.1778402328491211,
+        0.1844954490661621
+      ],
+      "left_right_gap_peak_m": [
+        0.21867156028747559,
+        0.22690773010253906
+      ],
+      "net_pitch_peak_deg": [
+        10.61769962310791,
+        11.72760009765625
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.1716885566711426
+      ],
+      "actual_roll_max_deg": [
+        12.943604469299316,
+        13.828110694885254
+      ],
+      "pitch_rmse_deg": [
+        5.438806533813477,
+        5.7705512046813965
+      ],
+      "roll_rmse_deg": [
+        2.692284107208252,
+        3.521693229675293
+      ],
+      "plane_sag_mean_m": [
+        0.3948522210121155,
+        0.3985363841056824
+      ],
+      "plane_sag_peak_m": [
+        0.4187983274459839,
+        0.42038148641586304
+      ],
+      "minimum_projected_area_m2": [
+        0.4064624309539795,
+        0.417829304933548
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7199678421020508,
+        0.7207179665565491
+      ],
+      "flight_attachment_max_m": [
+        0.09717634320259094,
+        0.09849314391613007
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9123513698577881,
+        0.9183022975921631
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2412891387939453,
+        0.2412891387939453
+      ],
+      "recovery_distance_m": [
+        0.2372450828552246,
+        0.2417740821838379
+      ],
+      "tilt_onset_delay_s": [
+        0.2056446075439453,
+        0.23790264129638672
+      ],
+      "assembly_ceiling_peak_m": [
+        7.907211780548096,
+        7.917731285095215
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 1.8474481284618378,
+      "actual_descent_m_s": 1.6463071584701539,
+      "climb_s": 1.419354796409607,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 53.08327465057373,
+      "height_rmse_m": 0.052245451509952544,
+      "height_peak_m": 0.0998072624206543,
+      "vertical_speed_rmse_m_s": 0.0868519451469183,
+      "vertical_speed_peak_m_s": 0.2113189399242401,
+      "vertical_accel_peak_m_s2": 2.4244943618774415,
+      "fore_aft_gap_peak_m": 0.1822576642036438,
+      "left_right_gap_peak_m": 0.22401529550552368,
+      "net_pitch_peak_deg": 11.377541875839233,
+      "actual_roll_min_deg": -3.731681752204895,
+      "actual_roll_max_deg": 13.549511003494263,
+      "pitch_rmse_deg": 5.5677266120910645,
+      "roll_rmse_deg": 2.991955029964447,
+      "plane_sag_mean_m": 0.3965217709541321,
+      "plane_sag_peak_m": 0.41944895386695863,
+      "minimum_projected_area_m2": 0.41487700045108794,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7203899681568146,
+      "flight_attachment_max_m": 0.09789761677384376,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9148349285125732,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2412891387939453,
+      "recovery_distance_m": 0.2402782440185547,
+      "tilt_onset_delay_s": 0.23628973960876465,
+      "assembly_ceiling_peak_m": 7.914329624176025
+    },
+    "worst_attachment_m": 0.09849314391613007,
+    "reference_climb_m_s": 1.8000000000000012,
+    "reference_descent_m_s": 1.6199999999749994,
+    "reference_path": "holdout/C18/loaded/zero/trajectory.json",
+    "episode_path": "holdout/C18/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20",
+    "payload": "empty",
+    "method": "equal",
+    "complete": 0,
+    "passed_gates": 0,
+    "first_failures": {
+      "assembly_above_8m_ceiling": 20
+    },
+    "first_failure_time_range_s": [
+      11.419354838709678,
+      11.419354838709678
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0557146072387695,
+        2.0572571754455566
+      ],
+      "actual_descent_m_s": [
+        -0.0023276612628251314,
+        -0.0018060608999803662
+      ],
+      "climb_s": [
+        1.4516128301620483,
+        1.4516128301620483
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        53.82579040527344,
+        53.854820251464844
+      ],
+      "height_rmse_m": [
+        0.03943083807826042,
+        0.03953293338418007
+      ],
+      "height_peak_m": [
+        0.07651114463806152,
+        0.07661652565002441
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.09567280858755112,
+        0.0965692475438118
+      ],
+      "vertical_speed_peak_m_s": [
+        0.19537746906280518,
+        0.19668352603912354
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.4300124645233154,
+        2.454587459564209
+      ],
+      "fore_aft_gap_peak_m": [
+        0.04997658729553223,
+        0.050595760345458984
+      ],
+      "left_right_gap_peak_m": [
+        0.06323051452636719,
+        0.06497550010681152
+      ],
+      "net_pitch_peak_deg": [
+        3.7145957946777344,
+        3.7578940391540527
+      ],
+      "actual_roll_min_deg": [
+        -3.628744125366211,
+        -3.4366047382354736
+      ],
+      "actual_roll_max_deg": [
+        3.781590223312378,
+        3.919539451599121
+      ],
+      "pitch_rmse_deg": [
+        3.331449508666992,
+        3.3493831157684326
+      ],
+      "roll_rmse_deg": [
+        2.0566139221191406,
+        2.148611545562744
+      ],
+      "plane_sag_mean_m": [
+        0.39134299755096436,
+        0.39157113432884216
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48834264278411865,
+        0.4893057942390442
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7101850509643555,
+        0.7108117341995239
+      ],
+      "flight_attachment_max_m": [
+        0.08346938341856003,
+        0.08459873497486115
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.0,
+        0.0
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.0,
+        0.0
+      ],
+      "recovery_distance_m": [
+        0.0,
+        0.0
+      ],
+      "tilt_onset_delay_s": [
+        0.0,
+        0.0
+      ],
+      "assembly_ceiling_peak_m": [
+        8.012466430664062,
+        8.01291561126709
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.056643915176392,
+      "actual_descent_m_s": -0.0021409497363492846,
+      "climb_s": 1.4516128301620483,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 53.8419921875,
+      "height_rmse_m": 0.039499923959374426,
+      "height_peak_m": 0.07657498121261597,
+      "vertical_speed_rmse_m_s": 0.09619063138961792,
+      "vertical_speed_peak_m_s": 0.19612208008766174,
+      "vertical_accel_peak_m_s2": 2.4442208766937257,
+      "fore_aft_gap_peak_m": 0.05030442476272583,
+      "left_right_gap_peak_m": 0.06422340869903564,
+      "net_pitch_peak_deg": 3.742068588733673,
+      "actual_roll_min_deg": -3.551433098316193,
+      "actual_roll_max_deg": 3.854953169822693,
+      "pitch_rmse_deg": 3.343629777431488,
+      "roll_rmse_deg": 2.1100680112838743,
+      "plane_sag_mean_m": 0.3914631247520447,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.48876539021730425,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7105376780033111,
+      "flight_attachment_max_m": 0.08411016836762428,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.0,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.0,
+      "recovery_distance_m": 0.0,
+      "tilt_onset_delay_s": 0.0,
+      "assembly_ceiling_peak_m": 8.012756443023681
+    },
+    "worst_attachment_m": 0.08459873497486115,
+    "reference_climb_m_s": 2.0000000000000036,
+    "reference_descent_m_s": 1.8468741020355177,
+    "reference_path": "holdout/C20/empty/equal/trajectory.json",
+    "episode_path": "holdout/C20/empty/equal/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20",
+    "payload": "empty",
+    "method": "old",
+    "complete": 0,
+    "passed_gates": 0,
+    "first_failures": {
+      "assembly_above_8m_ceiling": 20
+    },
+    "first_failure_time_range_s": [
+      11.29032258064516,
+      11.29032258064516
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0515801906585693,
+        2.0519659519195557
+      ],
+      "actual_descent_m_s": [
+        -0.002446045633405447,
+        -0.001998980063945055
+      ],
+      "climb_s": [
+        1.4354838132858276,
+        1.4354838132858276
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        55.8875617980957,
+        55.92351150512695
+      ],
+      "height_rmse_m": [
+        0.03540990129113197,
+        0.03554424270987511
+      ],
+      "height_peak_m": [
+        0.0687253475189209,
+        0.06893014907836914
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.09512696415185928,
+        0.09589214622974396
+      ],
+      "vertical_speed_peak_m_s": [
+        0.1860274076461792,
+        0.1867135763168335
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.3972039222717285,
+        2.4160287380218506
+      ],
+      "fore_aft_gap_peak_m": [
+        0.19937944412231445,
+        0.19958186149597168
+      ],
+      "left_right_gap_peak_m": [
+        0.23315787315368652,
+        0.23495793342590332
+      ],
+      "net_pitch_peak_deg": [
+        11.698722839355469,
+        11.741345405578613
+      ],
+      "actual_roll_min_deg": [
+        -1.0762985944747925,
+        -0.7918953895568848
+      ],
+      "actual_roll_max_deg": [
+        14.700889587402344,
+        14.824795722961426
+      ],
+      "pitch_rmse_deg": [
+        4.29330587387085,
+        4.319878578186035
+      ],
+      "roll_rmse_deg": [
+        2.533924102783203,
+        2.6211652755737305
+      ],
+      "plane_sag_mean_m": [
+        0.3907875418663025,
+        0.39105620980262756
+      ],
+      "plane_sag_peak_m": [
+        0.41010698676109314,
+        0.41022560000419617
+      ],
+      "minimum_projected_area_m2": [
+        0.48855751752853394,
+        0.48955756425857544
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7184426784515381,
+        0.7190396189689636
+      ],
+      "flight_attachment_max_m": [
+        0.08858263492584229,
+        0.08919312059879303
+      ],
+      "gate_1_clearance_m": [
+        0.16125279664993286,
+        0.1636865735054016
+      ],
+      "gate_2_clearance_m": [
+        0.0,
+        0.0
+      ],
+      "spacing_min_m": [
+        0.6584596037864685,
+        0.6605749726295471
+      ],
+      "recovery_s": [
+        0.0,
+        0.0
+      ],
+      "recovery_distance_m": [
+        0.0,
+        0.0
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ],
+      "assembly_ceiling_peak_m": [
+        8.011935234069824,
+        8.012748718261719
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.0518243670463563,
+      "actual_descent_m_s": -0.0022834245464764535,
+      "climb_s": 1.4354838132858276,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 55.90730094909668,
+      "height_rmse_m": 0.035501853749156,
+      "height_peak_m": 0.06886168718338012,
+      "vertical_speed_rmse_m_s": 0.09556232914328575,
+      "vertical_speed_peak_m_s": 0.1864391565322876,
+      "vertical_accel_peak_m_s2": 2.4078628182411195,
+      "fore_aft_gap_peak_m": 0.19944469928741454,
+      "left_right_gap_peak_m": 0.23418538570404052,
+      "net_pitch_peak_deg": 11.71546654701233,
+      "actual_roll_min_deg": -0.9564540833234787,
+      "actual_roll_max_deg": 14.770957899093627,
+      "pitch_rmse_deg": 4.3113789558410645,
+      "roll_rmse_deg": 2.584772300720215,
+      "plane_sag_mean_m": 0.39092687219381334,
+      "plane_sag_peak_m": 0.41019092947244645,
+      "minimum_projected_area_m2": 0.4890162318944931,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7187623590230942,
+      "flight_attachment_max_m": 0.08892442770302296,
+      "gate_1_clearance_m": 0.16235123872756957,
+      "gate_2_clearance_m": 0.0,
+      "spacing_min_m": 0.6596210181713105,
+      "recovery_s": 0.0,
+      "recovery_distance_m": 0.0,
+      "tilt_onset_delay_s": 0.1572580337524414,
+      "assembly_ceiling_peak_m": 8.012262630462647
+    },
+    "worst_attachment_m": 0.08919312059879303,
+    "reference_climb_m_s": 2.0000000000000036,
+    "reference_descent_m_s": 1.8468741020355177,
+    "reference_path": "holdout/C20/empty/old/trajectory.json",
+    "episode_path": "holdout/C20/empty/old/holdout.csv",
+    "checkpoint_sha256": "fc4fb81bef5d9a245e7d0ca0ddc1be6be7383af99fed6ae3339fc13e8f3e6caa"
+  },
+  {
+    "profile": "C20",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 0,
+    "passed_gates": 0,
+    "first_failures": {
+      "assembly_above_8m_ceiling": 20
+    },
+    "first_failure_time_range_s": [
+      11.29032258064516,
+      11.29032258064516
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0513830184936523,
+        2.051737070083618
+      ],
+      "actual_descent_m_s": [
+        -0.0023276612628251314,
+        -0.0018060608999803662
+      ],
+      "climb_s": [
+        1.4354838132858276,
+        1.4354838132858276
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        55.86846923828125,
+        55.899940490722656
+      ],
+      "height_rmse_m": [
+        0.03841211274266243,
+        0.038519252091646194
+      ],
+      "height_peak_m": [
+        0.07705211639404297,
+        0.0772702693939209
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.0949164628982544,
+        0.09566899389028549
+      ],
+      "vertical_speed_peak_m_s": [
+        0.18590426445007324,
+        0.18642747402191162
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.39559268951416,
+        2.414912700653076
+      ],
+      "fore_aft_gap_peak_m": [
+        0.19924330711364746,
+        0.19951152801513672
+      ],
+      "left_right_gap_peak_m": [
+        0.2330913543701172,
+        0.23489832878112793
+      ],
+      "net_pitch_peak_deg": [
+        11.687394142150879,
+        11.728575706481934
+      ],
+      "actual_roll_min_deg": [
+        -1.057691216468811,
+        -0.7616599202156067
+      ],
+      "actual_roll_max_deg": [
+        14.701041221618652,
+        14.823380470275879
+      ],
+      "pitch_rmse_deg": [
+        4.293802738189697,
+        4.319767951965332
+      ],
+      "roll_rmse_deg": [
+        2.5229997634887695,
+        2.610663890838623
+      ],
+      "plane_sag_mean_m": [
+        0.39082276821136475,
+        0.3910652697086334
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.4883524775505066,
+        0.4893198013305664
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7184370160102844,
+        0.7189952731132507
+      ],
+      "flight_attachment_max_m": [
+        0.08860961347818375,
+        0.08920182287693024
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.0,
+        0.0
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.0,
+        0.0
+      ],
+      "recovery_distance_m": [
+        0.0,
+        0.0
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ],
+      "assembly_ceiling_peak_m": [
+        8.003337860107422,
+        8.004232406616211
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.0516131997108458,
+      "actual_descent_m_s": -0.0021409497363492846,
+      "climb_s": 1.4354838132858276,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 55.88327598571777,
+      "height_rmse_m": 0.038485690206289294,
+      "height_peak_m": 0.07718840837478638,
+      "vertical_speed_rmse_m_s": 0.09535302072763444,
+      "vertical_speed_peak_m_s": 0.1863028287887573,
+      "vertical_accel_peak_m_s2": 2.4067641496658325,
+      "fore_aft_gap_peak_m": 0.19933007955551146,
+      "left_right_gap_peak_m": 0.23411515951156617,
+      "net_pitch_peak_deg": 11.703294658660889,
+      "actual_roll_min_deg": -0.9335720658302307,
+      "actual_roll_max_deg": 14.770144844055176,
+      "pitch_rmse_deg": 4.311534309387207,
+      "roll_rmse_deg": 2.5750787377357485,
+      "plane_sag_mean_m": 0.3909527972340584,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.4887729659676552,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7187405586242676,
+      "flight_attachment_max_m": 0.08893991559743882,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.0,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.0,
+      "recovery_distance_m": 0.0,
+      "tilt_onset_delay_s": 0.1572580337524414,
+      "assembly_ceiling_peak_m": 8.00371494293213
+    },
+    "worst_attachment_m": 0.08920182287693024,
+    "reference_climb_m_s": 2.0000000000000036,
+    "reference_descent_m_s": 1.8468741020355177,
+    "reference_path": "holdout/C20/empty/zero/trajectory.json",
+    "episode_path": "holdout/C20/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20",
+    "payload": "loaded",
+    "method": "equal",
+    "complete": 0,
+    "passed_gates": 0,
+    "first_failures": {
+      "assembly_above_8m_ceiling": 20
+    },
+    "first_failure_time_range_s": [
+      11.403225806451612,
+      11.403225806451612
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0512475967407227,
+        2.0529797077178955
+      ],
+      "actual_descent_m_s": [
+        -0.00042766015394590795,
+        7.597387593705207e-05
+      ],
+      "climb_s": [
+        1.4516128301620483,
+        1.4516128301620483
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        53.771148681640625,
+        53.863792419433594
+      ],
+      "height_rmse_m": [
+        0.04464118555188179,
+        0.04530727490782738
+      ],
+      "height_peak_m": [
+        0.08511853218078613,
+        0.08626508712768555
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.09786476194858551,
+        0.0987362340092659
+      ],
+      "vertical_speed_peak_m_s": [
+        0.22372794151306152,
+        0.22552907466888428
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.5812835693359375,
+        2.594210386276245
+      ],
+      "fore_aft_gap_peak_m": [
+        0.05788302421569824,
+        0.058324575424194336
+      ],
+      "left_right_gap_peak_m": [
+        0.07699418067932129,
+        0.07980728149414062
+      ],
+      "net_pitch_peak_deg": [
+        5.3330078125,
+        5.410736560821533
+      ],
+      "actual_roll_min_deg": [
+        -4.855496883392334,
+        -4.6301655769348145
+      ],
+      "actual_roll_max_deg": [
+        2.9655914306640625,
+        3.3316946029663086
+      ],
+      "pitch_rmse_deg": [
+        4.463557720184326,
+        4.5338544845581055
+      ],
+      "roll_rmse_deg": [
+        2.8467464447021484,
+        3.3051939010620117
+      ],
+      "plane_sag_mean_m": [
+        0.39730092883110046,
+        0.3990420699119568
+      ],
+      "plane_sag_peak_m": [
+        0.4187980592250824,
+        0.42038148641586304
+      ],
+      "minimum_projected_area_m2": [
+        0.40646985173225403,
+        0.4178245961666107
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7152040004730225,
+        0.7160260081291199
+      ],
+      "flight_attachment_max_m": [
+        0.09055867791175842,
+        0.091743603348732
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.0,
+        0.0
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.0,
+        0.0
+      ],
+      "recovery_distance_m": [
+        0.0,
+        0.0
+      ],
+      "tilt_onset_delay_s": [
+        0.0,
+        0.0
+      ],
+      "assembly_ceiling_peak_m": [
+        8.005487442016602,
+        8.006263732910156
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.0522289872169495,
+      "actual_descent_m_s": -0.0002736871698402865,
+      "climb_s": 1.4516128301620483,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 53.830816650390624,
+      "height_rmse_m": 0.04488611333072186,
+      "height_peak_m": 0.0855785608291626,
+      "vertical_speed_rmse_m_s": 0.09836231581866742,
+      "vertical_speed_peak_m_s": 0.22458605766296386,
+      "vertical_accel_peak_m_s2": 2.5882244348526,
+      "fore_aft_gap_peak_m": 0.05807286500930786,
+      "left_right_gap_peak_m": 0.07837928533554077,
+      "net_pitch_peak_deg": 5.369301342964173,
+      "actual_roll_min_deg": -4.742071032524109,
+      "actual_roll_max_deg": 3.140507185459137,
+      "pitch_rmse_deg": 4.503917765617371,
+      "roll_rmse_deg": 3.0112051606178283,
+      "plane_sag_mean_m": 0.3979023426771164,
+      "plane_sag_peak_m": 0.41944912672042844,
+      "minimum_projected_area_m2": 0.41487921625375745,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7156725585460663,
+      "flight_attachment_max_m": 0.09120191223919391,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.0,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.0,
+      "recovery_distance_m": 0.0,
+      "tilt_onset_delay_s": 0.0,
+      "assembly_ceiling_peak_m": 8.005804109573365
+    },
+    "worst_attachment_m": 0.091743603348732,
+    "reference_climb_m_s": 2.0000000000000036,
+    "reference_descent_m_s": 1.8468741020355177,
+    "reference_path": "holdout/C20/loaded/equal/trajectory.json",
+    "episode_path": "holdout/C20/loaded/equal/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20",
+    "payload": "loaded",
+    "method": "old",
+    "complete": 0,
+    "passed_gates": 0,
+    "first_failures": {
+      "assembly_above_8m_ceiling": 20
+    },
+    "first_failure_time_range_s": [
+      11.32258064516129,
+      11.32258064516129
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0470025539398193,
+        2.0509276390075684
+      ],
+      "actual_descent_m_s": [
+        -0.0002954504743684083,
+        8.547610195819288e-05
+      ],
+      "climb_s": [
+        1.4516128301620483,
+        1.4516128301620483
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        56.00178146362305,
+        56.05881881713867
+      ],
+      "height_rmse_m": [
+        0.048613306134939194,
+        0.04913514107465744
+      ],
+      "height_peak_m": [
+        0.09530448913574219,
+        0.09639739990234375
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.0997239351272583,
+        0.10066363215446472
+      ],
+      "vertical_speed_peak_m_s": [
+        0.21695375442504883,
+        0.22049832344055176
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.575525999069214,
+        2.587772846221924
+      ],
+      "fore_aft_gap_peak_m": [
+        0.17634892463684082,
+        0.17910528182983398
+      ],
+      "left_right_gap_peak_m": [
+        0.2165827751159668,
+        0.222733736038208
+      ],
+      "net_pitch_peak_deg": [
+        10.002884864807129,
+        10.143259048461914
+      ],
+      "actual_roll_min_deg": [
+        -4.457584857940674,
+        -3.182884693145752
+      ],
+      "actual_roll_max_deg": [
+        12.82259464263916,
+        13.527554512023926
+      ],
+      "pitch_rmse_deg": [
+        6.390094757080078,
+        6.5386738777160645
+      ],
+      "roll_rmse_deg": [
+        3.67594575881958,
+        4.1277971267700195
+      ],
+      "plane_sag_mean_m": [
+        0.3987402617931366,
+        0.4005078375339508
+      ],
+      "plane_sag_peak_m": [
+        0.4187934398651123,
+        0.42025724053382874
+      ],
+      "minimum_projected_area_m2": [
+        0.4096570909023285,
+        0.41774141788482666
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.003246753243729472
+      ],
+      "peak_rotor_fraction": [
+        0.7246769070625305,
+        0.7255128026008606
+      ],
+      "flight_attachment_max_m": [
+        0.0978836715221405,
+        0.0991416946053505
+      ],
+      "gate_1_clearance_m": [
+        0.1645410656929016,
+        0.16623860597610474
+      ],
+      "gate_2_clearance_m": [
+        0.0,
+        0.0
+      ],
+      "spacing_min_m": [
+        0.6508550643920898,
+        0.6538615822792053
+      ],
+      "recovery_s": [
+        0.0,
+        0.0
+      ],
+      "recovery_distance_m": [
+        0.0,
+        0.0
+      ],
+      "tilt_onset_delay_s": [
+        0.23790264129638672,
+        0.23790264129638672
+      ],
+      "assembly_ceiling_peak_m": [
+        8.001619338989258,
+        8.008431434631348
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.0487836956977845,
+      "actual_descent_m_s": -0.0001749983763147611,
+      "climb_s": 1.4516128301620483,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 56.03052158355713,
+      "height_rmse_m": 0.04885185919702053,
+      "height_peak_m": 0.09592571258544921,
+      "vertical_speed_rmse_m_s": 0.1002154503017664,
+      "vertical_speed_peak_m_s": 0.21849290728569032,
+      "vertical_accel_peak_m_s2": 2.582101011276245,
+      "fore_aft_gap_peak_m": 0.17738041877746583,
+      "left_right_gap_peak_m": 0.22032128572463988,
+      "net_pitch_peak_deg": 10.073593711853027,
+      "actual_roll_min_deg": -3.7743864178657534,
+      "actual_roll_max_deg": 13.249452686309814,
+      "pitch_rmse_deg": 6.438383150100708,
+      "roll_rmse_deg": 3.871264028549194,
+      "plane_sag_mean_m": 0.39940474182367325,
+      "plane_sag_peak_m": 0.4195083320140839,
+      "minimum_projected_area_m2": 0.41478571444749834,
+      "coupling_saturation_ratio": 0.0013528138515539467,
+      "peak_rotor_fraction": 0.7251454025506974,
+      "flight_attachment_max_m": 0.09862876646220683,
+      "gate_1_clearance_m": 0.165439236164093,
+      "gate_2_clearance_m": 0.0,
+      "spacing_min_m": 0.6522526264190673,
+      "recovery_s": 0.0,
+      "recovery_distance_m": 0.0,
+      "tilt_onset_delay_s": 0.23790264129638672,
+      "assembly_ceiling_peak_m": 8.005704927444459
+    },
+    "worst_attachment_m": 0.0991416946053505,
+    "reference_climb_m_s": 2.0000000000000036,
+    "reference_descent_m_s": 1.8468741020355177,
+    "reference_path": "holdout/C20/loaded/old/trajectory.json",
+    "episode_path": "holdout/C20/loaded/old/holdout.csv",
+    "checkpoint_sha256": "9303d71e2efd0a6ed76a39f59e2988904eefc776c7021fa1d1b38b933d10e1a2"
+  },
+  {
+    "profile": "C20",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 0,
+    "passed_gates": 0,
+    "first_failures": {
+      "assembly_above_8m_ceiling": 20
+    },
+    "first_failure_time_range_s": [
+      11.32258064516129,
+      11.32258064516129
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        2.047112464904785,
+        2.050947666168213
+      ],
+      "actual_descent_m_s": [
+        -0.0004278571577742696,
+        7.58213791414164e-05
+      ],
+      "climb_s": [
+        1.4516128301620483,
+        1.4516128301620483
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        56.00961685180664,
+        56.06993865966797
+      ],
+      "height_rmse_m": [
+        0.04367521032691002,
+        0.04419584572315216
+      ],
+      "height_peak_m": [
+        0.08767509460449219,
+        0.08884882926940918
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.09963659942150116,
+        0.10059460252523422
+      ],
+      "vertical_speed_peak_m_s": [
+        0.21690869331359863,
+        0.2203272581100464
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.5746612548828125,
+        2.5886006355285645
+      ],
+      "fore_aft_gap_peak_m": [
+        0.1764206886291504,
+        0.18023371696472168
+      ],
+      "left_right_gap_peak_m": [
+        0.21467256546020508,
+        0.223189115524292
+      ],
+      "net_pitch_peak_deg": [
+        10.017268180847168,
+        10.192420959472656
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.1716885566711426
+      ],
+      "actual_roll_max_deg": [
+        12.663372039794922,
+        13.546605110168457
+      ],
+      "pitch_rmse_deg": [
+        6.3836894035339355,
+        6.579092025756836
+      ],
+      "roll_rmse_deg": [
+        3.684048652648926,
+        4.277714729309082
+      ],
+      "plane_sag_mean_m": [
+        0.3985750377178192,
+        0.4008505642414093
+      ],
+      "plane_sag_peak_m": [
+        0.4187983274459839,
+        0.42038148641586304
+      ],
+      "minimum_projected_area_m2": [
+        0.4064624309539795,
+        0.417829304933548
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.003246753243729472
+      ],
+      "peak_rotor_fraction": [
+        0.7246332168579102,
+        0.7254347801208496
+      ],
+      "flight_attachment_max_m": [
+        0.09782784432172775,
+        0.09917499870061874
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.0,
+        0.0
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.0,
+        0.0
+      ],
+      "recovery_distance_m": [
+        0.0,
+        0.0
+      ],
+      "tilt_onset_delay_s": [
+        0.2056446075439453,
+        0.23790264129638672
+      ],
+      "assembly_ceiling_peak_m": [
+        8.008509635925293,
+        8.016209602355957
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.0491631627082825,
+      "actual_descent_m_s": -0.0002737744995556568,
+      "climb_s": 1.4516128301620483,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 56.038840675354,
+      "height_rmse_m": 0.04386616162955761,
+      "height_peak_m": 0.08822324275970458,
+      "vertical_speed_rmse_m_s": 0.10018118470907211,
+      "vertical_speed_peak_m_s": 0.21817513108253478,
+      "vertical_accel_peak_m_s2": 2.5811967253684998,
+      "fore_aft_gap_peak_m": 0.17749217748641968,
+      "left_right_gap_peak_m": 0.2202337861061096,
+      "net_pitch_peak_deg": 10.080556678771973,
+      "actual_roll_min_deg": -3.731681752204895,
+      "actual_roll_max_deg": 13.269690561294556,
+      "pitch_rmse_deg": 6.427674269676208,
+      "roll_rmse_deg": 3.864674460887909,
+      "plane_sag_mean_m": 0.3993644118309021,
+      "plane_sag_peak_m": 0.41944895386695863,
+      "minimum_projected_area_m2": 0.41487700045108794,
+      "coupling_saturation_ratio": 0.0010281385271809994,
+      "peak_rotor_fraction": 0.7250901341438294,
+      "flight_attachment_max_m": 0.09855516329407692,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.0,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.0,
+      "recovery_distance_m": 0.0,
+      "tilt_onset_delay_s": 0.23628973960876465,
+      "assembly_ceiling_peak_m": 8.01405873298645
+    },
+    "worst_attachment_m": 0.09917499870061874,
+    "reference_climb_m_s": 2.0000000000000036,
+    "reference_descent_m_s": 1.8468741020355177,
+    "reference_path": "holdout/C20/loaded/zero/trajectory.json",
+    "episode_path": "holdout/C20/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20_high_bank",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 0,
+    "passed_gates": 0,
+    "first_failures": {
+      "assembly_above_8m_ceiling": 20
+    },
+    "first_failure_time_range_s": [
+      11.161290322580644,
+      11.161290322580644
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0773558616638184,
+        2.078596353530884
+      ],
+      "actual_descent_m_s": [
+        -0.0023276612628251314,
+        -0.0018060608999803662
+      ],
+      "climb_s": [
+        1.2903225421905518,
+        1.2903225421905518
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        58.215492248535156,
+        58.25077819824219
+      ],
+      "height_rmse_m": [
+        0.04492432251572609,
+        0.04518785700201988
+      ],
+      "height_peak_m": [
+        0.08565282821655273,
+        0.08632707595825195
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.11729411780834198,
+        0.11835528910160065
+      ],
+      "vertical_speed_peak_m_s": [
+        0.21728771924972534,
+        0.22375497221946716
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.5058956146240234,
+        2.540485382080078
+      ],
+      "fore_aft_gap_peak_m": [
+        0.49185681343078613,
+        0.4920346736907959
+      ],
+      "left_right_gap_peak_m": [
+        0.42253661155700684,
+        0.4249701499938965
+      ],
+      "net_pitch_peak_deg": [
+        31.592483520507812,
+        31.663022994995117
+      ],
+      "actual_roll_min_deg": [
+        -1.0520126819610596,
+        -0.7526313066482544
+      ],
+      "actual_roll_max_deg": [
+        35.23753356933594,
+        35.3236198425293
+      ],
+      "pitch_rmse_deg": [
+        4.777320384979248,
+        4.798775672912598
+      ],
+      "roll_rmse_deg": [
+        2.5677576065063477,
+        2.588273048400879
+      ],
+      "plane_sag_mean_m": [
+        0.35738852620124817,
+        0.35759758949279785
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48836246132850647,
+        0.4893348813056946
+      ],
+      "coupling_saturation_ratio": [
+        0.03054298646748066,
+        0.031674209982156754
+      ],
+      "peak_rotor_fraction": [
+        0.7252177596092224,
+        0.7255056500434875
+      ],
+      "flight_attachment_max_m": [
+        0.10866225510835648,
+        0.11020947247743607
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.0,
+        0.0
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.0,
+        0.0
+      ],
+      "recovery_distance_m": [
+        0.0,
+        0.0
+      ],
+      "tilt_onset_delay_s": [
+        0.06048393249511719,
+        0.06048393249511719
+      ],
+      "assembly_ceiling_peak_m": [
+        8.018882751464844,
+        8.019516944885254
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.0779279470443726,
+      "actual_descent_m_s": -0.0021409497363492846,
+      "climb_s": 1.2903225421905518,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 58.239172744750974,
+      "height_rmse_m": 0.045086828991770744,
+      "height_peak_m": 0.086055588722229,
+      "vertical_speed_rmse_m_s": 0.11791934929788113,
+      "vertical_speed_peak_m_s": 0.22104884833097457,
+      "vertical_accel_peak_m_s2": 2.525557827949524,
+      "fore_aft_gap_peak_m": 0.4919490396976471,
+      "left_right_gap_peak_m": 0.42395131587982177,
+      "net_pitch_peak_deg": 31.63418846130371,
+      "actual_roll_min_deg": -0.9266630977392196,
+      "actual_roll_max_deg": 35.27968826293945,
+      "pitch_rmse_deg": 4.790917444229126,
+      "roll_rmse_deg": 2.5801977157592773,
+      "plane_sag_mean_m": 0.357482884824276,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.48878333866596224,
+      "coupling_saturation_ratio": 0.03088235352188349,
+      "peak_rotor_fraction": 0.7253796309232712,
+      "flight_attachment_max_m": 0.10949459336698056,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.0,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.0,
+      "recovery_distance_m": 0.0,
+      "tilt_onset_delay_s": 0.06048393249511719,
+      "assembly_ceiling_peak_m": 8.019132518768311
+    },
+    "worst_attachment_m": 0.11020947247743607,
+    "reference_climb_m_s": 2.0000000000000036,
+    "reference_descent_m_s": 1.8468741020355177,
+    "reference_path": "holdout/C20_high_bank/empty/zero/trajectory.json",
+    "episode_path": "holdout/C20_high_bank/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20_high_bank",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 0,
+    "passed_gates": 0,
+    "first_failures": {
+      "attachment": 20
+    },
+    "first_failure_time_range_s": [
+      9.17741935483871,
+      9.209677419354838
+    ],
+    "ranges": {
+      "actual_climb_m_s": [
+        2.177675247192383,
+        2.1950109004974365
+      ],
+      "actual_descent_m_s": [
+        -0.00042803591350093484,
+        7.573657057946548e-05
+      ],
+      "climb_s": [
+        1.3225805759429932,
+        1.3387095928192139
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        59.480838775634766,
+        60.052528381347656
+      ],
+      "height_rmse_m": [
+        0.05583976209163666,
+        0.05754179134964943
+      ],
+      "height_peak_m": [
+        0.12305688858032227,
+        0.1276082992553711
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.1443433165550232,
+        0.15057623386383057
+      ],
+      "vertical_speed_peak_m_s": [
+        0.32277292013168335,
+        0.3346991539001465
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.8846240043640137,
+        2.9333600997924805
+      ],
+      "fore_aft_gap_peak_m": [
+        0.4530280828475952,
+        0.4571882486343384
+      ],
+      "left_right_gap_peak_m": [
+        0.3919258117675781,
+        0.40136146545410156
+      ],
+      "net_pitch_peak_deg": [
+        27.751380920410156,
+        27.989360809326172
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.1715824604034424
+      ],
+      "actual_roll_max_deg": [
+        30.497522354125977,
+        31.535478591918945
+      ],
+      "pitch_rmse_deg": [
+        8.196352005004883,
+        8.541242599487305
+      ],
+      "roll_rmse_deg": [
+        3.4223530292510986,
+        4.295059680938721
+      ],
+      "plane_sag_mean_m": [
+        0.37391945719718933,
+        0.3773299753665924
+      ],
+      "plane_sag_peak_m": [
+        0.41884154081344604,
+        0.4205207824707031
+      ],
+      "minimum_projected_area_m2": [
+        0.40646764636039734,
+        0.4178302586078644
+      ],
+      "coupling_saturation_ratio": [
+        0.13851352035999298,
+        0.1468609869480133
+      ],
+      "peak_rotor_fraction": [
+        0.7263580560684204,
+        0.7269442677497864
+      ],
+      "flight_attachment_max_m": [
+        0.2110752910375595,
+        0.2289084643125534
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.0,
+        0.0
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.0,
+        0.0
+      ],
+      "recovery_distance_m": [
+        0.0,
+        0.0
+      ],
+      "tilt_onset_delay_s": [
+        0.1088705062866211,
+        0.1088705062866211
+      ],
+      "assembly_ceiling_peak_m": [
+        8.000448226928711,
+        8.025097846984863
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.1852651476860045,
+      "actual_descent_m_s": -0.00027390335587824667,
+      "climb_s": 1.3249999284744263,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 59.67427158355713,
+      "height_rmse_m": 0.056467342935502526,
+      "height_peak_m": 0.1250897765159607,
+      "vertical_speed_rmse_m_s": 0.14682041853666306,
+      "vertical_speed_peak_m_s": 0.32863715291023254,
+      "vertical_accel_peak_m_s2": 2.905695676803589,
+      "fore_aft_gap_peak_m": 0.4541638970375061,
+      "left_right_gap_peak_m": 0.3985651135444641,
+      "net_pitch_peak_deg": 27.86149854660034,
+      "actual_roll_min_deg": -3.7310219526290895,
+      "actual_roll_max_deg": 31.18796863555908,
+      "pitch_rmse_deg": 8.278941774368286,
+      "roll_rmse_deg": 3.6579813718795777,
+      "plane_sag_mean_m": 0.3747415840625763,
+      "plane_sag_peak_m": 0.41948250830173495,
+      "minimum_projected_area_m2": 0.4148766115307808,
+      "coupling_saturation_ratio": 0.14291980117559433,
+      "peak_rotor_fraction": 0.7265960484743118,
+      "flight_attachment_max_m": 0.21863031536340713,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.0,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.0,
+      "recovery_distance_m": 0.0,
+      "tilt_onset_delay_s": 0.1088705062866211,
+      "assembly_ceiling_peak_m": 8.007426023483276
+    },
+    "worst_attachment_m": 0.2289084643125534,
+    "reference_climb_m_s": 2.0000000000000036,
+    "reference_descent_m_s": 1.8468741020355177,
+    "reference_path": "holdout/C20_high_bank/loaded/zero/trajectory.json",
+    "episode_path": "holdout/C20_high_bank/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20_short",
+    "payload": "empty",
+    "method": "equal",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0255181789398193,
+        2.026712656021118
+      ],
+      "actual_descent_m_s": [
+        1.6459769010543823,
+        1.6461676359176636
+      ],
+      "climb_s": [
+        1.2419354915618896,
+        1.2419354915618896
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        53.59661102294922,
+        53.62964630126953
+      ],
+      "height_rmse_m": [
+        0.05372152850031853,
+        0.05385485291481018
+      ],
+      "height_peak_m": [
+        0.10259008407592773,
+        0.10292768478393555
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.08780303597450256,
+        0.08842562139034271
+      ],
+      "vertical_speed_peak_m_s": [
+        0.23363971710205078,
+        0.2364269495010376
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.511897087097168,
+        2.5403153896331787
+      ],
+      "fore_aft_gap_peak_m": [
+        0.050168752670288086,
+        0.05078458786010742
+      ],
+      "left_right_gap_peak_m": [
+        0.07026028633117676,
+        0.07203197479248047
+      ],
+      "net_pitch_peak_deg": [
+        3.8159196376800537,
+        3.8590774536132812
+      ],
+      "actual_roll_min_deg": [
+        -3.947815179824829,
+        -3.764265775680542
+      ],
+      "actual_roll_max_deg": [
+        4.357288837432861,
+        4.513262748718262
+      ],
+      "pitch_rmse_deg": [
+        2.996760129928589,
+        3.006621837615967
+      ],
+      "roll_rmse_deg": [
+        1.6919887065887451,
+        1.7483197450637817
+      ],
+      "plane_sag_mean_m": [
+        0.39083677530288696,
+        0.390935480594635
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.48834264278411865,
+        0.48930585384368896
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7107141613960266,
+        0.7113656401634216
+      ],
+      "flight_attachment_max_m": [
+        0.08658599108457565,
+        0.08769528567790985
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9119813442230225,
+        0.9121224880218506
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2361278533935547,
+        0.2361278533935547
+      ],
+      "recovery_distance_m": [
+        0.24732446670532227,
+        0.2481236457824707
+      ],
+      "tilt_onset_delay_s": [
+        0.0,
+        0.0
+      ],
+      "assembly_ceiling_peak_m": [
+        7.807587623596191,
+        7.80800199508667
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.026140367984772,
+      "actual_descent_m_s": 1.6460348904132842,
+      "climb_s": 1.2419354915618896,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 53.611758613586424,
+      "height_rmse_m": 0.053791940398514274,
+      "height_peak_m": 0.10274021625518799,
+      "vertical_speed_rmse_m_s": 0.08816169537603855,
+      "vertical_speed_peak_m_s": 0.23521570563316346,
+      "vertical_accel_peak_m_s2": 2.5283438563346863,
+      "fore_aft_gap_peak_m": 0.050495254993438723,
+      "left_right_gap_peak_m": 0.07127918004989624,
+      "net_pitch_peak_deg": 3.8431156516075133,
+      "actual_roll_min_deg": -3.8737170457839967,
+      "actual_roll_max_deg": 4.441955614089966,
+      "pitch_rmse_deg": 3.0040323138237,
+      "roll_rmse_deg": 1.7245999932289124,
+      "plane_sag_mean_m": 0.39089113622903826,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.48876539766788485,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.711072388291359,
+      "flight_attachment_max_m": 0.08722832947969436,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.9120301723480224,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2361278533935547,
+      "recovery_distance_m": 0.24771523475646973,
+      "tilt_onset_delay_s": 0.0,
+      "assembly_ceiling_peak_m": 7.807819366455078
+    },
+    "worst_attachment_m": 0.08769528567790985,
+    "reference_climb_m_s": 2.0000000000000044,
+    "reference_descent_m_s": 1.6218748170322315,
+    "reference_path": "holdout/C20_short/empty/equal/trajectory.json",
+    "episode_path": "holdout/C20_short/empty/equal/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20_short",
+    "payload": "empty",
+    "method": "old",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        2.036931037902832,
+        2.0384879112243652
+      ],
+      "actual_descent_m_s": [
+        1.652597188949585,
+        1.6528565883636475
+      ],
+      "climb_s": [
+        1.225806474685669,
+        1.225806474685669
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        55.405303955078125,
+        55.44755172729492
+      ],
+      "height_rmse_m": [
+        0.05983133986592293,
+        0.05995325371623039
+      ],
+      "height_peak_m": [
+        0.1192483901977539,
+        0.11945152282714844
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.08986808359622955,
+        0.09027794003486633
+      ],
+      "vertical_speed_peak_m_s": [
+        0.215798020362854,
+        0.21726083755493164
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.4688150882720947,
+        2.4919636249542236
+      ],
+      "fore_aft_gap_peak_m": [
+        0.22017312049865723,
+        0.22043609619140625
+      ],
+      "left_right_gap_peak_m": [
+        0.23897862434387207,
+        0.2408900260925293
+      ],
+      "net_pitch_peak_deg": [
+        14.051481246948242,
+        14.07534408569336
+      ],
+      "actual_roll_min_deg": [
+        -1.0762985944747925,
+        -0.7918953895568848
+      ],
+      "actual_roll_max_deg": [
+        15.427665710449219,
+        15.567852020263672
+      ],
+      "pitch_rmse_deg": [
+        3.381204843521118,
+        3.4016366004943848
+      ],
+      "roll_rmse_deg": [
+        2.0130810737609863,
+        2.0631566047668457
+      ],
+      "plane_sag_mean_m": [
+        0.3876368999481201,
+        0.387746661901474
+      ],
+      "plane_sag_peak_m": [
+        0.41010698676109314,
+        0.41022560000419617
+      ],
+      "minimum_projected_area_m2": [
+        0.48855751752853394,
+        0.48955756425857544
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7188395261764526,
+        0.7194458246231079
+      ],
+      "flight_attachment_max_m": [
+        0.08858584612607956,
+        0.08921875059604645
+      ],
+      "gate_1_clearance_m": [
+        0.16125279664993286,
+        0.1636865735054016
+      ],
+      "gate_2_clearance_m": [
+        0.9031960964202881,
+        0.9033372402191162
+      ],
+      "spacing_min_m": [
+        0.6584596037864685,
+        0.6605749726295471
+      ],
+      "recovery_s": [
+        0.2361278533935547,
+        0.2361278533935547
+      ],
+      "recovery_distance_m": [
+        0.24710798263549805,
+        0.2482905387878418
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ],
+      "assembly_ceiling_peak_m": [
+        7.965503215789795,
+        7.966501712799072
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.037791740894318,
+      "actual_descent_m_s": 1.6527115762233735,
+      "climb_s": 1.225806474685669,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 55.42537631988525,
+      "height_rmse_m": 0.059907589480280875,
+      "height_peak_m": 0.1193312406539917,
+      "vertical_speed_rmse_m_s": 0.09010520279407501,
+      "vertical_speed_peak_m_s": 0.2166324496269226,
+      "vertical_accel_peak_m_s2": 2.4821059107780457,
+      "fore_aft_gap_peak_m": 0.22027603387832642,
+      "left_right_gap_peak_m": 0.2400754451751709,
+      "net_pitch_peak_deg": 14.064728927612304,
+      "actual_roll_min_deg": -0.9564540833234787,
+      "actual_roll_max_deg": 15.506876802444458,
+      "pitch_rmse_deg": 3.395335626602173,
+      "roll_rmse_deg": 2.0420664310455323,
+      "plane_sag_mean_m": 0.3877029061317444,
+      "plane_sag_peak_m": 0.41019092947244645,
+      "minimum_projected_area_m2": 0.4890162318944931,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7191678166389466,
+      "flight_attachment_max_m": 0.08894387446343899,
+      "gate_1_clearance_m": 0.16235123872756957,
+      "gate_2_clearance_m": 0.9032859325408935,
+      "spacing_min_m": 0.6596210181713105,
+      "recovery_s": 0.2361278533935547,
+      "recovery_distance_m": 0.24764328002929686,
+      "tilt_onset_delay_s": 0.1572580337524414,
+      "assembly_ceiling_peak_m": 7.965928077697754
+    },
+    "worst_attachment_m": 0.08921875059604645,
+    "reference_climb_m_s": 2.0000000000000044,
+    "reference_descent_m_s": 1.6218748170322315,
+    "reference_path": "holdout/C20_short/empty/old/trajectory.json",
+    "episode_path": "holdout/C20_short/empty/old/holdout.csv",
+    "checkpoint_sha256": "fc4fb81bef5d9a245e7d0ca0ddc1be6be7383af99fed6ae3339fc13e8f3e6caa"
+  },
+  {
+    "profile": "C20_short",
+    "payload": "empty",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0368149280548096,
+        2.0383682250976562
+      ],
+      "actual_descent_m_s": [
+        1.652237892150879,
+        1.652612328529358
+      ],
+      "climb_s": [
+        1.225806474685669,
+        1.225806474685669
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        55.37363052368164,
+        55.40888214111328
+      ],
+      "height_rmse_m": [
+        0.05578956753015518,
+        0.05589215084910393
+      ],
+      "height_peak_m": [
+        0.1106562614440918,
+        0.11084890365600586
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.08970839530229568,
+        0.090110644698143
+      ],
+      "vertical_speed_peak_m_s": [
+        0.21548724174499512,
+        0.21699261665344238
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.46718168258667,
+        2.4905002117156982
+      ],
+      "fore_aft_gap_peak_m": [
+        0.22017431259155273,
+        0.22048521041870117
+      ],
+      "left_right_gap_peak_m": [
+        0.23886990547180176,
+        0.24082398414611816
+      ],
+      "net_pitch_peak_deg": [
+        14.047930717468262,
+        14.07165813446045
+      ],
+      "actual_roll_min_deg": [
+        -1.057691216468811,
+        -0.7616599202156067
+      ],
+      "actual_roll_max_deg": [
+        15.425492286682129,
+        15.568011283874512
+      ],
+      "pitch_rmse_deg": [
+        3.383049726486206,
+        3.402121067047119
+      ],
+      "roll_rmse_deg": [
+        2.006277084350586,
+        2.0575997829437256
+      ],
+      "plane_sag_mean_m": [
+        0.38765475153923035,
+        0.38776466250419617
+      ],
+      "plane_sag_peak_m": [
+        0.4101235270500183,
+        0.4102317988872528
+      ],
+      "minimum_projected_area_m2": [
+        0.4883524775505066,
+        0.4893198013305664
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7188310027122498,
+        0.7194070219993591
+      ],
+      "flight_attachment_max_m": [
+        0.08861129730939865,
+        0.08923397958278656
+      ],
+      "gate_1_clearance_m": [
+        0.1702898144721985,
+        0.17123204469680786
+      ],
+      "gate_2_clearance_m": [
+        0.9097192287445068,
+        0.9098412990570068
+      ],
+      "spacing_min_m": [
+        0.6579727530479431,
+        0.6603902578353882
+      ],
+      "recovery_s": [
+        0.2361278533935547,
+        0.2361278533935547
+      ],
+      "recovery_distance_m": [
+        0.23848581314086914,
+        0.23955965042114258
+      ],
+      "tilt_onset_delay_s": [
+        0.1572580337524414,
+        0.1572580337524414
+      ],
+      "assembly_ceiling_peak_m": [
+        7.957068920135498,
+        7.9581074714660645
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.037613558769226,
+      "actual_descent_m_s": 1.6524609327316284,
+      "climb_s": 1.225806474685669,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 55.39270133972168,
+      "height_rmse_m": 0.05584428627043962,
+      "height_peak_m": 0.11072041988372802,
+      "vertical_speed_rmse_m_s": 0.08993583768606186,
+      "vertical_speed_peak_m_s": 0.21635136008262634,
+      "vertical_accel_peak_m_s2": 2.480856466293335,
+      "fore_aft_gap_peak_m": 0.22028555870056152,
+      "left_right_gap_peak_m": 0.23998723030090333,
+      "net_pitch_peak_deg": 14.059978771209718,
+      "actual_roll_min_deg": -0.9335720658302307,
+      "actual_roll_max_deg": 15.505494928359985,
+      "pitch_rmse_deg": 3.3961443424224855,
+      "roll_rmse_deg": 2.036031985282898,
+      "plane_sag_mean_m": 0.38771420419216157,
+      "plane_sag_peak_m": 0.4102040693163872,
+      "minimum_projected_area_m2": 0.4887729659676552,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7191417843103409,
+      "flight_attachment_max_m": 0.08895174376666545,
+      "gate_1_clearance_m": 0.17083436250686646,
+      "gate_2_clearance_m": 0.909785795211792,
+      "spacing_min_m": 0.6593276858329773,
+      "recovery_s": 0.2361278533935547,
+      "recovery_distance_m": 0.23916170597076417,
+      "tilt_onset_delay_s": 0.1572580337524414,
+      "assembly_ceiling_peak_m": 7.95751953125
+    },
+    "worst_attachment_m": 0.08923397958278656,
+    "reference_climb_m_s": 2.0000000000000044,
+    "reference_descent_m_s": 1.6218748170322315,
+    "reference_path": "holdout/C20_short/empty/zero/trajectory.json",
+    "episode_path": "holdout/C20_short/empty/zero/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20_short",
+    "payload": "loaded",
+    "method": "equal",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0175621509552,
+        2.0235016345977783
+      ],
+      "actual_descent_m_s": [
+        1.6441837549209595,
+        1.645571231842041
+      ],
+      "climb_s": [
+        1.225806474685669,
+        1.2419354915618896
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        53.466957092285156,
+        53.575992584228516
+      ],
+      "height_rmse_m": [
+        0.05418642610311508,
+        0.055277541279792786
+      ],
+      "height_peak_m": [
+        0.10156536102294922,
+        0.10346126556396484
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.09255500137805939,
+        0.09303927421569824
+      ],
+      "vertical_speed_peak_m_s": [
+        0.24686217308044434,
+        0.24892091751098633
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.6561689376831055,
+        2.670692205429077
+      ],
+      "fore_aft_gap_peak_m": [
+        0.05800795555114746,
+        0.05857396125793457
+      ],
+      "left_right_gap_peak_m": [
+        0.08103394508361816,
+        0.08374667167663574
+      ],
+      "net_pitch_peak_deg": [
+        5.457420349121094,
+        5.539313316345215
+      ],
+      "actual_roll_min_deg": [
+        -5.152620315551758,
+        -4.938588619232178
+      ],
+      "actual_roll_max_deg": [
+        3.5702028274536133,
+        3.9913082122802734
+      ],
+      "pitch_rmse_deg": [
+        4.1668219566345215,
+        4.42191743850708
+      ],
+      "roll_rmse_deg": [
+        2.292745590209961,
+        2.7646336555480957
+      ],
+      "plane_sag_mean_m": [
+        0.3935640752315521,
+        0.396752268075943
+      ],
+      "plane_sag_peak_m": [
+        0.4187980592250824,
+        0.42038148641586304
+      ],
+      "minimum_projected_area_m2": [
+        0.4064698815345764,
+        0.4178245961666107
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0
+      ],
+      "peak_rotor_fraction": [
+        0.7156884074211121,
+        0.7164933085441589
+      ],
+      "flight_attachment_max_m": [
+        0.0939713642001152,
+        0.09512975066900253
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9132440090179443,
+        0.9185693264007568
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2361278533935547,
+        0.2361278533935547
+      ],
+      "recovery_distance_m": [
+        0.24203157424926758,
+        0.24913263320922852
+      ],
+      "tilt_onset_delay_s": [
+        0.0,
+        0.0
+      ],
+      "assembly_ceiling_peak_m": [
+        7.827708721160889,
+        7.833003997802734
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.0205186724662783,
+      "actual_descent_m_s": 1.6444402039051056,
+      "climb_s": 1.22661292552948,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 53.54263973236084,
+      "height_rmse_m": 0.05497214682400227,
+      "height_peak_m": 0.10286872386932373,
+      "vertical_speed_rmse_m_s": 0.09283311851322651,
+      "vertical_speed_peak_m_s": 0.24780250191688538,
+      "vertical_accel_peak_m_s2": 2.6641234755516052,
+      "fore_aft_gap_peak_m": 0.058245861530303956,
+      "left_right_gap_peak_m": 0.08231302499771118,
+      "net_pitch_peak_deg": 5.496053862571716,
+      "actual_roll_min_deg": -5.043919634819031,
+      "actual_roll_max_deg": 3.7888733983039855,
+      "pitch_rmse_deg": 4.218585467338562,
+      "roll_rmse_deg": 2.4013821959495543,
+      "plane_sag_mean_m": 0.3943125784397125,
+      "plane_sag_peak_m": 0.41944912672042844,
+      "minimum_projected_area_m2": 0.41487921923398974,
+      "coupling_saturation_ratio": 0.0,
+      "peak_rotor_fraction": 0.7161440908908844,
+      "flight_attachment_max_m": 0.0946232557296753,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9138238430023193,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2361278533935547,
+      "recovery_distance_m": 0.24824137687683107,
+      "tilt_onset_delay_s": 0.0,
+      "assembly_ceiling_peak_m": 7.828988981246948
+    },
+    "worst_attachment_m": 0.09512975066900253,
+    "reference_climb_m_s": 2.0000000000000044,
+    "reference_descent_m_s": 1.6218748170322315,
+    "reference_path": "holdout/C20_short/loaded/equal/trajectory.json",
+    "episode_path": "holdout/C20_short/loaded/equal/holdout.csv",
+    "checkpoint_sha256": null
+  },
+  {
+    "profile": "C20_short",
+    "payload": "loaded",
+    "method": "old",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        2.036256790161133,
+        2.041375160217285
+      ],
+      "actual_descent_m_s": [
+        1.646148443222046,
+        1.6488820314407349
+      ],
+      "climb_s": [
+        1.225806474685669,
+        1.225806474685669
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        55.478187561035156,
+        55.55570983886719
+      ],
+      "height_rmse_m": [
+        0.05329791456460953,
+        0.053977712988853455
+      ],
+      "height_peak_m": [
+        0.09959697723388672,
+        0.1021885871887207
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.09481431543827057,
+        0.09552318602800369
+      ],
+      "vertical_speed_peak_m_s": [
+        0.24122929573059082,
+        0.24441707134246826
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.644801616668701,
+        2.6648311614990234
+      ],
+      "fore_aft_gap_peak_m": [
+        0.17842936515808105,
+        0.18918442726135254
+      ],
+      "left_right_gap_peak_m": [
+        0.2235429286956787,
+        0.22950196266174316
+      ],
+      "net_pitch_peak_deg": [
+        10.769715309143066,
+        11.922992706298828
+      ],
+      "actual_roll_min_deg": [
+        -4.457584857940674,
+        -3.182884693145752
+      ],
+      "actual_roll_max_deg": [
+        13.459122657775879,
+        14.24969482421875
+      ],
+      "pitch_rmse_deg": [
+        5.462284088134766,
+        5.774102210998535
+      ],
+      "roll_rmse_deg": [
+        2.750108480453491,
+        3.4820897579193115
+      ],
+      "plane_sag_mean_m": [
+        0.39476218819618225,
+        0.3982243239879608
+      ],
+      "plane_sag_peak_m": [
+        0.4187934398651123,
+        0.42025724053382874
+      ],
+      "minimum_projected_area_m2": [
+        0.4096570909023285,
+        0.41774141788482666
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0013940520584583282
+      ],
+      "peak_rotor_fraction": [
+        0.7250981330871582,
+        0.7258709073066711
+      ],
+      "flight_attachment_max_m": [
+        0.09770258516073227,
+        0.09895489364862442
+      ],
+      "gate_1_clearance_m": [
+        0.1645410656929016,
+        0.16623860597610474
+      ],
+      "gate_2_clearance_m": [
+        0.9032342433929443,
+        0.9091241359710693
+      ],
+      "spacing_min_m": [
+        0.6508550643920898,
+        0.6538615822792053
+      ],
+      "recovery_s": [
+        0.2361278533935547,
+        0.2361278533935547
+      ],
+      "recovery_distance_m": [
+        0.24279499053955078,
+        0.2477712631225586
+      ],
+      "tilt_onset_delay_s": [
+        0.23790264129638672,
+        0.23790264129638672
+      ],
+      "assembly_ceiling_peak_m": [
+        7.913189888000488,
+        7.923307418823242
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.0392618417739867,
+      "actual_descent_m_s": 1.6476343631744386,
+      "climb_s": 1.225806474685669,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 55.52242565155029,
+      "height_rmse_m": 0.05362234190106392,
+      "height_peak_m": 0.10102663040161133,
+      "vertical_speed_rmse_m_s": 0.09514763914048671,
+      "vertical_speed_peak_m_s": 0.24282312393188477,
+      "vertical_accel_peak_m_s2": 2.655060660839081,
+      "fore_aft_gap_peak_m": 0.18484346866607665,
+      "left_right_gap_peak_m": 0.22712526321411133,
+      "net_pitch_peak_deg": 11.457841539382935,
+      "actual_roll_min_deg": -3.7743864178657534,
+      "actual_roll_max_deg": 13.928196430206299,
+      "pitch_rmse_deg": 5.61177544593811,
+      "roll_rmse_deg": 3.079641950130463,
+      "plane_sag_mean_m": 0.39655084908008575,
+      "plane_sag_peak_m": 0.4195083320140839,
+      "minimum_projected_area_m2": 0.41478571444749834,
+      "coupling_saturation_ratio": 0.00037174721073824913,
+      "peak_rotor_fraction": 0.7255249947309494,
+      "flight_attachment_max_m": 0.0984582006931305,
+      "gate_1_clearance_m": 0.165439236164093,
+      "gate_2_clearance_m": 0.9065171718597412,
+      "spacing_min_m": 0.6522526264190673,
+      "recovery_s": 0.2361278533935547,
+      "recovery_distance_m": 0.24577341079711915,
+      "tilt_onset_delay_s": 0.23790264129638672,
+      "assembly_ceiling_peak_m": 7.919003558158875
+    },
+    "worst_attachment_m": 0.09895489364862442,
+    "reference_climb_m_s": 2.0000000000000044,
+    "reference_descent_m_s": 1.6218748170322315,
+    "reference_path": "holdout/C20_short/loaded/old/trajectory.json",
+    "episode_path": "holdout/C20_short/loaded/old/holdout.csv",
+    "checkpoint_sha256": "9303d71e2efd0a6ed76a39f59e2988904eefc776c7021fa1d1b38b933d10e1a2"
+  },
+  {
+    "profile": "C20_short",
+    "payload": "loaded",
+    "method": "zero",
+    "complete": 20,
+    "passed_gates": 20,
+    "first_failures": {},
+    "first_failure_time_range_s": null,
+    "ranges": {
+      "actual_climb_m_s": [
+        2.0361526012420654,
+        2.0414657592773438
+      ],
+      "actual_descent_m_s": [
+        1.6462599039077759,
+        1.648836612701416
+      ],
+      "climb_s": [
+        1.225806474685669,
+        1.225806474685669
+      ],
+      "descent_s": [
+        0.0,
+        0.0
+      ],
+      "flight_path_angle_deg": [
+        55.45431137084961,
+        55.580726623535156
+      ],
+      "height_rmse_m": [
+        0.05495331808924675,
+        0.0557345375418663
+      ],
+      "height_peak_m": [
+        0.10721492767333984,
+        0.10981178283691406
+      ],
+      "vertical_speed_rmse_m_s": [
+        0.09471852332353592,
+        0.09547875821590424
+      ],
+      "vertical_speed_peak_m_s": [
+        0.2412734031677246,
+        0.24414145946502686
+      ],
+      "vertical_accel_peak_m_s2": [
+        2.6447055339813232,
+        2.665001153945923
+      ],
+      "fore_aft_gap_peak_m": [
+        0.17865228652954102,
+        0.1894090175628662
+      ],
+      "left_right_gap_peak_m": [
+        0.22197389602661133,
+        0.2299504280090332
+      ],
+      "net_pitch_peak_deg": [
+        10.780768394470215,
+        11.933920860290527
+      ],
+      "actual_roll_min_deg": [
+        -4.578295707702637,
+        -3.1716885566711426
+      ],
+      "actual_roll_max_deg": [
+        13.316925048828125,
+        14.259997367858887
+      ],
+      "pitch_rmse_deg": [
+        5.46762752532959,
+        5.783217430114746
+      ],
+      "roll_rmse_deg": [
+        2.755293846130371,
+        3.553236722946167
+      ],
+      "plane_sag_mean_m": [
+        0.3947020471096039,
+        0.3983388841152191
+      ],
+      "plane_sag_peak_m": [
+        0.4187983274459839,
+        0.42038148641586304
+      ],
+      "minimum_projected_area_m2": [
+        0.4064624309539795,
+        0.417829304933548
+      ],
+      "coupling_saturation_ratio": [
+        0.0,
+        0.0009293680195696652
+      ],
+      "peak_rotor_fraction": [
+        0.7250473499298096,
+        0.7257795333862305
+      ],
+      "flight_attachment_max_m": [
+        0.09766357392072678,
+        0.09901441633701324
+      ],
+      "gate_1_clearance_m": [
+        0.17262059450149536,
+        0.17423802614212036
+      ],
+      "gate_2_clearance_m": [
+        0.9123589992523193,
+        0.9183862209320068
+      ],
+      "spacing_min_m": [
+        0.6509175896644592,
+        0.6541219353675842
+      ],
+      "recovery_s": [
+        0.2361278533935547,
+        0.2361278533935547
+      ],
+      "recovery_distance_m": [
+        0.2289881706237793,
+        0.23398923873901367
+      ],
+      "tilt_onset_delay_s": [
+        0.2056446075439453,
+        0.23790264129638672
+      ],
+      "assembly_ceiling_peak_m": [
+        7.920539855957031,
+        7.931058883666992
+      ]
+    },
+    "mean": {
+      "actual_climb_m_s": 2.03905736207962,
+      "actual_descent_m_s": 1.6474412500858306,
+      "climb_s": 1.225806474685669,
+      "descent_s": 0.0,
+      "flight_path_angle_deg": 55.52924423217773,
+      "height_rmse_m": 0.05537511892616749,
+      "height_peak_m": 0.10883591175079346,
+      "vertical_speed_rmse_m_s": 0.0951056208461523,
+      "vertical_speed_peak_m_s": 0.24245895743370055,
+      "vertical_accel_peak_m_s2": 2.653507077693939,
+      "fore_aft_gap_peak_m": 0.1861324906349182,
+      "left_right_gap_peak_m": 0.22703789472579955,
+      "net_pitch_peak_deg": 11.562614297866821,
+      "actual_roll_min_deg": -3.731681752204895,
+      "actual_roll_max_deg": 13.957727479934693,
+      "pitch_rmse_deg": 5.589054274559021,
+      "roll_rmse_deg": 3.0438680410385133,
+      "plane_sag_mean_m": 0.39636569321155546,
+      "plane_sag_peak_m": 0.41944895386695863,
+      "minimum_projected_area_m2": 0.41487700045108794,
+      "coupling_saturation_ratio": 0.00025557620538165795,
+      "peak_rotor_fraction": 0.7254690021276474,
+      "flight_attachment_max_m": 0.09837380163371563,
+      "gate_1_clearance_m": 0.17357636690139772,
+      "gate_2_clearance_m": 0.9148633480072021,
+      "spacing_min_m": 0.652317664027214,
+      "recovery_s": 0.2361278533935547,
+      "recovery_distance_m": 0.23222689628601073,
+      "tilt_onset_delay_s": 0.23628973960876465,
+      "assembly_ceiling_peak_m": 7.927585744857788
+    },
+    "worst_attachment_m": 0.09901441633701324,
+    "reference_climb_m_s": 2.0000000000000044,
+    "reference_descent_m_s": 1.6218748170322315,
+    "reference_path": "holdout/C20_short/loaded/zero/trajectory.json",
+    "episode_path": "holdout/C20_short/loaded/zero/holdout.csv",
+    "checkpoint_sha256": null
+  }
+]

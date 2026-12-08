@@ -1,0 +1,11 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "scripts/test/check_net_gate_trajectory_reset.py",
+  "/home/yjq/OmniDrones/quality_reports/net_gate_vertical-26-12-04/regression/B16/loaded_4env/reset.json",
+  "--vertical",
+  "--profile",
+  "B16",
+  "--envs",
+  "4",
+  "--loaded"
+]

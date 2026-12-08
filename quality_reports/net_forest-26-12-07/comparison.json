@@ -1,0 +1,453 @@
+{
+  "low": {
+    "conservative": {
+      "isaac_sim": "4.1.0",
+      "map_count": 20,
+      "complete": 20,
+      "flown": 20,
+      "planning_failures": 0,
+      "geometric_rejections": 0,
+      "checkpoint_sha256": null,
+      "mean_successful_transit_s": 24.80080575942993,
+      "mean_successful_forward_m_s": 1.1290165662765503,
+      "failures": {},
+      "successful_metrics": {
+        "mean_forward_m_s": {
+          "min": 1.1207231283187866,
+          "max": 1.1376148462295532,
+          "mean": 1.1290165662765503
+        },
+        "transit_seconds": {
+          "min": 24.61290168762207,
+          "max": 24.983869552612305,
+          "mean": 24.80080575942993
+        },
+        "peak_speed_m_s": {
+          "min": 1.2162443399429321,
+          "max": 1.2235745191574097,
+          "mean": 1.2205228507518768
+        },
+        "minimum_clearance_m": {
+          "min": 0.5268118977546692,
+          "max": 1.0300804376602173,
+          "mean": 0.7963479906320572
+        },
+        "minimum_spacing_m": {
+          "min": 1.1417741775512695,
+          "max": 1.1574510335922241,
+          "mean": 1.1525006353855134
+        },
+        "peak_flight_attachment_m": {
+          "min": 0.07120407372713089,
+          "max": 0.07459761202335358,
+          "mean": 0.07286604084074497
+        },
+        "minimum_width_m": {
+          "min": 1.7664604187011719,
+          "max": 1.768789291381836,
+          "mean": 1.767802619934082
+        },
+        "entry_width_m": {
+          "min": 1.770833969116211,
+          "max": 1.7719402313232422,
+          "mean": 1.7713977813720703
+        },
+        "exit_width_m": {
+          "min": 1.7670574188232422,
+          "max": 1.7699031829833984,
+          "mean": 1.7687261581420899
+        }
+      },
+      "map_density_per_100_m2": [
+        6.473214285714286,
+        7.366071428571429
+      ]
+    },
+    "fast": {
+      "isaac_sim": "4.1.0",
+      "map_count": 20,
+      "complete": 20,
+      "flown": 20,
+      "planning_failures": 0,
+      "geometric_rejections": 0,
+      "checkpoint_sha256": null,
+      "mean_successful_transit_s": 12.191128540039063,
+      "mean_successful_forward_m_s": 2.296799659729004,
+      "failures": {},
+      "successful_metrics": {
+        "mean_forward_m_s": {
+          "min": 2.2782154083251953,
+          "max": 2.3177571296691895,
+          "mean": 2.296799659729004
+        },
+        "transit_seconds": {
+          "min": 12.080644607543945,
+          "max": 12.290322303771973,
+          "mean": 12.191128540039063
+        },
+        "peak_speed_m_s": {
+          "min": 2.7518413066864014,
+          "max": 2.7822694778442383,
+          "mean": 2.76321941614151
+        },
+        "minimum_clearance_m": {
+          "min": 0.5372419953346252,
+          "max": 1.0093591213226318,
+          "mean": 0.790846762061119
+        },
+        "minimum_spacing_m": {
+          "min": 1.1521567106246948,
+          "max": 1.1554372310638428,
+          "mean": 1.153817170858383
+        },
+        "peak_flight_attachment_m": {
+          "min": 0.07573766261339188,
+          "max": 0.07721076905727386,
+          "mean": 0.07641391791403293
+        },
+        "minimum_width_m": {
+          "min": 1.7663841247558594,
+          "max": 1.7684612274169922,
+          "mean": 1.7671911239624023
+        },
+        "entry_width_m": {
+          "min": 1.7718982696533203,
+          "max": 1.7737102508544922,
+          "mean": 1.772688865661621
+        },
+        "exit_width_m": {
+          "min": 1.7663841247558594,
+          "max": 1.7695903778076172,
+          "mean": 1.767838478088379
+        }
+      },
+      "map_density_per_100_m2": [
+        6.473214285714286,
+        7.366071428571429
+      ]
+    }
+  },
+  "medium": {
+    "conservative": {
+      "isaac_sim": "4.1.0",
+      "map_count": 20,
+      "complete": 20,
+      "flown": 20,
+      "planning_failures": 0,
+      "geometric_rejections": 0,
+      "checkpoint_sha256": null,
+      "mean_successful_transit_s": 25.560483264923096,
+      "mean_successful_forward_m_s": 1.0955342829227448,
+      "failures": {},
+      "successful_metrics": {
+        "mean_forward_m_s": {
+          "min": 1.0689655542373657,
+          "max": 1.1078494787216187,
+          "mean": 1.0955342829227448
+        },
+        "transit_seconds": {
+          "min": 25.274192810058594,
+          "max": 26.19354820251465,
+          "mean": 25.560483264923096
+        },
+        "peak_speed_m_s": {
+          "min": 1.220113754272461,
+          "max": 1.2367517948150635,
+          "mean": 1.2251841366291045
+        },
+        "minimum_clearance_m": {
+          "min": 0.1601908802986145,
+          "max": 0.5275263786315918,
+          "mean": 0.31306603699922564
+        },
+        "minimum_spacing_m": {
+          "min": 0.9556898474693298,
+          "max": 1.1579803228378296,
+          "mean": 1.1397201389074325
+        },
+        "peak_flight_attachment_m": {
+          "min": 0.07117615640163422,
+          "max": 0.07403743267059326,
+          "mean": 0.07249721027910709
+        },
+        "minimum_width_m": {
+          "min": 1.546792984008789,
+          "max": 1.7687358856201172,
+          "mean": 1.753353214263916
+        },
+        "entry_width_m": {
+          "min": 1.770608901977539,
+          "max": 1.771932601928711,
+          "mean": 1.7712554931640625
+        },
+        "exit_width_m": {
+          "min": 1.7643184661865234,
+          "max": 1.7699413299560547,
+          "mean": 1.7682823181152343
+        }
+      },
+      "map_density_per_100_m2": [
+        9.151785714285714,
+        10.267857142857142
+      ]
+    },
+    "fast": {
+      "isaac_sim": "4.1.0",
+      "map_count": 20,
+      "complete": 20,
+      "flown": 20,
+      "planning_failures": 0,
+      "geometric_rejections": 0,
+      "checkpoint_sha256": null,
+      "mean_successful_transit_s": 12.585483646392822,
+      "mean_successful_forward_m_s": 2.225114893913269,
+      "failures": {},
+      "successful_metrics": {
+        "mean_forward_m_s": {
+          "min": 2.1353015899658203,
+          "max": 2.2516212463378906,
+          "mean": 2.225114893913269
+        },
+        "transit_seconds": {
+          "min": 12.435483932495117,
+          "max": 13.112902641296387,
+          "mean": 12.585483646392822
+        },
+        "peak_speed_m_s": {
+          "min": 2.7512412071228027,
+          "max": 2.8293840885162354,
+          "mean": 2.786589431762695
+        },
+        "minimum_clearance_m": {
+          "min": 0.17155364155769348,
+          "max": 0.5266982913017273,
+          "mean": 0.331109382212162
+        },
+        "minimum_spacing_m": {
+          "min": 0.9370949268341064,
+          "max": 1.1563819646835327,
+          "mean": 1.1408004820346833
+        },
+        "peak_flight_attachment_m": {
+          "min": 0.07613152265548706,
+          "max": 0.08019131422042847,
+          "mean": 0.0775207906961441
+        },
+        "minimum_width_m": {
+          "min": 1.5219306945800781,
+          "max": 1.7647552490234375,
+          "mean": 1.7472894668579102
+        },
+        "entry_width_m": {
+          "min": 1.7689094543457031,
+          "max": 1.7730159759521484,
+          "mean": 1.7713074684143066
+        },
+        "exit_width_m": {
+          "min": 1.7652530670166016,
+          "max": 1.7669734954833984,
+          "mean": 1.766180419921875
+        }
+      },
+      "map_density_per_100_m2": [
+        9.151785714285714,
+        10.267857142857142
+      ]
+    }
+  },
+  "high": {
+    "conservative": {
+      "isaac_sim": "4.1.0",
+      "map_count": 20,
+      "complete": 20,
+      "flown": 20,
+      "planning_failures": 0,
+      "geometric_rejections": 0,
+      "checkpoint_sha256": null,
+      "mean_successful_transit_s": 27.816128063201905,
+      "mean_successful_forward_m_s": 1.0082501590251922,
+      "failures": {},
+      "successful_metrics": {
+        "mean_forward_m_s": {
+          "min": 0.9199787974357605,
+          "max": 1.0966519117355347,
+          "mean": 1.0082501590251922
+        },
+        "transit_seconds": {
+          "min": 25.532257080078125,
+          "max": 30.435482025146484,
+          "mean": 27.816128063201905
+        },
+        "peak_speed_m_s": {
+          "min": 1.1381254196166992,
+          "max": 1.2490622997283936,
+          "mean": 1.220862478017807
+        },
+        "minimum_clearance_m": {
+          "min": 0.0583166778087616,
+          "max": 0.16762730479240417,
+          "mean": 0.14089701622724532
+        },
+        "minimum_spacing_m": {
+          "min": 0.6488015651702881,
+          "max": 1.018139362335205,
+          "mean": 0.7950467705726624
+        },
+        "peak_flight_attachment_m": {
+          "min": 0.07046135514974594,
+          "max": 0.07546044886112213,
+          "mean": 0.0725881963968277
+        },
+        "minimum_width_m": {
+          "min": 1.2508296966552734,
+          "max": 1.6154766082763672,
+          "mean": 1.4028049468994142
+        },
+        "entry_width_m": {
+          "min": 1.3855648040771484,
+          "max": 1.9240951538085938,
+          "mean": 1.760342788696289
+        },
+        "exit_width_m": {
+          "min": 1.622030258178711,
+          "max": 1.9063129425048828,
+          "mean": 1.7670187950134277
+        }
+      },
+      "map_density_per_100_m2": [
+        12.276785714285714,
+        13.616071428571429
+      ]
+    },
+    "fast_checked": {
+      "isaac_sim": "4.1.0",
+      "map_count": 20,
+      "complete": 19,
+      "flown": 20,
+      "planning_failures": 0,
+      "geometric_rejections": 0,
+      "checkpoint_sha256": null,
+      "mean_successful_transit_s": 14.788624311748304,
+      "mean_successful_forward_m_s": 1.9035898886228864,
+      "failures": {
+        "spacing": 1
+      },
+      "successful_metrics": {
+        "mean_forward_m_s": {
+          "min": 1.6163873672485352,
+          "max": 2.200253486633301,
+          "mean": 1.9035898886228864
+        },
+        "transit_seconds": {
+          "min": 12.72580623626709,
+          "max": 17.322580337524414,
+          "mean": 14.788624311748304
+        },
+        "peak_speed_m_s": {
+          "min": 2.2479512691497803,
+          "max": 2.8395230770111084,
+          "mean": 2.721778066534745
+        },
+        "minimum_clearance_m": {
+          "min": 0.06473645567893982,
+          "max": 0.2159113585948944,
+          "mean": 0.15645695830646314
+        },
+        "minimum_spacing_m": {
+          "min": 0.613318920135498,
+          "max": 0.9985722303390503,
+          "mean": 0.7722353213711789
+        },
+        "peak_flight_attachment_m": {
+          "min": 0.07736214995384216,
+          "max": 0.08897275477647781,
+          "mean": 0.08128143337212111
+        },
+        "minimum_width_m": {
+          "min": 1.2046642303466797,
+          "max": 1.5944576263427734,
+          "mean": 1.3763770053261204
+        },
+        "entry_width_m": {
+          "min": 1.403249740600586,
+          "max": 1.9307708740234375,
+          "mean": 1.7611429314864309
+        },
+        "exit_width_m": {
+          "min": 1.6400203704833984,
+          "max": 1.951284408569336,
+          "mean": 1.7826777006450452
+        }
+      },
+      "map_density_per_100_m2": [
+        12.276785714285714,
+        13.616071428571429
+      ]
+    },
+    "frozen_policy": {
+      "isaac_sim": "4.1.0",
+      "map_count": 20,
+      "complete": 19,
+      "flown": 20,
+      "planning_failures": 0,
+      "geometric_rejections": 0,
+      "checkpoint_sha256": "9303d71e2efd0a6ed76a39f59e2988904eefc776c7021fa1d1b38b933d10e1a2",
+      "mean_successful_transit_s": 14.792019944441947,
+      "mean_successful_forward_m_s": 1.903144635652241,
+      "failures": {
+        "spacing": 1
+      },
+      "successful_metrics": {
+        "mean_forward_m_s": {
+          "min": 1.6163873672485352,
+          "max": 2.200253486633301,
+          "mean": 1.903144635652241
+        },
+        "transit_seconds": {
+          "min": 12.72580623626709,
+          "max": 17.322580337524414,
+          "mean": 14.792019944441947
+        },
+        "peak_speed_m_s": {
+          "min": 2.2472376823425293,
+          "max": 2.839390754699707,
+          "mean": 2.721790778009515
+        },
+        "minimum_clearance_m": {
+          "min": 0.07404431700706482,
+          "max": 0.21980106830596924,
+          "mean": 0.1554310902168876
+        },
+        "minimum_spacing_m": {
+          "min": 0.613548994064331,
+          "max": 0.9985540509223938,
+          "mean": 0.7722077808882061
+        },
+        "peak_flight_attachment_m": {
+          "min": 0.07738125324249268,
+          "max": 0.08889271318912506,
+          "mean": 0.08127299656993464
+        },
+        "minimum_width_m": {
+          "min": 1.204732894897461,
+          "max": 1.5946025848388672,
+          "mean": 1.376399090415553
+        },
+        "entry_width_m": {
+          "min": 1.4033870697021484,
+          "max": 1.931182861328125,
+          "mean": 1.7614886635228206
+        },
+        "exit_width_m": {
+          "min": 1.640188217163086,
+          "max": 1.945718765258789,
+          "mean": 1.7820738742226048
+        }
+      },
+      "map_density_per_100_m2": [
+        12.276785714285714,
+        13.616071428571429
+      ]
+    }
+  }
+}

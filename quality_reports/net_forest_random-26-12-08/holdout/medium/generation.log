@@ -1,0 +1,30 @@
+Disabling PyTorch because PyTorch >= 2.4 is required but found 2.2.2+cu118
+PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:199: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/torchrl/data/replay_buffers/samplers.py:37: UserWarning: Failed to import torchrl C++ binaries. Some modules (eg, prioritized replay buffers) may not work with your installation. If you installed TorchRL from PyPI, please report the bug on TorchRL github. If you installed TorchRL locally and/or in development mode, check that you have all the required compiling packages.
+  warnings.warn(EXTENSION_WARNING)
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+Selected 26310118 [(-9.375, -9.174999999999999), (9.875000000000002, 10.075000000000001)]
+Selected 26310121 [(-10.025, -8.774999999999999), (9.025, 9.375000000000002)]
+Selected 26310150 [(-6.275, -5.074999999999999), (8.425000000000002, 10.375000000000002)]
+Selected 26310208 [(-8.375, -7.124999999999998), (9.875000000000002, 10.225000000000003)]
+Selected 26310340 [(-9.725, -8.174999999999999), (8.275, 9.975000000000003)]
+Selected 26310367 [(-10.875, -9.625), (7.325000000000001, 9.225000000000003)]
+Selected 26310496 [(-9.775, -8.075), (9.225, 10.575000000000001)]
+Selected 26310523 [(-7.475, -7.225), (6.475, 9.125000000000002)]
+Selected 26310685 [(-9.625, -9.575), (9.075000000000001, 9.425000000000002)]
+Selected 26310783 [(-10.325, -8.575), (9.875000000000002, 11.075000000000001)]
+Selected 26310837 [(-9.125, -7.424999999999999), (9.075000000000001, 9.425000000000002)]
+Selected 26310924 [(-10.475, -8.975), (9.425000000000002, 10.725000000000003)]
+Selected 26310960 [(-10.525, -9.174999999999999), (10.875000000000002, 10.925000000000002)]
+Selected 26311191 [(-9.725, -6.774999999999999), (7.825000000000001, 10.525)]
+Selected 26311319 [(-10.775, -8.924999999999999), (8.825000000000001, 10.375000000000002)]
+Selected 26311466 [(-8.475, -7.225), (8.475, 9.925000000000002)]
+Selected 26311607 [(-11.325000000000001, -9.575), (10.175000000000002, 11.675000000000002)]
+Selected 26311666 [(-10.125, -8.774999999999999), (5.975, 7.525)]
+Selected 26311779 [(-10.025, -8.475), (7.875000000000002, 7.975000000000003)]
+Selected 26311849 [(-11.125, -9.875), (7.525, 8.775)]

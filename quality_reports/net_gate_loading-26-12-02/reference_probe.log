@@ -1,0 +1,220 @@
+Disabling PyTorch because PyTorch >= 2.4 is required but found 2.2.2+cu118
+PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:199: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/torchrl/data/replay_buffers/samplers.py:37: UserWarning: Failed to import torchrl C++ binaries. Some modules (eg, prioritized replay buffers) may not work with your installation. If you installed TorchRL from PyPI, please report the bug on TorchRL github. If you installed TorchRL locally and/or in development mode, check that you have all the required compiling packages.
+  warnings.warn(EXTENSION_WARNING)
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+[Warning] [omni.isaac.kit.simulation_app] Modules: ['omni_drones'] were loaded before SimulationApp was started and might not be loaded correctly.
+[Warning] [omni.isaac.kit.simulation_app] Please check to make sure no extra omniverse or pxr modules are imported before the call to SimulationApp(...)
+Starting kit application with the following args:  ['/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.kit/omni/isaac/kit/simulation_app.py', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/apps/omni.isaac.sim.python.gym.headless.kit', '--/app/tokens/exe-path=/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni.kit.plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=960', '--/app/renderer/resolution/height=544', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--ext-folder', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts', '--ext-folder', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/apps', '--/physics/cudaDevice=0', '--/renderer/multiGpu/maxGpuCount=1', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Loading user config located at: '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit/data/Kit/Isaac-Sim/4.1/user.config.json'
+[Info] [carb] Logging to file: /home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit/logs/Kit/Isaac-Sim/4.1/kit_20261202_214834.log
+2026-12-02 13:48:34 [0ms] [Warning] [omni.kit.app.plugin] No crash reporter present, dumps uploading isn't available.
+[0.027s] [ext: omni.kit.async_engine-0.0.0] startup
+[0.168s] [ext: omni.stats-1.0.1] startup
+[0.168s] [ext: omni.client-1.1.0] startup
+[0.185s] [ext: omni.rtx.shadercache.vulkan-1.0.0] startup
+[0.185s] [ext: omni.assets.plugins-0.0.0] startup
+[0.186s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.191s] [ext: carb.windowing.plugins-1.0.0] startup
+2026-12-02 13:48:34 [180ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:34 [180ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.191s] [ext: omni.kit.renderer.init-0.0.0] startup
+2026-12-02 13:48:34 [215ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 535.146.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4070 Ti       | Yes: 0 |     | 12282   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2782      | 02763667.. |
+|     |                                  |        |     |            | 1         |            |
+|=============================================================================================|
+| OS: 20.04.6 LTS (Focal Fossa) ubuntu, Version: 20.04.6, Kernel: 5.15.0-102-generic
+| Processor: 13th Gen Intel(R) Core(TM) i7-13700KF | Cores: 16 | Logical: 16
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 31814 | Free Memory: 27183
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 1859
+|---------------------------------------------------------------------------------------------|
+[0.665s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.666s] [ext: omni.kit.pip_archive-0.0.0] startup
+[0.667s] [ext: omni.pip.compute-1.4.0] startup
+[0.667s] [ext: omni.pip.cloud-1.1.3] startup
+[0.668s] [ext: omni.isaac.core_archive-2.3.0] startup
+[0.668s] [ext: omni.kit.loop-isaac-1.2.0] startup
+[0.669s] [ext: omni.kit.test-0.0.0] startup
+[0.687s] [ext: omni.kit.telemetry-0.5.0] startup
+[0.706s] [ext: omni.mtlx-0.1.0] startup
+[0.706s] [ext: omni.usd.config-1.0.4] startup
+[0.752s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[0.753s] [ext: omni.usd.libs-1.0.1] startup
+[0.797s] [ext: omni.isaac.ml_archive-2.0.1] startup
+[0.797s] [ext: omni.appwindow-1.1.8] startup
+2026-12-02 13:48:34 [787ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:34 [787ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.799s] [ext: omni.kit.renderer.core-1.0.1] startup
+2026-12-02 13:48:34 [789ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:34 [789ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 13:48:34 [794ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:34 [794ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.807s] [ext: omni.kit.renderer.capture-0.0.0] startup
+[0.808s] [ext: omni.kit.renderer.imgui-1.0.1] startup
+2026-12-02 13:48:34 [798ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:34 [798ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 13:48:34 [799ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:34 [799ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 13:48:34 [799ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:34 [799ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.856s] [ext: omni.ui-2.23.11] startup
+[0.862s] [ext: omni.kit.mainwindow-1.0.3] startup
+[0.863s] [ext: omni.usd.schema.physx-106.0.20] startup
+[0.940s] [ext: omni.usd.schema.omnigraph-1.0.0] startup
+[0.944s] [ext: omni.usd.schema.audio-0.0.0] startup
+[0.946s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[0.950s] [ext: omni.usd.schema.geospatial-0.0.0] startup
+[0.952s] [ext: omni.usd.schema.anim-0.0.0] startup
+[0.961s] [ext: omni.graph.exec-0.9.3] startup
+[0.961s] [ext: omni.kit.exec.core-0.13.2] startup
+[0.962s] [ext: omni.kit.notification_manager-1.0.8] startup
+[0.963s] [ext: omni.kit.clipboard-1.0.3] startup
+[0.964s] [ext: omni.kit.widget.context_menu-1.2.1] startup
+[0.964s] [ext: omni.usd_resolver-1.0.0] startup
+[0.967s] [ext: omni.kit.widget.path_field-2.0.9] startup
+[0.969s] [ext: usdrt.scenegraph-7.4.8] startup
+[0.993s] [ext: omni.usd.core-1.2.11] startup
+[0.996s] [ext: omni.resourcemonitor-105.0.1] startup
+[0.996s] [ext: omni.activity.core-1.0.1] startup
+[0.997s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[0.998s] [ext: omni.hydra.usdrt_delegate-7.4.7] startup
+[1.010s] [ext: omni.kit.window.popup_dialog-2.0.24] startup
+[1.011s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.011s] [ext: omni.kit.actions.core-1.0.0] startup
+[1.012s] [ext: carb.audio-0.1.0] startup
+[1.014s] [ext: omni.kit.widget.nucleus_connector-1.1.8] startup
+[1.015s] [ext: omni.timeline-1.0.10] startup
+[1.015s] [ext: omni.kit.commands-1.4.9] startup
+[1.017s] [ext: omni.kit.audiodeviceenum-1.0.1] startup
+[1.018s] [ext: omni.hydra.scene_delegate-0.3.3] startup
+[1.022s] [ext: omni.kvdb-106.0.20] startup
+[1.023s] [ext: omni.usd-1.11.2] startup
+[1.046s] [ext: omni.kit.widget.options_menu-1.1.4] startup
+[1.048s] [ext: omni.kit.helper.file_utils-0.1.8] startup
+[1.049s] [ext: omni.kit.widget.options_button-1.0.2] startup
+[1.049s] [ext: omni.ui.scene-1.9.3] startup
+[1.051s] [ext: omni.kit.widget.filebrowser-2.10.48] startup
+[1.053s] [ext: omni.convexdecomposition-106.0.20] startup
+[1.056s] [ext: omni.kit.window.filepicker-2.10.34] startup
+[1.061s] [ext: omni.physx.foundation-106.0.20] startup
+[1.062s] [ext: omni.localcache-106.0.20] startup
+[1.062s] [ext: omni.kit.widget.filter-1.1.4] startup
+[1.063s] [ext: omni.usdphysics-106.0.20] startup
+[1.065s] [ext: omni.kit.usd.layers-2.1.31] startup
+[1.069s] [ext: omni.physx.cooking-106.0.20] startup
+[1.074s] [ext: omni.datastore-0.0.0] startup
+[1.075s] [ext: omni.blobkey-1.1.0] startup
+[1.075s] [ext: omni.ujitso.default-1.0.0] startup
+[1.076s] [ext: omni.hsscclient-0.0.0] startup
+[1.077s] [ext: omni.kit.window.file_exporter-1.0.29] startup
+[1.078s] [ext: omni.kit.hotkeys.core-1.3.3] startup
+[1.080s] [ext: omni.kit.context_menu-1.8.0] startup
+[1.084s] [ext: omni.physx-106.0.20] startup
+[1.091s] [ext: omni.kit.widget.stage-2.10.26] startup
+[1.096s] [ext: omni.physx.stageupdate-106.0.20] startup
+[1.097s] [ext: omni.graph.core-2.170.3] startup
+[1.099s] [ext: omni.kit.menu.utils-1.5.27] startup
+[1.102s] [ext: omni.kit.widget.highlight_label-1.0.2] startup
+[1.102s] [ext: omni.isaac.cloner-0.8.1] startup
+[1.102s] [ext: omni.graph.action_core-1.1.4] startup
+[1.107s] [ext: omni.kit.widget.searchfield-1.1.6] startup
+[1.108s] [ext: omni.physics.tensors-106.0.20] startup
+[1.112s] [ext: omni.graph.tools-1.78.0] startup
+[1.122s] [ext: omni.kit.window.property-1.11.1] startup
+[1.123s] [ext: omni.physx.tensors-106.0.20] startup
+[1.126s] [ext: omni.graph-1.135.0] startup
+[1.146s] [ext: omni.kit.property.usd-3.21.28] startup
+[1.151s] [ext: omni.kit.widget.settings-1.1.1] startup
+[1.153s] [ext: omni.kit.viewport.utility-1.0.17] startup
+[1.153s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[1.154s] [ext: omni.isaac.version-1.1.0] startup
+[1.155s] [ext: omni.kit.window.preferences-1.5.3] startup
+[1.157s] [ext: omni.kit.widget.text_editor-1.0.2] startup
+[1.158s] [ext: omni.graph.image.core-0.3.2] startup
+[1.160s] [ext: omni.warp.core-1.2.1] startup
+[1.199s] [ext: omni.isaac.nucleus-0.3.0] startup
+[1.200s] [ext: omni.graph.ui-1.70.0] startup
+[1.205s] [ext: omni.graph.image.nodes-1.0.2] startup
+[1.206s] [ext: omni.isaac.core-3.18.1] startup
+[1.337s] [ext: omni.graph.nodes-1.143.0] startup
+Warning: Possible version incompatibility. Attempting to load omni::fabric::IPath with version v0.2 against v0.1.
+[1.344s] [ext: omni.isaac.gym-0.11.3] startup
+[1.345s] [ext: omni.graph.action_nodes-1.23.0] startup
+[1.350s] [ext: omni.physx.fabric-106.0.20] startup
+[1.360s] [ext: omni.graph.ui_nodes-1.25.1] startup
+Warning: Possible version incompatibility. Attempting to load omni::fabric::IPath with version v0.2 against v0.1.
+[1.367s] [ext: omni.graph.action-1.102.1] startup
+[1.369s] [ext: omni.kit.window.title-1.1.3] startup
+2026-12-02 13:48:35 [1,359ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:35 [1,359ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-02 13:48:35 [1,359ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-02 13:48:35 [1,359ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[1.372s] [ext: omni.isaac.kit-1.13.0] startup
+[1.372s] [ext: omni.graph.bundle.action-2.0.4] startup
+[1.372s] [ext: omni.isaac.sim.python.gym.headless-4.1.0] startup
+[1.375s] Simulation App Starting
+[1.512s] app ready
+[1.642s] Simulation App Startup Complete
+[1.665s] [ext: omni.iray.libs-0.0.0] startup
+[1.671s] [ext: omni.mdl.neuraylib-0.2.5] startup
+[1.673s] [ext: omni.ujitso.processor.texture-1.0.0] startup
+[1.674s] [ext: omni.ujitso.client-0.0.0] startup
+[1.674s] [ext: omni.volume-0.5.0] startup
+[1.676s] [ext: omni.hydra.rtx-0.2.0] startup
+[1.684s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[1.685s] [ext: omni.kit.hydra_texture-1.2.6] startup
+[1.688s] [ext: omni.kit.widget.viewport-106.0.3] startup
+[1.690s] [ext: omni.kit.viewport.window-106.0.8] startup
+[2.551s] [ext: omni.isaac.debug_draw-1.1.0] startup
+PROBE 1 [-15.0, -0.0, 2.99] [-1.0, 0.0, 3.2174] {'return': -0.0001, 'episode_len': 1.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0062, 'net_x': -15.0, 'passed_gates': 0.0, 'failed_gate': 0.0, 'gate_1': 0.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 121 [-13.4553, -0.0036, 2.5483] [-1.0, 0.0, 3.2174] {'return': 3.6781, 'episode_len': 121.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0686, 'net_x': -13.4553, 'passed_gates': 0.0, 'failed_gate': 0.0, 'gate_1': 0.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 241 [-11.7876, 0.0018, 2.5563] [-1.0, 0.0, 3.2174] {'return': 7.6724, 'episode_len': 241.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0595, 'net_x': -11.7876, 'passed_gates': 0.0, 'failed_gate': 0.0, 'gate_1': 0.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 361 [-10.0556, -0.0018, 2.5575] [-1.0, 0.0, 3.2174] {'return': 11.8337, 'episode_len': 361.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0571, 'net_x': -10.0556, 'passed_gates': 0.0, 'failed_gate': 0.0, 'gate_1': 0.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 481 [-8.3325, -0.0006, 2.5598] [-1.0, 0.0, 3.2174] {'return': 15.9749, 'episode_len': 481.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0561, 'net_x': -8.3325, 'passed_gates': 0.0, 'failed_gate': 0.0, 'gate_1': 0.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 601 [-6.5961, 0.0031, 2.566] [-1.0, 0.0, 3.2174] {'return': 20.1495, 'episode_len': 601.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.056, 'net_x': -6.5961, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 721 [-4.858, 0.0085, 2.8577] [-1.0, 0.0, 3.2174] {'return': 24.3254, 'episode_len': 721.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0562, 'net_x': -4.858, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 841 [-3.1145, 0.0058, 3.0801] [-1.0, 0.0, 3.2174] {'return': 28.5174, 'episode_len': 841.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.056, 'net_x': -3.1145, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 961 [-1.3688, 0.0006, 3.0445] [-1.0, 0.0, 3.2174] {'return': 32.713, 'episode_len': 961.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0565, 'net_x': -1.3688, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 981 [-1.0781, 0.0005, 3.0456] [-1.0, 0.0, 3.2174] {'return': 33.4117, 'episode_len': 981.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0564, 'net_x': -1.0781, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 0.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.0, 'load_offset': 0.0, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': 0.0, 'release_net_z': 0.0, 'release_step': 0.0, 'premature_release': 0.0}
+PROBE 985 [-1.02, 0.0005, 3.0459] [-1.0, 0.0, 3.2098] {'return': 33.5513, 'episode_len': 985.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0564, 'net_x': -1.02, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 989 [-0.9619, 0.0005, 3.0462] [-1.0, 0.0, 3.1639] {'return': 33.691, 'episode_len': 989.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0564, 'net_x': -0.9619, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 993 [-0.9038, 0.0005, 3.0466] [-1.0, 0.0, 3.0771] {'return': 33.8306, 'episode_len': 993.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0564, 'net_x': -0.9038, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0, 'peak_support': 0.0, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 997 [-0.8473, 0.0005, 3.0458] [-0.9856, 0.0007, 2.9602] {'return': 33.9662, 'episode_len': 997.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0571, 'net_x': -0.8473, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0098, 'peak_support': 1.6434, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1001 [-0.7936, 0.0005, 3.0326] [-0.9432, 0.0028, 2.9469] {'return': 34.0939, 'episode_len': 1001.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0714, 'net_x': -0.7936, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1005 [-0.74, 0.0004, 3.0247] [-0.8989, 0.004, 2.9596] {'return': 34.2202, 'episode_len': 1005.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0785, 'net_x': -0.74, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1009 [-0.6867, 0.0001, 3.0269] [-0.85, 0.0058, 2.9617] {'return': 34.346, 'episode_len': 1009.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0712, 'net_x': -0.6867, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1013 [-0.6335, -0.0001, 3.0323] [-0.7938, 0.0074, 2.9673] {'return': 34.4726, 'episode_len': 1013.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0611, 'net_x': -0.6335, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 0.0, 'retained': 0.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1017 [-0.5798, -0.0002, 3.0355] [-0.7315, 0.0085, 2.9706] {'return': 34.6011, 'episode_len': 1017.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0575, 'net_x': -0.5798, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1021 [-0.5253, -0.0002, 3.0343] [-0.6637, 0.0096, 2.9668] {'return': 34.7318, 'episode_len': 1021.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0565, 'net_x': -0.5253, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1025 [-0.4701, -0.0001, 3.0293] [-0.5906, 0.0107, 2.9574] {'return': 34.8641, 'episode_len': 1025.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0594, 'net_x': -0.4701, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1029 [-0.4141, 0.0001, 3.0232] [-0.513, 0.0115, 2.9467] {'return': 34.9979, 'episode_len': 1029.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0643, 'net_x': -0.4141, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 0.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.0, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1033 [-0.3572, 0.0004, 3.0187] [-0.4313, 0.0121, 2.9386] {'return': 35.1335, 'episode_len': 1033.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0664, 'net_x': -0.3572, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1037 [-0.2993, 0.0007, 3.0165] [-0.3475, 0.0119, 2.9349] {'return': 35.2717, 'episode_len': 1037.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0652, 'net_x': -0.2993, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1041 [-0.2401, 0.001, 3.0159] [-0.2622, 0.0116, 2.9348] {'return': 35.4133, 'episode_len': 1041.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0635, 'net_x': -0.2401, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1081 [0.3989, -0.002, 3.0021] [0.4278, -0.0106, 2.9258] {'return': 36.9481, 'episode_len': 1081.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0641, 'net_x': 0.3989, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1201 [2.131, -0.0084, 3.0064] [2.1029, -0.0024, 2.9258] {'return': 41.0891, 'episode_len': 1201.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0643, 'net_x': 2.131, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1321 [3.8571, -0.0092, 3.0075] [3.835, 0.0093, 2.9257] {'return': 45.2151, 'episode_len': 1321.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0634, 'net_x': 3.8571, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1441 [5.5955, 0.0035, 3.0096] [5.5809, -0.012, 2.9272] {'return': 49.3697, 'episode_len': 1441.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0655, 'net_x': 5.5955, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1561 [7.3402, 0.0004, 3.0119] [7.3144, -0.045, 2.9305] {'return': 53.5364, 'episode_len': 1561.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0657, 'net_x': 7.3402, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.0, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1681 [9.081, -0.0343, 3.0129] [9.0516, 0.0005, 2.9303] {'return': 57.6918, 'episode_len': 1681.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.064, 'net_x': 9.081, 'passed_gates': 1.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 0.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.9134, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1801 [10.8249, -0.031, 3.0149] [10.7992, 0.0108, 2.9334] {'return': 61.854, 'episode_len': 1801.0, 'stage_success': 0.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0649, 'net_x': 10.8249, 'passed_gates': 2.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 1.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.9134, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+PROBE 1882 [12.0, -0.048, 3.0161] [11.9715, 0.0135, 2.9384] {'return': 76.6573, 'episode_len': 1882.0, 'stage_success': 1.0, 'failure': 0.0, 'contact': 0.0, 'invalid_crossing': 0.0, 'unstable': 0.0, 'timeout': 0.0, 'attachment_error': 0.0635, 'net_x': 12.0, 'passed_gates': 2.0, 'failed_gate': 0.0, 'gate_1': 1.0, 'gate_2': 1.0, 'gate_3': 0.0, 'released': 1.0, 'loaded': 1.0, 'retained': 1.0, 'settled': 1.0, 'missed': 0.0, 'dropped': 0.0, 'slow': 0.0, 'load_speed': 0.9061, 'load_offset': 0.0005, 'recovery_s': 0.3065, 'wide_clearance': 0.9134, 'peak_penetration': 0.0464, 'peak_support': 2.2923, 'release_x': -1.0491, 'release_net_z': 3.0457, 'release_step': 983.0, 'premature_release': 0.0}
+2026-12-02 13:49:06 [31,845ms] [Warning] [omni.usd] Unexpected reference count of 4 for UsdStage 'anon:0x55f12ee020f0:World0.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+[31.856s] Simulation App Shutting Down
+2026-12-02 13:49:06 [31,887ms] [Warning] [carb.audio.context] 1 contexts were leaked

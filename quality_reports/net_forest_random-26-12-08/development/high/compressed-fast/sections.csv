@@ -1,0 +1,2 @@
+map_seed,section,enter_x_m,leave_x_m,recover_by_x_m,barrier_indices,compressed,recovered,width_enter_m,width_min_m,width_max_m,pair_0_2_max_m,pair_1_3_max_m,minimum_clearance_m,width_command_start_s,recovery_s,recovery_m
+26122807,0,-9.11,10.21,14.15,[0],1,0,1.3045053482055664,1.2950444221496582,1.3045053482055664,0.7251439094543457,0.7231705188751221,0.13121336698532104,6.758064516129032,,

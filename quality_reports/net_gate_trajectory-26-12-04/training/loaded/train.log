@@ -1,0 +1,306 @@
+Disabling PyTorch because PyTorch >= 2.4 is required but found 2.2.2+cu118
+PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:199: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/torchrl/data/replay_buffers/samplers.py:37: UserWarning: Failed to import torchrl C++ binaries. Some modules (eg, prioritized replay buffers) may not work with your installation. If you installed TorchRL from PyPI, please report the bug on TorchRL github. If you installed TorchRL locally and/or in development mode, check that you have all the required compiling packages.
+  warnings.warn(EXTENSION_WARNING)
+/home/yjq/.conda/envs/sim/lib/python3.10/site-packages/tensordict/_pytree.py:180: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  register_pytree_node(
+Starting kit application with the following args:  ['/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.kit/omni/isaac/kit/simulation_app.py', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/apps/omni.isaac.sim.python.gym.headless.kit', '--/app/tokens/exe-path=/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni.kit.plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--ext-folder', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts', '--ext-folder', '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/apps', '--/physics/cudaDevice=0', '--/renderer/multiGpu/maxGpuCount=1', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  ['task=NetGateTrajectoryLoaded', 'algo=mappo_net_gate', 'headless=true', 'record_video=false', 'wandb.mode=offline', 'task.env.num_envs=20', 'total_frames=76800', 'eval_interval=-1', 'save_interval=15', 'seed=822', '+eval_at_start=false', 'hydra.run.dir=/home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/hydra']
+[2026-12-04 09:47:56,877][asyncio][DEBUG] - Using selector: EpollSelector
+[Warning] [omni.isaac.kit.simulation_app] Modules: ['omni_drones', 'omni_drones.utils', 'omni_drones.utils.torchrl.env', 'omni_drones.utils.torchrl.collector', 'omni_drones.utils.torchrl', 'omni_drones.utils.torchrl.transforms', 'omni_drones.utils.wandb', 'omni_drones.learning.utils', 'omni_drones.learning.utils.valuenorm', 'omni_drones.learning.utils.gae', 'omni_drones.learning.modules', 'omni_drones.learning.modules.distributions', 'omni_drones.learning.modules.rnn', 'omni_drones.learning.modules.networks', 'omni_drones.learning.common', 'omni_drones.learning.mappo', 'omni_drones.learning.ppo.common', 'omni_drones.learning.ppo.ppo', 'omni_drones.learning.ppo.ppo_rnn', 'omni_drones.learning.ppo.ppo_adapt', 'omni_drones.learning.ppo', 'omni_drones.learning.ppo.mappo', 'omni_drones.learning.happo', 'omni_drones.learning.qmix', 'omni_drones.learning.dqn', 'omni_drones.learning.sac', 'omni_drones.learning.td3', 'omni_drones.learning.matd3', 'omni_drones.learning.tdmpc', 'omni_drones.learning.maddpg', 'omni_drones.learning.mappo_mask', 'omni_drones.learning.mat', 'omni_drones.learning.psro.utils', 'omni_drones.learning.psro.psro', 'omni_drones.learning.psro', 'omni_drones.learning'] were loaded before SimulationApp was started and might not be loaded correctly.
+[Warning] [omni.isaac.kit.simulation_app] Please check to make sure no extra omniverse or pxr modules are imported before the call to SimulationApp(...)
+Loading user config located at: '/home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit/data/Kit/Isaac-Sim/4.1/user.config.json'
+[Info] [carb] Logging to file: /home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/kit/logs/Kit/Isaac-Sim/4.1/kit_20261204_094756.log
+2026-12-04 01:47:56 [0ms] [Warning] [omni.kit.app.plugin] No crash reporter present, dumps uploading isn't available.
+[0.032s] [ext: omni.kit.async_engine-0.0.0] startup
+[0.223s] [ext: omni.stats-1.0.1] startup
+[0.225s] [ext: omni.client-1.1.0] startup
+[0.246s] [ext: omni.rtx.shadercache.vulkan-1.0.0] startup
+[0.247s] [ext: omni.assets.plugins-0.0.0] startup
+[0.248s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.255s] [ext: carb.windowing.plugins-1.0.0] startup
+2026-12-04 01:47:56 [241ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:56 [241ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[0.256s] [ext: omni.kit.renderer.init-0.0.0] startup
+2026-12-04 01:47:56 [266ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 535.146.02    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 4070 Ti       | Yes: 0 |     | 12282   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2782      | 02763667.. |
+|     |                                  |        |     |            | 1         |            |
+|=============================================================================================|
+| OS: 20.04.6 LTS (Focal Fossa) ubuntu, Version: 20.04.6, Kernel: 5.15.0-102-generic
+| Processor: 13th Gen Intel(R) Core(TM) i7-13700KF | Cores: 16 | Logical: 16
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 31814 | Free Memory: 25675
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 1905
+|-----------------------------------------------------------------------------[2026-12-04 09:47:57,588][omni.kit.telemetry.impl.sentry_extension][INFO] - sentry is disabled for external build
+[2026-12-04 09:47:57,589][omni.kit.telemetry.impl.sentry_extension][INFO] - sentry is disabled for external build
+----------------|
+[0.867s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.869s] [ext: omni.kit.pip_archive-0.0.0] startup
+[0.869s] [ext: omni.pip.compute-1.4.0] startup
+[0.869s] [ext: omni.pip.cloud-1.1.3] startup
+[0.871s] [ext: omni.isaac.core_archive-2.3.0] startup
+[0.871s] [ext: omni.kit.loop-isaac-1.2.0] startup
+[0.872s] [ext: omni.kit.test-0.0.0] startup
+[0.897s] [ext: omni.kit.telemetry-0.5.0] startup
+[0.934s] [ext: omni.mtlx-0.1.0] startup
+[0.988s] [ext: omni.usd.config-1.0.4] startup
+[0.990s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[0.990s] [ext: omni.usd.libs-1.0.1] startup
+[1.073s] [ext: omni.isaac.ml_archive-2.0.1] startup
+[1.074s] [ext: omni.appwindow-1.1.8] startup
+2026-12-04 01:47:57 [1,060ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:57 [1,060ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[1.077s] [ext: omni.kit.renderer.core-1.0.1] startup
+2026-12-04 01:47:57 [1,064ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:57 [1,064ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-04 01:47:57 [1,071ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:57 [1,071ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[1.087s] [ext: omni.kit.renderer.capture-0.0.0] startup
+[1.089s] [ext: omni.kit.renderer.imgui-1.0.1] startup
+2026-12-04 01:47:57 [1,077ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:57 [1,077ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-04 01:47:57 [1,079ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:57 [1,079ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-04 01:47:57 [1,080ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:57 [1,080ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[1.156s] [ext: omni.ui-2.23.11] startup
+[1.164s] [ext: omni.kit.mainwindow-1.0.3] startup
+[1.165s] [ext: omni.usd.schema.physx-106.0.20] startup
+[1.289s] [ext: omni.usd.schema.omnigraph-1.0.0] startup
+[1.295s] [ext: omni.usd.schema.audio-0.0.0] startup
+[1.297s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.313s] [ext: omni.usd.schema.geospatial-0.0.0] startup
+[1.316s] [ext: omni.usd.schema.anim-0.0.0] startup
+[1.328s] [ext: omni.graph.exec-0.9.3] startup
+[1.329s] [ext: omni.kit.exec.core-0.13.2] startup
+[1.331s] [ext: omni.kit.notification_manager-1.0.8] startup
+[1.332s] [ext: omni.kit.clipboard-1.0.3] startup
+[1.333s] [ext: omni.kit.widget.context_menu-1.2.1] startup
+[1.334s] [ext: omni.usd_resolver-1.0.0] startup
+[1.337s] [ext: omni.kit.widget.path_field-2.0.9] startup
+[1.340s] [ext: usdrt.scenegraph-7.4.8] startup
+[1.386s] [ext: omni.usd.core-1.2.11] startup
+[1.389s] [ext: omni.resourcemonitor-105.0.1] startup
+[1.391s] [ext: omni.activity.core-1.0.1] startup
+[1.392s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[1.393s] [ext: omni.hydra.usdrt_delegate-7.4.7] startup
+[1.414s] [ext: omni.kit.window.popup_dialog-2.0.24] startup
+[1.415s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.416s] [ext: omni.kit.actions.core-1.0.0] startup
+[1.417s] [ext: carb.audio-0.1.0] startup
+[1.439s] [ext: omni.kit.widget.nucleus_connector-1.1.8] startu[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'any' as 'Any'
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'bool' as 'Bool' and array 'BoolArray
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'bundle' as 'Bundle'
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'colord[3]' as 'Color3d' and array 'Color3dArray
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'colorf[3]' as 'Color3f' and array 'Color3fArray
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'colorh[3]' as 'Color3h' and array 'Color3hArray
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'colord[4]' as 'Color4d' and array 'Color4dArray
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'colorf[4]' as 'Color4f' and array 'Color4fArray
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'colorh[4]' as 'Color4h' and array 'Color4hArray
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'double' as 'Double' and array 'DoubleArray
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'double[2]' as 'Double2' and array 'Double2Array
+[2026-12-04 09:47:58,258][AutoNode][DEBUG] - Defining data type 'double[3]' as 'Double3' and array 'Double3Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'double[4]' as 'Double4' and array 'Double4Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'execution' as 'Execution'
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'float' as 'Float' and array 'FloatArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'float[2]' as 'Float2' and array 'Float2Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'float[3]' as 'Float3' and array 'Float3Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'float[4]' as 'Float4' and array 'Float4Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'frame[4]' as 'Frame' and array 'FrameArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'half' as 'Half' and array 'HalfArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'half[2]' as 'Half2' and array 'Half2Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'half[3]' as 'Half3' and array 'Half3Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'half[4]' as 'Half4' and array 'Half4Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'int' as 'Int' and array 'IntArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'int[2]' as 'Int2' and array 'Int2Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'int[3]' as 'Int3' and array 'Int3Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'int[4]' as 'Int4' and array 'Int4Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'int64' as 'Int64' and array 'Int64Array
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'matrixd[2]' as 'Matrix2d' and array 'Matrix2dArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'matrixd[3]' as 'Matrix3d' and array 'Matrix3dArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'matrixd[4]' as 'Matrix4d' and array 'Matrix4dArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'normald[3]' as 'Normal3d' and array 'Normal3dArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'normalf[3]' as 'Normal3f' and array 'Normal3fArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'normalh[3]' as 'Normal3h' and array 'Normal3hArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'objectId' as 'ObjectId' and array 'ObjectIdArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'path' as 'Path'
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'pointd[3]' as 'Point3d' and array 'Point3dArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'pointf[3]' as 'Point3f' and array 'Point3fArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'pointh[3]' as 'Point3h' and array 'Point3hArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'quatd[4]' as 'Quatd' and array 'QuatdArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'quatf[4]' as 'Quatf' and array 'QuatfArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'quath[4]' as 'Quath' and array 'QuathArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'string' as 'String'
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'target' as 'Target'
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'texcoordd[2]' as 'TexCoord2d' and array 'TexCoord2dArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'texcoordf[2]' as 'TexCoord2f' and array 'TexCoord2fArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'texcoordh[2]' as 'TexCoord2h' and array 'TexCoord2hArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'texcoordd[3]' as 'TexCoord3d' and array 'TexCoord3dArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'texcoordf[3]' as 'TexCoord3f' and array 'TexCoord3fArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'texcoordh[3]' as 'TexCoord3h' and array 'TexCoord3hArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'timecode' as 'Timecode' and array 'TimecodeArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'token' as 'Token' and array 'TokenArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'uchar' as 'UChar' and array 'UCharArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'uint' as 'UInt' and array 'UIntArray
+[2026-12-04 09:47:58,259][AutoNode][DEBUG] - Defining data type 'uint64' as 'UInt64' and array 'UInt64Array
+[2026-12-04 09:47:58,260][AutoNode][DEBUG] - Defining data type 'vectord[3]' as 'Vector3d' and array 'Vector3dArray
+[2026-12-04 09:47:58,260][AutoNode][DEBUG] - Defining data type 'vectorf[3]' as 'Vector3f' and array 'Vector3fArray
+[2026-12-04 09:47:58,260][AutoNode][DEBUG] - Defining data type 'vectorh[3]' as 'Vector3h' and array 'Vector3hArray
+Warning: Possible version incompatibility. Attempting to load omni::fabric::IPath with version v0.2 against v0.1.
+Warning: Possible version incompatibility. Attempting to load omni::fabric::IPath with version v0.2 against v0.1.
+p
+[1.441s] [ext: omni.timeline-1.0.10] startup
+[1.443s] [ext: omni.kit.commands-1.4.9] startup
+[1.446s] [ext: omni.kit.audiodeviceenum-1.0.1] startup
+[1.448s] [ext: omni.hydra.scene_delegate-0.3.3] startup
+[1.455s] [ext: omni.kvdb-106.0.20] startup
+[1.457s] [ext: omni.usd-1.11.2] startup
+[1.492s] [ext: omni.kit.widget.options_menu-1.1.4] startup
+[1.494s] [ext: omni.kit.helper.file_utils-0.1.8] startup
+[1.496s] [ext: omni.kit.widget.options_button-1.0.2] startup
+[1.497s] [ext: omni.ui.scene-1.9.3] startup
+[1.502s] [ext: omni.kit.widget.filebrowser-2.10.48] startup
+[1.504s] [ext: omni.convexdecomposition-106.0.20] startup
+[1.508s] [ext: omni.kit.window.filepicker-2.10.34] startup
+[1.513s] [ext: omni.physx.foundation-106.0.20] startup
+[1.513s] [ext: omni.localcache-106.0.20] startup
+[1.514s] [ext: omni.kit.widget.filter-1.1.4] startup
+[1.515s] [ext: omni.usdphysics-106.0.20] startup
+[1.517s] [ext: omni.kit.usd.layers-2.1.31] startup
+[1.524s] [ext: omni.physx.cooking-106.0.20] startup
+[1.530s] [ext: omni.datastore-0.0.0] startup
+[1.531s] [ext: omni.blobkey-1.1.0] startup
+[1.531s] [ext: omni.ujitso.default-1.0.0] startup
+[1.533s] [ext: omni.hsscclient-0.0.0] startup
+[1.534s] [ext: omni.kit.window.file_exporter-1.0.29] startup
+[1.536s] [ext: omni.kit.hotkeys.core-1.3.3] startup
+[1.540s] [ext: omni.kit.context_menu-1.8.0] startup
+[1.548s] [ext: omni.physx-106.0.20] startup
+[1.560s] [ext: omni.kit.widget.stage-2.10.26] startup
+[1.567s] [ext: omni.physx.stageupdate-106.0.20] startup
+[1.569s] [ext: omni.graph.core-2.170.3] startup
+[1.572s] [ext: omni.kit.menu.utils-1.5.27] startup
+[1.576s] [ext: omni.kit.widget.highlight_label-1.0.2] startup
+[1.576s] [ext: omni.isaac.cloner-0.8.1] startup
+[1.577s] [ext: omni.graph.action_core-1.1.4] startup
+[1.584s] [ext: omni.kit.widget.searchfield-1.1.6] startup
+[1.586s] [ext: omni.physics.tensors-106.0.20] startup
+[1.592s] [ext: omni.graph.tools-1.78.0] startup
+[1.607s] [ext: omni.kit.window.property-1.11.1] startup
+[1.609s] [ext: omni.physx.tensors-106.0.20] startup
+[1.613s] [ext: omni.graph-1.135.0] startup
+[1.644s] [ext: omni.kit.property.usd-3.21.28] startup
+[1.651s] [ext: omni.kit.widget.settings-1.1.1] startup
+[1.654s] [ext: omni.kit.viewport.utility-1.0.17] startup
+[1.655s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[1.656s] [ext: omni.isaac.version-1.1.0] startup
+[1.657s] [ext: omni.kit.window.preferences-1.5.3] startup
+[1.660s] [ext: omni.kit.widget.text_editor-1.0.2] startup
+[1.661s] [ext: omni.graph.image.core-0.3.2] startup
+[1.665s] [ext: omni.warp.core-1.2.1] startup
+[1.710s] [ext: omni.isaac.nucleus-0.3.0] startup
+[1.712s] [ext: omni.graph.ui-1.70.0] startup
+[1.722s] [ext: omni.graph.image.nodes-1.0.2] startup
+[1.725s] [ext: omni.isaac.core-3.18.1] startup
+[1.876s] [ext: omni.graph.nodes-1.143.0] startup
+[1.885s] [ext: omni.isaac.gym-0.11.3] startup
+[1.886s] [ext: omni.graph.action_nodes-1.23.0] startup
+[1.897s] [ext: omni.physx.fabric-106.0.20] startup
+[1.906s] [ext: omni.graph.ui_nodes-1.25.1] startup
+[1.922s] [ext: omni.graph.action-1.102.1] startup
+[1.924s] [ext: omni.kit.window.title-1.1.3] startup
+2026-12-04 01:47:58 [1,913ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:58 [1,913ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+2026-12-04 01:47:58 [1,914ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-12-04 01:47:58 [1,914ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.4]) (impl: carb.windowing-glfw.plugin)
+[1.930s] [ext: omni.isaac.kit-1.13.0] startup
+[1.931s] [ext: omni.graph.bundle.action-2.0.4] startup
+[1.931s] [ext: omni.isaac.sim.python.gym.headless-4.1.0] startup
+[1.936s] Simulation App Starting
+[2.128s] app ready
+[2.361s] Simulation App Startup Complete
+2026-12-04 01:47:59 [3,123ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: Tracking run with wandb version 0.25.1
+2026-12-04 01:47:59 [3,123ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh
+[2026-12-04 09:47:59,901][root][INFO] - Run: task=NetGateTrajectory algo=mappo envs=20 total_frames=76,800 eval_interval=-1 video=False resolution=[1280, 720]
+[2026-12-04 09:48:02,754][root][INFO] - Reading Hummingbird's params from /home/yjq/OmniDrones/omni_drones/robots/assets/usd/hummingbird.yaml.
+[3.256s] [ext: omni.iray.libs-0.0.0] startup
+[3.264s] [ext: omni.mdl.neuraylib-0.2.5] startup
+[3.267s] [ext: omni.ujitso.processor.texture-1.0.0] startup
+[3.269s] [ext: omni.ujitso.client-0.0.0] startup
+[3.269s] [ext: omni.volume-0.5.0] startup
+[3.273s] [ext: omni.hydra.rtx-0.2.0] startup
+[3.285s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[3.286s] [ext: omni.kit.hydra_texture-1.2.6] startup
+[3.291s] [ext: omni.kit.widget.viewport-106.0.3] startup
+[3.294s] [ext: omni.kit.viewport.window-106.0.8] startup
+[4.478s] [ext: omni.isaac.debug_draw-1.1.0] startup
+[2026-12-04 09:48:12,512][root][INFO] - NetGate occupied width 1.830 m, centered nominal clearance 2.085 m per side
+[2026-12-04 09:48:12,515][root][INFO] - Course: [48, 30] m; gates [[-9.0, 0.0], [9.0, 0.0]]; cargo 0.040 kg
+2026-12-04 01:48:12 [15,894ms] [Error] [omni.kit.app._impl] [py stderr]: /home/yjq/.local/share/ov/pkg/isaac-sim-4.1.0/exts/omni.isaac.ml_archive/pip_prebundle/torch/nn/modules/lazy.py:181: UserWarning: Lazy modules are a new feature under heavy development so changes to the API or functionality can happen at any moment.
+  warnings.warn('Lazy modules are a new feature under heavy development '
+[2026-12-04 09:48:12,596][root][INFO] - Curriculum synchronized to 0 absolute frames (stage=0)
+[2026-12-04 09:48:14,314][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh/files/checkpoint_1280.pt
+train | frame=1,280 | stage=0 | stage_frame=1,280 | fps=924 | success=- | fail=- | distance=- | cruise=- | near=- | eta=00:01:35
+[2026-12-04 09:48:41,453][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh/files/checkpoint_19200.pt
+[2026-12-04 09:49:13,119][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh/files/checkpoint_38400.pt
+[2026-12-04 09:49:45,645][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh/files/checkpoint_57600.pt
+train | frame=64,000 | stage=0 | stage_frame=64,000 | fps=675 | success=- | fail=- | distance=- | cruise=- | near=- | eta=00:00:20
+[2026-12-04 09:50:15,725][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh/files/checkpoint_76800.pt
+2026-12-04 01:50:15 [139,057ms] [Error] [omni.kit.app._impl] [py stderr]:   0%|          | 0/60 [00:00<?, ?it/s]  0%|          | 0/60 [00:01<?, ?it/s, fps=924, frames=1280, elapsed=00:00:01, remaining=00:01:35, finish=12-04 09:49]                                                                                                                        0%|          | 0/60 [00:01<?, ?it/s, fps=924, frames=1280, elapsed=00:00:01, remaining=00:01:35, finish=12-04 09:49]  2%|▏         | 1/60 [00:01<01:35,  1.62s/it, fps=924, frames=1280, elapsed=00:00:01, remaining=00:01:35, finish=12-04 09:49]  2%|▏         | 1/60 [00:03<01:35,  1.62s/it, fps=976, frames=2560, elapsed=00:00:03, remaining=00:01:28, finish=12-04 09:49]  3%|▎         | 2/60 [00:03<01:28,  1.52s/it, fps=976, frames=2560, elapsed=00:00:03, remaining=00:01:28, finish=12-04 09:49]  3%|▎         | 2/60 [00:04<01:28,  1.52s/it, fps=1070, frames=3840, elapsed=00:00:04, remaining=00:01:22, finish=12-04 09:49]  5%|▌         | 3/60 [00:04<01:20,  1.42s/it, fps=1070, frames=3840, elapsed=00:00:04, remaining=00:01:22, finish=12-04 09:49]  5%|▌         | 3/60 [00:05<01:20,  1.42s/it, fps=1095, frames=5120, elapsed=00:00:05, remaining=00:01:19, finish=12-04 09:49]  7%|▋         | 4/60 [00:05<01:17,  1.38s/it, fps=1095, frames=5120, elapsed=00:00:05, remaining=00:01:19, finish=12-04 09:49]  7%|▋         | 4/60 [00:07<01:17,  1.38s/it, fps=821, frames=6400, elapsed=00:00:07, remaining=00:01:22, finish=12-04 09:49]   8%|▊         | 5/60 [00:07<01:24,  1.54s/it, fps=821, frames=6400, elapsed=00:00:07, remaining=00:01:22, finish=12-04 09:49]  8%|▊         | 5/60 [00:09<01:24,  1.54s/it, fps=670, frames=7680, elapsed=00:00:09, remaining=00:01:27, finish=12-04 09:49] 10%|█         | 6/60 [00:09<01:34,  1.76s/it, fps=670, frames=7680, elapsed=00:00:09, remaining=00:01:27, finish=12-04 09:49] 10%|█         | 6/60 [00:11<01:34,  1.76s/it, fps=694, frames=8960, elapsed=00:00:11, remaining=00:01:29, finish=12-04 09:49] 12%|█▏        | 7/60 [00:11<01:39,  1.88s/it, fps=694, frames=8960, elapsed=00:00:11, remaining=00:01:29, finish=12-04 09:49] 12%|█▏        | 7/60 [00:13<01:39,  1.88s/it, fps=708, frames=10240, elapsed=00:00:13, remaining=00:01:30, finish=12-04 09:49] 13%|█▎        | 8/60 [00:13<01:41,  1.95s/it, fps=708, frames=10240, elapsed=00:00:13, remaining=00:01:30, finish=12-04 09:49] 13%|█▎        | 8/60 [00:16<01:41,  1.95s/it, fps=693, frames=11520, elapsed=00:00:16, remaining=00:01:30, finish=12-04 09:49] 15%|█▌        | 9/60 [00:16<01:42,  2.00s/it, fps=693, frames=11520, elapsed=00:00:16, remaining=00:01:30, finish=12-04 09:49] 15%|█▌        | 9/60 [00:18<01:42,  2.00s/it, fps=739, frames=12800, elapsed=00:00:18, remaining=00:01:30, finish=12-04 09:50] 17%|█▋        | 10/60 [00:18<01:40,  2.01s/it, fps=739, frames=12800, elapsed=00:00:18, remaining=00:01:30, finish=12-04 09:50] 17%|█▋        | 10/60 [00:20<01:40,  2.01s/it, fps=696, frames=14080, elapsed=00:00:20, remaining=00:01:29, finish=12-04 09:50] 18%|█▊        | 11/60 [00:20<01:39,  2.04s/it, fps=696, frames=14080, elapsed=00:00:20, remaining=00:01:29, finish=12-04 09:50] 18%|█▊        | 11/60 [00:22<01:39,  2.04s/it, fps=723, frames=15360, elapsed=00:00:22, remaining=00:01:28, finish=12-04 09:50] 20%|██        | 12/60 [00:22<01:38,  2.04s/it, fps=723, frames=15360, elapsed=00:00:22, remaining=00:01:28, finish=12-04 09:50] 20%|██        | 12/60 [00:24<01:38,  2.04s/it, fps=675, frames=16640, elapsed=00:00:24, remaining=00:01:28, finish=12-04 09:50] 22%|██▏       | 13/60 [00:24<01:37,  2.08s/it, fps=675, frames=16640, elapsed=00:00:24, remaining=00:01:28, finish=12-04 09:50] 22%|██▏       | 13/60 [00:26<01:37,  2.08s/it, fps=684, frames=17920, elapsed=00:00:26, remaining=00:01:27, finish=12-04 09:50] 23%|██▎       | 14/60 [00:26<01:37,  2.11s/it, fps=684, frames=17920, elapsed=00:00:26, remaining=00:01:27, finish=12-04 09:50] 23%|██▎       | 14/60 [00:28<01:37,  2.11s/it, fps=685, frames=19200, elapsed=00:00:28, remaining=00:01:26, finish=12-04 09:50] 25%|██▌       | 15/60 [00:28<01:36,  2.13s/it, fps=685, frames=19200, elapsed=00:00:28, remaining=00:01:26, finish=12-04 09:50] 25%|██▌       | 15/60 [00:30<01:36,  2.13s/it, fps=718, frames=20480, elapsed=00:00:30, remaining=00:01:24, finish=12-04 09:50] 27%|██▋       | 16/60 [00:30<01:33,  2.12s/it, fps=718, frames=20480, elapsed=00:00:30, remaining=00:01:24, finish=12-04 09:50] 27%|██▋       | 16/60 [00:33<01:33,  2.12s/it, fps=663, frames=21760, elapsed=00:00:33, remaining=00:01:23, finish=12-04 09:50] 28%|██▊       | 17/60 [00:33<01:32,  2.14s/it, fps=663, frames=21760, elapsed=00:00:33, remaining=00:01:23, finish=12-04 09:50] 28%|██▊       | 17/60 [00:35<01:32,  2.14s/it, fps=723, frames=23040, elapsed=00:00:35, remaining=00:01:21, finish=12-04 09:50] 30%|███       | 18/60 [00:35<01:29,  2.12s/it, fps=723, frames=23040, elapsed=00:00:35, remaining=00:01:21, finish=12-04 09:50] 30%|███       | 18/60 [00:37<01:29,  2.12s/it, fps=744, frames=24320, elapsed=00:00:37, remaining=00:01:20, finish=12-04 09:50] 32%|███▏      | 19/60 [00:37<01:25,  2.09s/it, fps=744, frames=24320, elapsed=00:00:37, remaining=00:01:20, finish=12-04 09:50] 32%|███▏      | 19/60 [00:39<01:25,  2.09s/it, fps=719, frames=25600, elapsed=00:00:39, remaining=00:01:18, finish=12-04 09:50] 33%|███▎      | 20/60 [00:39<01:23,  2.08s/it, fps=719, frames=25600, elapsed=00:00:39, remaining=00:01:18, finish=12-04 09:50] 33%|███▎      | 20/60 [00:41<01:23,  2.08s/it, fps=717, frames=26880, elapsed=00:00:41, remaining=00:01:16, finish=12-04 09:50] 35%|███▌      | 21/60 [00:41<01:20,  2.07s/it, fps=717, frames=26880, elapsed=00:00:41, remaining=00:01:16, finish=12-04 09:50] 35%|███▌      | 21/60 [00:43<01:20,  2.07s/it, fps=673, frames=28160, elapsed=00:00:43, remaining=00:01:15, finish=12-04 09:50] 37%|███▋      | 22/60 [00:43<01:20,  2.11s/it, fps=673, frames=28160, elapsed=00:00:43, remaining=00:01:15, finish=12-04 09:50] 37%|███▋      | 22/60 [00:45<01:20,  2.11s/it, fps=727, frames=29440, elapsed=00:00:45, remaining=00:01:13, finish=12-04 09:50] 38%|███▊      | 23/60 [00:45<01:17,  2.09s/it, fps=727, frames=29440, elapsed=00:00:45, remaining=00:01:13, finish=12-04 09:50] 38%|███▊      | 23/60 [00:47<01:17,  2.09s/it, fps=703, frames=30720, elapsed=00:00:47, remaining=00:01:11, finish=12-04 09:50] 40%|████      | 24/60 [00:47<01:15,  2.09s/it, fps=703, frames=30720, elapsed=00:00:47, remaining=00:01:11, finish=12-04 09:50] 40%|████      | 24/60 [00:49<01:15,  2.09s/it, fps=721, frames=32000, elapsed=00:00:49, remaining=00:01:09, finish=12-04 09:50] 42%|████▏     | 25/60 [00:49<01:13,  2.09s/it, fps=721, frames=32000, elapsed=00:00:49, remaining=00:01:09, finish=12-04 09:50] 42%|████▏     | 25/60 [00:51<01:13,  2.09s/it, fps=687, frames=33280, elapsed=00:00:51, remaining=00:01:07, finish=12-04 09:50] 43%|████▎     | 26/60 [00:51<01:11,  2.10s/it, fps=687, frames=33280, elapsed=00:00:51, remaining=00:01:07, finish=12-04 09:50] 43%|████▎     | 26/60 [00:53<01:11,  2.10s/it, fps=691, frames=34560, elapsed=00:00:53, remaining=00:01:05, finish=12-04 09:50] 45%|████▌     | 27/60 [00:53<01:09,  2.11s/it, fps=691, frames=34560, elapsed=00:00:53, remaining=00:01:05, finish=12-04 09:50] 45%|████▌     | 27/60 [00:56<01:09,  2.11s/it, fps=680, frames=35840, elapsed=00:00:56, remaining=00:01:04, finish=12-04 09:50] 47%|████▋     | 28/60 [00:56<01:08,  2.13s/it, fps=680, frames=35840, elapsed=00:00:56, remaining=00:01:04, finish=12-04 09:50] 47%|████▋     | 28/60 [00:58<01:08,  2.13s/it, fps=712, frames=37120, elapsed=00:00:58, remaining=00:01:02, finish=12-04 09:50] 48%|████▊     | 29/60 [00:58<01:05,  2.12s/it, fps=712, frames=37120, elapsed=00:00:58, remaining=00:01:02, finish=12-04 09:50] 48%|████▊     | 29/60 [01:00<01:05,  2.12s/it, fps=668, frames=38400, elapsed=00:01:00, remaining=00:01:00, finish=12-04 09:50] 50%|█████     | 30/60 [01:00<01:04,  2.16s/it, fps=668, frames=38400, elapsed=00:01:00, remaining=00:01:00, finish=12-04 09:50] 50%|█████     | 30/60 [01:02<01:04,  2.16s/it, fps=709, frames=39680, elapsed=00:01:02, remaining=00:00:58, finish=12-04 09:50] 52%|█████▏    | 31/60 [01:02<01:01,  2.13s/it, fps=709, frames=39680, elapsed=00:01:02, remaining=00:00:58, finish=12-04 09:50] 52%|█████▏    | 31/60 [01:04<01:01,  2.13s/it, fps=678, frames=40960, elapsed=00:01:04, remaining=00:00:56, finish=12-04 09:50] 53%|█████▎    | 32/60 [01:04<01:00,  2.15s/it, fps=678, frames=40960, elapsed=00:01:04, remaining=00:00:56, finish=12-04 09:50] 53%|█████▎    | 32/60 [01:06<01:00,  2.15s/it, fps=654, frames=42240, elapsed=00:01:06, remaining=00:00:54, finish=12-04 09:50] 55%|█████▌    | 33/60 [01:06<00:58,  2.18s/it, fps=654, frames=42240, elapsed=00:01:06, remaining=00:00:54, finish=12-04 09:50] 55%|█████▌    | 33/60 [01:09<00:58,  2.18s/it, fps=690, frames=43520, elapsed=00:01:09, remaining=00:00:52, finish=12-04 09:50] 57%|█████▋    | 34/60 [01:09<00:56,  2.17s/it, fps=690, frames=43520, elapsed=00:01:09, remaining=00:00:52, finish=12-04 09:50] 57%|█████▋    | 34/60 [01:11<00:56,  2.17s/it, fps=685, frames=44800, elapsed=00:01:11, remaining=00:00:50, finish=12-04 09:50] 58%|█████▊    | 35/60 [01:11<00:54,  2.17s/it, fps=685, frames=44800, elapsed=00:01:11, remaining=00:00:50, finish=12-04 09:50] 58%|█████▊    | 35/60 [01:13<00:54,  2.17s/it, fps=734, frames=46080, elapsed=00:01:13, remaining=00:00:48, finish=12-04 09:50] 60%|██████    | 36/60 [01:13<00:51,  2.13s/it, fps=734, frames=46080, elapsed=00:01:13, remaining=00:00:48, finish=12-04 09:50] 60%|██████    | 36/60 [01:15<00:51,  2.13s/it, fps=672, frames=47360, elapsed=00:01:15, remaining=00:00:46, finish=12-04 09:50] 62%|██████▏   | 37/60 [01:15<00:49,  2.15s/it, fps=672, frames=47360, elapsed=00:01:15, remaining=00:00:46, finish=12-04 09:50] 62%|██████▏   | 37/60 [01:17<00:49,  2.15s/it, fps=696, frames=48640, elapsed=00:01:17, remaining=00:00:44, finish=12-04 09:50] 63%|██████▎   | 38/60 [01:17<00:47,  2.14s/it, fps=696, frames=48640, elapsed=00:01:17, remaining=00:00:44, finish=12-04 09:50] 63%|██████▎   | 38/60 [01:19<00:47,  2.14s/it, fps=727, frames=49920, elapsed=00:01:19, remaining=00:00:42, finish=12-04 09:50] 65%|██████▌   | 39/60 [01:19<00:44,  2.12s/it, fps=727, frames=49920, elapsed=00:01:19, remaining=00:00:42, finish=12-04 09:50] 65%|██████▌   | 39/60 [01:21<00:44,  2.12s/it, fps=685, frames=51200, elapsed=00:01:21, remaining=00:00:40, finish=12-04 09:50] 67%|██████▋   | 40/60 [01:21<00:42,  2.13s/it, fps=685, frames=51200, elapsed=00:01:21, remaining=00:00:40, finish=12-04 09:50] 67%|██████▋   | 40/60 [01:23<00:42,  2.13s/it, fps=714, frames=52480, elapsed=00:01:23, remaining=00:00:38, finish=12-04 09:50] 68%|██████▊   | 41/60 [01:23<00:40,  2.12s/it, fps=714, frames=52480, elapsed=00:01:23, remaining=00:00:38, finish=12-04 09:50] 68%|██████▊   | 41/60 [01:26<00:40,  2.12s/it, fps=700, frames=53760, elapsed=00:01:26, remaining=00:00:36, finish=12-04 09:50] 70%|███████   | 42/60 [01:26<00:38,  2.12s/it, fps=700, frames=53760, elapsed=00:01:26, remaining=00:00:36, finish=12-04 09:50] 70%|███████   | 42/60 [01:28<00:38,  2.12s/it, fps=674, frames=55040, elapsed=00:01:28, remaining=00:00:34, finish=12-04 09:50] 72%|███████▏  | 43/60 [01:28<00:36,  2.15s/it, fps=674, frames=55040, elapsed=00:01:28, remaining=00:00:34, finish=12-04 09:50] 72%|███████▏  | 43/60 [01:30<00:36,  2.15s/it, fps=702, frames=56320, elapsed=00:01:30, remaining=00:00:32, finish=12-04 09:50] 73%|███████▎  | 44/60 [01:30<00:34,  2.14s/it, fps=702, frames=56320, elapsed=00:01:30, remaining=00:00:32, finish=12-04 09:50] 73%|███████▎  | 44/60 [01:32<00:34,  2.14s/it, fps=558, frames=57600, elapsed=00:01:32, remaining=00:00:30, finish=12-04 09:50] 75%|███████▌  | 45/60 [01:32<00:33,  2.27s/it, fps=558, frames=57600, elapsed=00:01:32, remaining=00:00:30, finish=12-04 09:50] 75%|███████▌  | 45/60 [01:35<00:33,  2.27s/it, fps=685, frames=58880, elapsed=00:01:35, remaining=00:00:28, finish=12-04 09:50] 77%|███████▋  | 46/60 [01:35<00:31,  2.23s/it, fps=685, frames=58880, elapsed=00:01:35, remaining=00:00:28, finish=12-04 09:50] 77%|███████▋  | 46/60 [01:37<00:31,  2.23s/it, fps=691, frames=60160, elapsed=00:01:37, remaining=00:00:26, finish=12-04 09:50] 78%|███████▊  | 47/60 [01:37<00:28,  2.20s/it, fps=691, frames=60160, elapsed=00:01:37, remaining=00:00:26, finish=12-04 09:50] 78%|███████▊  | 47/60 [01:39<00:28,  2.20s/it, fps=707, frames=61440, elapsed=00:01:39, remaining=00:00:24, finish=12-04 09:50] 80%|████████  | 48/60 [01:39<00:26,  2.17s/it, fps=707, frames=61440, elapsed=00:01:39, remaining=00:00:24, finish=12-04 09:50] 80%|████████  | 48/60 [01:41<00:26,  2.17s/it, fps=667, frames=62720, elapsed=00:01:41, remaining=00:00:22, finish=12-04 09:50] 82%|████████▏ | 49/60 [01:41<00:24,  2.19s/it, fps=667, frames=62720, elapsed=00:01:41, remaining=00:00:22, finish=12-04 09:50] 82%|████████▏ | 49/60 [01:43<00:24,  2.19s/it, fps=675, frames=64000, elapsed=00:01:43, remaining=00:00:20, finish=12-04 09:50]                                                                                                                                 82%|████████▏ | 49/60 [01:43<00:24,  2.19s/it, fps=675, frames=64000, elapsed=00:01:43, remaining=00:00:20, finish=12-04 09:50] 83%|████████▎ | 50/60 [01:43<00:21,  2.19s/it, fps=675, frames=64000, elapsed=00:01:43, remaining=00:00:20, finish=12-04 09:50] 83%|████████▎ | 50/60 [01:45<00:21,  2.19s/it, fps=682, frames=65280, elapsed=00:01:45, remaining=00:00:18, finish=12-04 09:50] 85%|████████▌ | 51/60 [01:45<00:19,  2.17s/it, fps=682, frames=65280, elapsed=00:01:45, remaining=00:00:18, finish=12-04 09:50] 85%|████████▌ | 51/60 [01:47<00:19,  2.17s/it, fps=735, frames=66560, elapsed=00:01:47, remaining=00:00:16, finish=12-04 09:50] 87%|████████▋ | 52/60 [01:47<00:16,  2.12s/it, fps=735, frames=66560, elapsed=00:01:47, remaining=00:00:16, finish=12-04 09:50] 87%|████████▋ | 52/60 [01:49<00:16,  2.12s/it, fps=787, frames=67840, elapsed=00:01:49, remaining=00:00:14, finish=12-04 09:50] 88%|████████▊ | 53/60 [01:49<00:14,  2.05s/it, fps=787, frames=67840, elapsed=00:01:49, remaining=00:00:14, finish=12-04 09:50] 88%|████████▊ | 53/60 [01:51<00:14,  2.05s/it, fps=780, frames=69120, elapsed=00:01:51, remaining=00:00:12, finish=12-04 09:50] 90%|█████████ | 54/60 [01:51<00:12,  2.01s/it, fps=780, frames=69120, elapsed=00:01:51, remaining=00:00:12, finish=12-04 09:50] 90%|█████████ | 54/60 [01:53<00:12,  2.01s/it, fps=786, frames=70400, elapsed=00:01:53, remaining=00:00:10, finish=12-04 09:50] 92%|█████████▏| 55/60 [01:53<00:09,  1.97s/it, fps=786, frames=70400, elapsed=00:01:53, remaining=00:00:10, finish=12-04 09:50] 92%|█████████▏| 55/60 [01:55<00:09,  1.97s/it, fps=777, frames=71680, elapsed=00:01:55, remaining=00:00:08, finish=12-04 09:50] 93%|█████████▎| 56/60 [01:55<00:07,  1.95s/it, fps=777, frames=71680, elapsed=00:01:55, remaining=00:00:08, finish=12-04 09:50] 93%|█████████▎| 56/60 [01:57<00:07,  1.95s/it, fps=782, frames=72960, elapsed=00:01:57, remaining=00:00:06, finish=12-04 09:50] 95%|█████████▌| 57/60 [01:57<00:05,  1.93s/it, fps=782, frames=72960, elapsed=00:01:57, remaining=00:00:06, finish=12-04 09:50] 95%|█████████▌| 57/60 [01:59<00:05,  1.93s/it, fps=783, frames=74240, elapsed=00:01:59, remaining=00:00:04, finish=12-04 09:50] 97%|█████████▋| 58/60 [01:59<00:03,  1.92s/it, fps=783, frames=74240, elapsed=00:01:59, remaining=00:00:04, finish=12-04 09:50] 97%|█████████▋| 58/60 [02:01<00:03,  1.92s/it, fps=777, frames=75520, elapsed=00:02:01, remaining=00:00:02, finish=12-04 09:50] 98%|█████████▊| 59/60 [02:01<00:01,  1.92s/it, fps=777, frames=75520, elapsed=00:02:01, remaining=00:00:02, finish=12-04 09:50] 98%|█████████▊| 59/60 [02:03<00:01,  1.92s/it, fps=793, frames=76800, elapsed=00:02:03, remaining=00:00:00, finish=12-04 09:50]                                                                                                                                 98%|█████████▊| 59/60 [02:03<00:01,  1.92s/it, fps=793, frames=76800, elapsed=00:02:03, remaining=00:00:00, finish=12-04 09:50]100%|██████████| 60/60 [02:03<00:00,  1.90s/it, fps=793, frames=76800, elapsed=00:02:03, remaining=00:00:00, finish=12-04 09:50]100%|██████████| 60/60 [02:03<00:00,  2.05s/it, fps=793, frames=76800, elapsed=00:02:03, remaining=00:00:00, finish=12-04 09:50]
+train | frame=76,800 | stage=0 | stage_frame=76,800 | fps=793 | success=- | fail=- | distance=- | cruise=- | near=- | eta=00:00:00
+[2026-12-04 09:50:15,726][root][INFO] - Final Eval at 76800 steps.
+2026-12-04 01:50:15 [139,098ms] [Error] [omni.kit.app._impl] [py stderr]: /home/yjq/.conda/envs/sim/lib/python3.10/site-packages/torchrl/modules/distributions/continuous.py:478: DeprecationWarning: This computation of the mode is based on an inaccurate estimation of the mode given the base_dist mode. To use a more stable implementation of the mode, use dist.get_mode() method instead. To silence this warning, consider using the DETERMINISTIC exploration_type.This implementation will be removed in v0.6.
+  warnings.warn(
+[2026-12-04 09:51:13,622][root][INFO] - final-eval | frame=76,800 stage=0 | success=1.000 fail=0.000 cruise=- align=- near_speed=- staging_s=- action_sat=-
+2026-12-04 01:51:13 [196,980ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: WARNING Saving files without folders. If you want to preserve subdirectories pass base_path to wandb.save, i.e. wandb.save("/mnt/folder/file.h5", base_path="/mnt")
+2026-12-04 01:51:13 [196,981ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: WARNING Symlinked 1 file into the W&B run directory; call wandb.save again to sync new files.
+[2026-12-04 09:51:13,651][root][INFO] - Saved checkpoint to /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh/files/checkpoint_final.pt
+2026-12-04 01:51:13 [196,984ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: 
+wandb: Run history:
+wandb:            action/loc_mean ▃▄▂▂▁▂▄▅▄▆▆▅▅▅▅▄▄▄▄▅▅▄▅▅▅▇▇▇▇▇▆▆▅▅▆▅▇██▇
+wandb:                 action/max ▂▃▁▄▃▃█▄▃▂▂▃▃▃▃▄▇▃▃▂▂▅▂▄▃▂▄▆▃▃▄▁▁▅▂▃█▁▂▃
+wandb:                action/mean ▃▃▂▂▁▃▄▄▅▆▅▅▄▄▅▃▄▅▄▄▅▅▅▆▇▆▇▆▆▅▅▆▆▅▆███▇▇
+wandb:                 action/min ▅▅▆▄▃▅▅▆▇▅▆▆▅▃▅▂▁▇▁▄▇▇▆▇▅▄▆▆█▇▅▇▆▅▄▆▆▆▅▆
+wandb: action/saturation_fraction ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:          action/scale_mean ▇▇███████▇▇▇▇▇▆▆▅▅▅▅▆▆▆▆▅▅▅▅▅▅▄▄▃▃▃▂▂▁▁▁
+wandb:            actor_grad_norm █▄▄▂▄▃▄▃▂▃▂▂▂▃▁▁▃▄▁▂▃▂▂▂▂▁▁▁▁▁▁▂▁▃▁▁▁▁▂▂
+wandb:           critic_grad_norm ▄▃▄▄▂▁▁▁▁▁▂▂▄▂▁█▃▃▃▃▂▃▅▇▆▁▁▁▁▁▁▁▁▁▁▂▂▂▂▂
+wandb:                    entropy █▇▆█▇████▇▇▆▆▇▇▇▅▅▇▄▅▆▅▅▆▆▆▅▅▆▅▄▄▄▄▄▃▁▁▃
+wandb:                 env_frames ▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▄▄▄▄▄▅▅▅▅▅▆▆▆▆▆▇▇▇▇▇▇████
+wandb:                        +73 ...
+wandb: 
+wandb: Run summary:
+wandb:            action/loc_mean 0.02289
+wandb:                 action/max 0.61784
+wandb:                action/mean 0.02394
+wandb:                 action/min -0.57597
+wandb: action/saturation_fraction 0
+wandb:          action/scale_mean 0.17652
+wandb:            actor_grad_norm 18.52189
+wandb:           critic_grad_norm 0.1516
+wandb:                    entropy -1.04203
+wandb:                 env_frames 76800
+wandb:                        +73 ...
+wandb: 
+2026-12-04 01:51:13 [196,984ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: You can sync this run to the cloud by running:
+wandb: wandb sync /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh
+2026-12-04 01:51:13 [196,984ms] [Error] [omni.kit.app._impl] [py stderr]: wandb: Find logs at: /home/yjq/OmniDrones/quality_reports/net_gate_trajectory/training/loaded/wandb/offline-run-20261204_094759-oknehchh/logs
+2026-12-04 01:51:13 [197,093ms] [Warning] [omni.usd] Unexpected reference count of 4 for UsdStage 'anon:0x5615bdf9c7d0:World0.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+[197.108s] Simulation App Shutting Down
+2026-12-04 01:51:13 [197,135ms] [Warning] [carb.audio.context] 1 contexts were leaked
+/home/yjq/.conda/envs/sim/lib/python3.10/multiprocessing/resource_tracker.py:224: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

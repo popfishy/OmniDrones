@@ -1,0 +1,310 @@
+task:
+  env:
+    num_envs: 20
+    env_spacing: 80
+    max_episode_length: 3800
+  sim:
+    dt: 0.016
+    substeps: 1
+    gravity:
+    - 0
+    - 0
+    - -9.81
+    replicate_physics: false
+    use_flatcache: false
+    use_gpu_pipeline: true
+    device: cuda:0
+    solver_type: 1
+    use_gpu: true
+    bounce_threshold_velocity: 0.2
+    friction_offset_threshold: 0.04
+    friction_correlation_distance: 0.025
+    enable_stabilization: true
+    gpu_max_rigid_contact_count: 524288
+    gpu_max_rigid_patch_count: 163840
+    gpu_found_lost_pairs_capacity: 4194304
+    gpu_found_lost_aggregate_pairs_capacity: 33554432
+    gpu_total_aggregate_pairs_capacity: 4194304
+    gpu_max_soft_body_contacts: 1048576
+    gpu_max_particle_contacts: 1048576
+    gpu_heap_capacity: 67108864
+    gpu_temp_buffer_capacity: 16777216
+    gpu_max_num_partitions: 8
+  name: NetGateTrajectoryVertical
+  drone_model:
+    name: Hummingbird
+    controller: LeePositionController
+  start_x: -15.0
+  finish_x: 20.0
+  centered_frames: 0
+  start_x_jitter: 0.1
+  start_y_jitter: 0.12
+  forward_speed: 0.9
+  residual_speed:
+  - 0.1
+  - 0.1
+  - 0.14
+  max_attachment_error: 0.25
+  max_virtual_edge_error: 0.4
+  field_size:
+  - 76
+  - 30
+  gates:
+  - - -9.0
+    - 0.0
+  - - 16.0
+    - 0.0
+  lateral_reference_gain: 1.1
+  payload_mass: 0.0
+  payload_radius: 0.13
+  payload_edge_stiffness: 12.0
+  payload_edge_damping: 0.45
+  payload_edge_max_force: 1.0
+  gate_widths:
+  - 1.6
+  - 3.6
+  trajectory:
+    guidance: timed
+    waypoints:
+    - - 0.0
+      - -15.0
+      - 0.0
+      - 2.56
+    - - 2.0
+      - -14.65
+      - 0.0
+      - 2.56
+    - - 5.0
+      - -12.25
+      - 0.0
+      - 2.56
+    - - 7.5
+      - -10.0
+      - 0.0
+      - 2.56
+    - - 11.5
+      - -6.4
+      - 0.0
+      - 2.56
+    - - 15.5
+      - -2.8
+      - 0.0
+      - 3.01
+    - - 21.5
+      - 2.6
+      - 0.0
+      - 3.01
+    - - 28.5
+      - 8.9
+      - 0.0
+      - 3.01
+    - - 34.0
+      - 13.4
+      - 0.0
+      - 3.01
+    initial_velocity:
+    - 0.0
+    - 0.0
+    - 0.0
+    final_velocity:
+    - 0.0
+    - 0.0
+    - 0.0
+    shape_contract_s:
+    - 0.0
+    - 4.5
+    shape_expand_s:
+    - 10.2
+    - 14.5
+    compressed_scale: 0.55
+    yaw_rad: 0.0
+    legacy:
+      climb_m: 0.45
+      compressed_scale: 0.55
+    center_position_gain:
+    - 0.0
+    - 0.0
+    - 0.45
+    center_velocity_gain:
+    - 0.0
+    - 0.0
+    - 0.04
+    center_max_correction_m:
+    - 0.2
+    - 0.2
+    - 0.28
+    residual_filter_s: 0.2
+    residual_position_m:
+    - 0.12
+    - 0.12
+    - 0.18
+    measurement_filter_s: 0.12
+    assessment:
+      start_s: 4.0
+      end_s: 31.0
+      position_rmse_m: 0.35
+      position_peak_m: 0.75
+      velocity_rmse_m_s: 0.5
+      minimum_progress_m_s: 0.45
+      spacing_min_m: 0.6
+      minimum_clearance_m: 0.025
+      maximum_attachment_m: 0.12
+      maximum_startup_attachment_m: 0.18
+      velocity_peak_m_s: 1.35
+    generated:
+      kind: combined
+      seed: 422
+      amplitude: 1.0
+      timing: pulse
+      speed_m_s: 1.85
+      height_m: 2.56
+      height_range_m:
+      - 1.65
+      - 4.6
+      maneuver_margin_m: 4.2
+      recovery_margin_m: 2.4
+      gate_buffer_m: 1.65
+      min_radius_m: 1.2
+      tangential_accel_m_s2: 2.0
+      lateral_accel_m_s2: 2.6
+      vertical_speed_m_s: 1.4
+      bank_deg: null
+      cruise_m_s: 1.5
+      climb_m_s: 1.8
+      descent_m_s: 1.0
+      ramp_s: 1.2
+      hold_s: 0.72
+      return_s: 4.0
+      pitch_deg: 15.0
+      roll_deg: 12.0
+      yaw_deg: 0.0
+      width_scale: 1.0
+      length_scale: 1.0
+      lateral_m: 0.85
+      min_height_m: 2.45
+      max_height_m: 6.75
+      max_accel_m_s2: 3.0
+      max_jerk_m_s3: 10.0
+    vertical_assessment:
+      hold_min_s: 0.3
+      speed_fraction: 0.8
+      height_rmse_m: 0.32
+      speed_rmse_m_s: 0.46
+      pitch_min_fraction: 0.42
+      roll_min_fraction: 0.4
+      height_difference_min_fraction: 0.55
+algo:
+  name: mappo
+  train_every: 64
+  num_minibatches: 4
+  ppo_epochs: 3
+  clip_param: 0.1
+  entropy_coef: 0.002
+  gae_lambda: 0.95
+  gamma: 0.995
+  max_grad_norm: 10.0
+  normalize_advantages: true
+  reward_weights: null
+  share_actor: true
+  critic_input: obs
+  action_distribution: tanh_normal
+  action_mean_init: 0.0
+  action_std_init: 0.18
+  actor:
+    lr: 0.00025
+    lr_scheduler: null
+    lr_scheduler_kwargs: null
+    hidden_units:
+    - 256
+    - 128
+    - 128
+    layer_norm: true
+    weight_decay: 0.0
+    gain: 0.01
+    vision_encoder: MobileNetV3Small
+    attn_encoder: PartialAttentionEncoder
+    use_orthogonal: true
+  critic:
+    num_critics: 1
+    value_norm:
+      class: ValueNorm1
+      kwargs:
+        beta: 0.995
+    lr: 0.0005
+    lr_scheduler: null
+    lr_scheduler_kwargs: null
+    hidden_units:
+    - 256
+    - 128
+    - 128
+    layer_norm: true
+    weight_decay: 0.0
+    gain: 0.01
+    use_huber_loss: true
+    huber_delta: 10
+    vision_encoder: MobileNetV3Small
+    attn_encoder: PartialAttentionEncoder
+    use_feature_normalization: true
+    use_orthogonal: true
+  action_std_min: 0.05
+headless: true
+record_video: false
+sim:
+  dt: 0.016
+  substeps: 1
+  gravity:
+  - 0
+  - 0
+  - -9.81
+  replicate_physics: false
+  use_flatcache: false
+  use_gpu_pipeline: true
+  device: cuda:0
+  solver_type: 1
+  use_gpu: true
+  bounce_threshold_velocity: 0.2
+  friction_offset_threshold: 0.04
+  friction_correlation_distance: 0.025
+  enable_stabilization: true
+  gpu_max_rigid_contact_count: 524288
+  gpu_max_rigid_patch_count: 163840
+  gpu_found_lost_pairs_capacity: 4194304
+  gpu_found_lost_aggregate_pairs_capacity: 33554432
+  gpu_total_aggregate_pairs_capacity: 4194304
+  gpu_max_soft_body_contacts: 1048576
+  gpu_max_particle_contacts: 1048576
+  gpu_heap_capacity: 67108864
+  gpu_temp_buffer_capacity: 16777216
+  gpu_max_num_partitions: 8
+env:
+  num_envs: 20
+  env_spacing: 80
+  max_episode_length: 3800
+total_frames: 250000000
+max_iters: -1
+eval_interval: -1
+save_interval: -1
+eval_at_start: true
+seed: 0
+viewer:
+  resolution:
+  - 960
+  - 544
+  eye:
+  - 12
+  - -29
+  - 20
+  lookat:
+  - 4
+  - 0
+  - 1.5
+wandb:
+  group: NetGateTrajectoryVertical
+  run_name: NetGateTrajectoryVertical-mappo
+  job_type: train
+  entity: null
+  project: omnidrones
+  mode: online
+  run_id: null
+  monitor_gym: true
+  tags: null

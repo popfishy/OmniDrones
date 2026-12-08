@@ -1,0 +1,2 @@
+map_seed,barrier,section,left_x_m,right_x_m,traversed,minimum_sweep_station_x_m,passage_lower_column,passage_upper_column,passage_column_pair_gap_m,effective_cross_section_gap_m,nearby_column_a,nearby_column_b,nearby_pair_gap_m,width_enter_m,width_at_narrowest_m,pair_0_2_at_narrowest_m,pair_1_3_at_narrowest_m,sweep_clearance_m,recovery_s,recovery_m
+26122807,0,0,3.6750000000000025,5.325000000000001,0,,,,,,,,,,,,,,,

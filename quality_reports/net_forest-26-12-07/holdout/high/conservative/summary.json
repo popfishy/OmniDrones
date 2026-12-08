@@ -1,0 +1,11 @@
+{
+  "isaac_sim": "4.1.0",
+  "map_count": 20,
+  "complete": 20,
+  "flown": 20,
+  "planning_failures": 0,
+  "geometric_rejections": 0,
+  "checkpoint_sha256": null,
+  "mean_successful_transit_s": 27.816128063201905,
+  "mean_successful_forward_m_s": 1.0082501590251922
+}

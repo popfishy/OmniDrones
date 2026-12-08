@@ -1,0 +1,35 @@
+{
+  "isaac_sim": "4.1.0",
+  "conditions": [
+    {
+      "env": 0,
+      "scale": 0.55,
+      "turn": 0.0
+    },
+    {
+      "env": 1,
+      "scale": 0.55,
+      "turn": 1.0
+    },
+    {
+      "env": 2,
+      "scale": 0.6,
+      "turn": 0.0
+    },
+    {
+      "env": 3,
+      "scale": 0.6,
+      "turn": 1.0
+    },
+    {
+      "env": 4,
+      "scale": 0.65,
+      "turn": 0.0
+    },
+    {
+      "env": 5,
+      "scale": 0.65,
+      "turn": 1.0
+    }
+  ]
+}

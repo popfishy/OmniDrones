@@ -1,0 +1,80 @@
+{
+  "low": {
+    "map_count": 20,
+    "attempted": 10912,
+    "rejection_reasons": {
+      "expanded_disconnection_unproved": 10085,
+      "low_bottleneck_count": 772,
+      "compressed_grid_disconnected": 24,
+      "constrained continuous smoothing failed": 11
+    },
+    "conservative": {
+      "complete": 20,
+      "mean_forward_m_s": 0.9932034224271774,
+      "min_forward_m_s": 0.9429658055305481,
+      "max_forward_m_s": 1.0656845569610596
+    },
+    "fast": {
+      "complete": 20,
+      "mean_forward_m_s": 1.7939883053302765,
+      "min_forward_m_s": 1.6740598678588867,
+      "max_forward_m_s": 2.0423529148101807
+    },
+    "paired": {
+      "maps": 20,
+      "conservative": 28.210483360290528,
+      "fast": 15.634676837921143
+    }
+  },
+  "medium": {
+    "map_count": 20,
+    "attempted": 1850,
+    "rejection_reasons": {
+      "expanded_disconnection_unproved": 1408,
+      "medium_lacks_separated_bottlenecks": 412,
+      "compressed_grid_disconnected": 2,
+      "constrained continuous smoothing failed": 8
+    },
+    "conservative": {
+      "complete": 20,
+      "mean_forward_m_s": 0.9657089620828628,
+      "min_forward_m_s": 0.9338353872299194,
+      "max_forward_m_s": 1.0104773044586182
+    },
+    "fast": {
+      "complete": 20,
+      "mean_forward_m_s": 1.7234103977680206,
+      "min_forward_m_s": 1.6486231088638306,
+      "max_forward_m_s": 1.8254468441009521
+    },
+    "paired": {
+      "maps": 20,
+      "conservative": 29.008870220184328,
+      "fast": 16.258064126968385
+    }
+  },
+  "high": {
+    "map_count": 20,
+    "attempted": 182,
+    "rejection_reasons": {
+      "expanded_disconnection_unproved": 162
+    },
+    "conservative": {
+      "complete": 20,
+      "mean_forward_m_s": 0.9500321418046951,
+      "min_forward_m_s": 0.9229134321212769,
+      "max_forward_m_s": 0.9796839356422424
+    },
+    "fast": {
+      "complete": 20,
+      "mean_forward_m_s": 1.6577703416347505,
+      "min_forward_m_s": 1.6029548645019531,
+      "max_forward_m_s": 1.7256462574005127
+    },
+    "paired": {
+      "maps": 20,
+      "conservative": 29.47822494506836,
+      "fast": 16.895160961151124
+    }
+  }
+}
