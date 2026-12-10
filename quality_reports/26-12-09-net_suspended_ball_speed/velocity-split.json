@@ -1,0 +1,72 @@
+{
+  "split35": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 3.1,
+    "trajectory.mid_vz_m_s": 1.63,
+    "trajectory.passage_half_time_s": 0.95,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.7,
+    "trajectory.exit_decel_s": 2.8,
+    "finish_x": 10.0
+  },
+  "split40": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 3.6,
+    "trajectory.mid_vz_m_s": 1.74,
+    "trajectory.passage_half_time_s": 0.92,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.65,
+    "trajectory.exit_decel_s": 2.8,
+    "finish_x": 10.0
+  },
+  "split45": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 4.15,
+    "trajectory.mid_vz_m_s": 1.74,
+    "trajectory.passage_half_time_s": 0.84,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.58,
+    "trajectory.exit_decel_s": 2.75,
+    "finish_x": 10.0
+  },
+  "split50": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 4.65,
+    "trajectory.mid_vz_m_s": 1.84,
+    "trajectory.passage_half_time_s": 0.82,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.12,
+    "trajectory.exit_decel_s": 2.55,
+    "finish_x": 10.0
+  },
+  "long_climb_35": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 2.35,
+    "trajectory.mid_vz_m_s": 2.6,
+    "trajectory.passage_half_time_s": 1.04,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 3.6,
+    "trajectory.exit_decel_s": 3.6,
+    "finish_x": 10.0
+  },
+  "long_climb_40": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 2.7,
+    "trajectory.mid_vz_m_s": 2.95,
+    "trajectory.passage_half_time_s": 1.0,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 3.4,
+    "trajectory.exit_decel_s": 3.6,
+    "finish_x": 10.0
+  },
+  "long_climb_45": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 3.0,
+    "trajectory.mid_vz_m_s": 3.35,
+    "trajectory.passage_half_time_s": 0.95,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 3.05,
+    "trajectory.exit_decel_s": 3.55,
+    "finish_x": 10.0
+  }
+}

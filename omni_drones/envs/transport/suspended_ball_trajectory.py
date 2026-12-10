@@ -14,19 +14,47 @@ class SuspendedBallTrajectory:
         mid, end = cfg.mid_time_s, cfg.final_time_s
         vx, vz = cfg.mid_vx_m_s, cfg.mid_vz_m_s
         x, y, z = cfg.mid_x_m, cfg.mid_y_m, cfg.mid_height_m
-        self.times = np.array([0., 2., mid - 1., mid, mid + 1., end - 2.5, end])
+        half = cfg.get('passage_half_time_s', 1.)
+        lateral = cfg.get('approach_y_m', 0.)
+        vy = cfg.get('mid_vy_m_s', 0.)
+        final_y = y if cfg.get('final_y_m') is None else cfg.final_y_m
+        self.times = np.array([0., 2., mid - half, mid, mid + half, end - 2.5, end])
         if np.any(np.diff(self.times) <= 0):
             raise ValueError('Trajectory key times must be strictly increasing')
         self.states = np.array([
             [[x0, 0, z0], [0, 0, 0], [0, 0, 0]],
             [[x0 + 0.4, 0, z0], [0.4, 0, 0], [0, 0, 0]],
-            [[x - vx, y, z - vz / 2], [vx, 0, 0], [0, 0, 0]],
-            [[x, y, z], [vx, 0, vz], [0, 0, 0]],
-            [[x + vx, y, z + vz / 2], [vx, 0, 0], [0, 0, 0]],
-            [[task.finish_x - 0.6, y, cfg.final_height_m], [0.55, 0, 0], [0, 0, 0]],
-            [[task.finish_x, y, cfg.final_height_m], [0, 0, 0], [0, 0, 0]],
+            [[x - vx*half, y + lateral - vy*half/2, z - vz*half/2], [vx, 0, 0], [0, 0, 0]],
+            [[x, y, z], [vx, vy, vz], [cfg.get(f'mid_a{a}_m_s2', 0.) for a in 'xyz']],
+            [[x + vx*half, y + vy*half/2, z + vz*half/2], [vx, 0, 0], [0, 0, 0]],
+            [[task.finish_x - 0.6, final_y, cfg.final_height_m], [0.55, 0, 0], [0, 0, 0]],
+            [[task.finish_x, final_y, cfg.final_height_m], [0, 0, 0], [0, 0, 0]],
         ])
+        if cfg.get('staged_speed_profile', False):
+            entry_ramp, exit_ramp = cfg.approach_accel_s, cfg.exit_decel_s
+            entry = x-vx*(half+entry_ramp/2)
+            exit_x = x+vx*(half+exit_ramp/2)
+            if not x0 < entry < x < exit_x <= task.finish_x:
+                raise ValueError('Acceleration and braking do not fit in the configured room')
+            # A cubic velocity transition with zero endpoint acceleration has
+            # displacement equal to its mean velocity times the interval.
+            start_ramp = mid-half-entry_ramp
+            brake_end = mid+half+exit_ramp
+            self.times = np.array([0., start_ramp, mid-half, mid, mid+half, brake_end, end])
+            self.states[:, 0, 0] = [x0, entry, x-vx*half, x, x+vx*half, exit_x, task.finish_x]
+            self.states[[1, 5], 1, 0] = 0.
+            self.states[5, 0, 2] = cfg.final_height_m
+            if np.any(np.diff(self.times) <= 0):
+                raise ValueError('Staged speed profile needs strictly increasing key times')
         self.curve = BPoly.from_derivatives(self.times, self.states)
+        turn = cfg.get('early_turn_y_m', 0.)
+        if turn:
+            early = (self.times[1]+self.times[2])/2
+            turning_state = self.sample(early)
+            turning_state[:, 1] = [turn, 0., 0.]
+            self.states = np.insert(self.states, 2, turning_state, axis=0)
+            self.times = np.insert(self.times, 2, early)
+            self.curve = BPoly.from_derivatives(self.times, self.states)
         self.attitude_angles = np.deg2rad([cfg.roll_deg, cfg.pitch_deg, 0.0])
         self.scales = np.array([cfg.length_scale, cfg.width_scale, 1.0])
         self.maneuver_times = (mid - 2.5, mid + 2.0)

@@ -1,0 +1,17 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "/home/yjq/OmniDrones/scripts/eval_net_suspended_ball.py",
+  "quality_reports/26-12-09-net_suspended_ball_differential/holdout/speed5",
+  "--airframe",
+  "differential",
+  "--batch",
+  "20",
+  "--seed",
+  "99700",
+  "--override",
+  "trajectory.mid_vx_m_s=1.875",
+  "--override",
+  "trajectory.mid_vz_m_s=2.0999999999999996",
+  "--override",
+  "trajectory.passage_half_time_s=0.85"
+]

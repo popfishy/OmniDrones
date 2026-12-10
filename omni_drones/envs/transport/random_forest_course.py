@@ -233,7 +233,8 @@ class RandomForestPath:
         self.start_x, self.finish_x = task.start_x, task.finish_x
         self.height = task.trajectory.height_m
         p = task.random_forest
-        x = np.linspace(self.start_x, self.finish_x, 3701)
+        count = max(3701, int(np.ceil((self.finish_x-self.start_x)*100))+1)
+        x = np.linspace(self.start_x, self.finish_x, count)
         y, slope = self.spline(x), self.spline(x, 1)
         rate = np.hypot(1., slope)
         s = np.r_[0., cumulative_trapezoid(rate, x)]
@@ -418,7 +419,25 @@ def screen_map(task, layout):
 
 def restore_path(task, layout):
     spline = BSpline(layout['route_knots'], layout['route_coefficients'], 5)
-    return RandomForestPath(task, layout, spline, np.asarray(layout['route_controls']))
+    controls = np.asarray(layout['route_controls'])
+    low, high = controls[[0, -1], 0]
+    if task.start_x > low or task.finish_x < high:
+        raise ValueError('Run-up study can extend, but cannot crop, the frozen route')
+    if task.start_x < low or task.finish_x > high:
+        if np.max(np.abs([spline([low, high], i) for i in (0, 1, 2)])) > 1e-8:
+            raise ValueError('Frozen path cannot join the straight extensions continuously')
+
+        def extended(x, order=0):
+            return np.where((x < low) | (x > high), 0., spline(np.clip(x, low, high), order))
+
+        if task.start_x < low:
+            controls = np.vstack(([task.start_x, 0.], controls))
+        if task.finish_x > high:
+            controls = np.vstack((controls, [task.finish_x, 0.]))
+        path = RandomForestPath(task, layout, extended, controls)
+        path.straight_extension_m = (low - task.start_x) + (task.finish_x - high)
+        return path
+    return RandomForestPath(task, layout, spline, controls)
 
 
 class RandomForestTrajectory(ForestTrajectory):

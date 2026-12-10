@@ -1,0 +1,45 @@
+defaults:
+  - NetSuspendedBall
+  - _self_
+
+name: NetSuspendedBall
+drone_model:
+  name: DifferentialUAV
+env:
+  max_episode_length: 1240
+suspended_differential:
+  envelope_radius_m: 0.26
+  altitude_ramp_s: 1.8
+  position_gain_scale: [0.85, 0.85, 0.82]
+high_speed_reward:
+  enabled: false
+  contact_threshold_m_s: 4.5
+  contact_full_reward_m_s: 4.6
+  approach_window_s: 1.6
+  position_weight: 0.8
+  horizontal_velocity_weight: 0.9
+  vertical_velocity_weight: 1.1
+  tether_weight: 2.0
+  contact_weight: 2.0
+  support_weight: 5.0
+  support_credit_s: 1.0
+  relative_velocity_weight: 1.0
+  transport_weight: 3.0
+  recovery_weight: 3.0
+  complete_weight: 25.0
+trajectory:
+  mid_vz_m_s: 1.40
+  final_time_s: 16.0
+  center_position_gain: [0.0, 0.0, 0.45]
+  center_velocity_gain: [0.0, 0.0, 0.04]
+  approach_y_m: 0.0
+  early_turn_y_m: 0.0
+  mid_vy_m_s: 0.0
+  mid_ax_m_s2: 0.0
+  mid_ay_m_s2: 0.0
+  mid_az_m_s2: 0.0
+  passage_half_time_s: 1.0
+  final_y_m: null
+  staged_speed_profile: false
+  approach_accel_s: 3.6
+  exit_decel_s: 3.8

@@ -1,0 +1,15 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "scripts/eval_net_forest.py",
+  "/home/yjq/OmniDrones/quality_reports/26-12-07-net_forest/video/high",
+  "--difficulty",
+  "high",
+  "--speed",
+  "fast",
+  "--map-file",
+  "/home/yjq/OmniDrones/quality_reports/26-12-07-net_forest/maps/high/maps.json",
+  "--trace",
+  "--video",
+  "--map-seed",
+  "261301"
+]

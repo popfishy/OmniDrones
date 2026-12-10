@@ -1,0 +1,10 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "scripts/eval_net_suspended_ball.py",
+  "/home/yjq/OmniDrones/quality_reports/26-12-07-net_suspended_ball/video/challenge",
+  "--video",
+  "--override",
+  "trajectory.mid_vz_m_s=1.4",
+  "--override",
+  "trajectory.mid_height_m=3.36"
+]

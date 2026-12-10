@@ -42,7 +42,8 @@ def closest_triangle_contact(ball, triangles):
     return points.gather(-2, index).squeeze(-2), candidates.gather(-2, index).squeeze(-2)
 
 
-def sphere_contact(ball, velocity, omega, nodes, node_velocity, topology, radius, stiffness, damping, friction):
+def sphere_contact(ball, velocity, omega, nodes, node_velocity, topology, radius, stiffness, damping, friction,
+                   *, return_patch=False):
     """Compute the strongest contact per env without counting a shared edge twice."""
     triangles = nodes[:, topology]
     points, weights = closest_triangle_contact(ball, triangles)
@@ -64,4 +65,11 @@ def sphere_contact(ball, velocity, omega, nodes, node_velocity, topology, radius
     force = normal * magnitude[:, None] + tangential_force
     reaction = torch.zeros_like(nodes)
     reaction[batch[:, None], ids] = -weights[..., None] * force[:, None]
-    return force, torch.cross(arm, tangential_force, dim=-1), reaction, penetration
+    result = force, torch.cross(arm, tangential_force, dim=-1), reaction, penetration
+    if return_patch:
+        patch = triangles[batch, indices]
+        a, b, c = patch.unbind(1)
+        patch_normal = F.normalize(torch.cross(b-a, c-a, dim=-1), dim=-1)
+        local_tilt = torch.atan2(patch_normal[:, :2].norm(dim=-1), patch_normal[:, 2].abs()).rad2deg()
+        return (*result, local_tilt)
+    return result

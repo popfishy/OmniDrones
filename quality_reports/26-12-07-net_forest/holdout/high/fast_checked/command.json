@@ -1,0 +1,12 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "scripts/eval_net_forest.py",
+  "/home/yjq/OmniDrones/quality_reports/26-12-07-net_forest/holdout/high/fast_checked",
+  "--difficulty",
+  "high",
+  "--speed",
+  "fast",
+  "--map-file",
+  "/home/yjq/OmniDrones/quality_reports/26-12-07-net_forest/maps/high/maps.json",
+  "--trace"
+]

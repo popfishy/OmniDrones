@@ -1,0 +1,21 @@
+[
+  {
+    "label": "staged-pass",
+    "model": "staged",
+    "seed": 104214,
+    "holdout_m_s": 4.58331036242874
+  },
+  {
+    "label": "legacy-pass",
+    "model": "legacy",
+    "seed": 104214,
+    "holdout_m_s": 4.583393199118312
+  },
+  {
+    "label": "staged-fail",
+    "model": "staged",
+    "seed": 104209,
+    "holdout_m_s": 4.565327543395398,
+    "first_failure": "recovery"
+  }
+]

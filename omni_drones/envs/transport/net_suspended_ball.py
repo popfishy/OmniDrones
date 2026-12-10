@@ -10,27 +10,42 @@ from pxr import Gf, PhysxSchema, UsdGeom, UsdPhysics
 from omni_drones.views import RigidPrimView
 
 from .net_gate import NetGate
+from .differential_airframe import calibrate_airframe, disable_rotor_joint_drives
 from .suspended_ball_physics import sphere_contact, suspension_force
 from .suspended_ball_trajectory import SuspendedBallTrajectory
 
 
 class NetSuspendedBall(NetGate):
     _observation_size = 51
+    reward_terms = ('position', 'horizontal_velocity', 'vertical_velocity', 'tether', 'contact',
+                    'support', 'relative_velocity', 'transport', 'recovery', 'complete', 'legacy')
     _extra_stats = (
         'contact_step', 'break_step', 'support_step', 'peak_tension_n', 'peak_contact_n',
         'max_relative_support_s', 'transport_m', 'recovery_step', 'effective_contact_vx_m_s',
         'effective_contact_vz_m_s', 'peak_attachment_m', 'minimum_spacing_m',
         'minimum_ceiling_clearance_m', 'position_rmse_m', 'velocity_rmse_m_s',
         'break_due_to_contact', 'last_contact_before_break_step', 'complete_success',
-    )
+        'speed_pass', 'high_speed_complete', 'contact_speed_m_s', 'residual_saturation_fraction',
+    ) + tuple(f'reward_{term}' for term in reward_terms)
 
     def __init__(self, cfg, headless):
+        self.airframe = cfg.task.get('suspended_differential')
+        if self.airframe:
+            self.drone_envelope_radius_m = self.airframe.envelope_radius_m
         self.reference = SuspendedBallTrajectory(cfg.task)
         self.ball_cfg = cfg.task.ball
         self.assessment = cfg.task.assessment
+        self.speed_reward = cfg.task.get('high_speed_reward')
+        self.high_speed_threshold = float(self.speed_reward.contact_threshold_m_s) if self.speed_reward else 4.5
+        if self.speed_reward and self.speed_reward.enabled:
+            if not 0 < self.high_speed_threshold < self.speed_reward.contact_full_reward_m_s:
+                raise ValueError('Speed shaping requires an increasing pair of positive speeds')
         if cfg.sim.substeps != 1:
             raise ValueError('NetSuspendedBall requires one physics substep per control step')
         super().__init__(cfg, headless)
+        if self.airframe:
+            calibrate_airframe(self)
+            self.controller.pos_gain.mul_(self.controller.pos_gain.new_tensor(self.airframe.position_gain_scale))
         self.cargo_mass = 0.0  # The test sphere is always a separate rigid body.
         self.ball = RigidPrimView('/World/envs/env_.*/Suspension/Ball', reset_xform_properties=False)
         self.ball.initialize()
@@ -40,6 +55,7 @@ class NetSuspendedBall(NetGate):
             *self.ball_cfg.position_m[:2], cfg.task.ceiling_m,
         ])
         self.gravity = abs(float(cfg.sim.gravity[2]))
+        self.attribution_steps = max(1, round((2 / 62) / self.dt)) if self.airframe else 2
         self.rest_length = (cfg.task.ceiling_m - self.ball_cfg.position_m[2]
                             - self.ball_cfg.mass_kg * self.gravity / self.ball_cfg.cable_stiffness_n_m)
         if self.rest_length <= 0:
@@ -57,10 +73,22 @@ class NetSuspendedBall(NetGate):
         self.formation_table = self.formation.new_tensor(self.reference.formation(times, self.formation[0].cpu().numpy()))
         self.attitude_table = self.formation.new_tensor(self.reference.attitude(times))
         self.nominal_drone_offset = self.hover_position[..., 2].mean(1) - self.reference_table[0, 0, 2]
+        if self.airframe and self.airframe.altitude_ramp_s > 0:
+            duration = self.airframe.altitude_ramp_s
+            nodes, _, _, _ = self._link_poses()
+            delta = nodes[0, :, 2].mean() - self.reference_table[0, 0, 2]
+            u = self.formation.new_tensor(times / duration).clamp_max(1.)
+            self.reference_table[:, 0, 2] += delta * (1-u**3*(10-15*u+6*u**2))
+            self.reference_table[:, 1, 2] -= delta * 30*u**2*(1-u)**2 / duration
+            self.reference_table[:, 2, 2] -= delta * 60*u*(1-u)*(1-2*u) / duration**2
         nominal_top = (self.reference_table[:, 0, 2, None] + self.formation_table[:, 0, :, 2]).max()
-        self.nominal_ceiling_clearance = self.ceiling - float(nominal_top + self.nominal_drone_offset.max() + 0.29)
+        self.nominal_ceiling_clearance = self.ceiling - float(nominal_top + self.nominal_drone_offset.max() + self.drone_envelope_radius_m)
         if self.nominal_ceiling_clearance <= 0:
             raise ValueError('The nominal aircraft envelope intersects the ceiling')
+        points = self.formation_table[:, 0]
+        self.nominal_spacing = float((points[:, (0, 0, 0, 1, 1, 2)] - points[:, (1, 2, 3, 2, 3, 3)]).norm(dim=-1).min())
+        if self.nominal_spacing < self.assessment.min_spacing_m:
+            raise ValueError('The nominal aircraft spacing is below the acceptance limit')
         ref_cfg = cfg.task.trajectory
         self.position_gain = self.formation.new_tensor(ref_cfg.center_position_gain)
         self.velocity_gain = self.formation.new_tensor(ref_cfg.center_velocity_gain)
@@ -97,6 +125,27 @@ class NetSuspendedBall(NetGate):
         self.error_squares = self.formation.new_zeros((self.num_envs, 2))
         self.error_samples = self.first_contact_step.clone()
         self.applying_reset_forces = False
+        self.contact_snapshot = self.formation.new_zeros((self.num_envs, 10))
+        self.break_snapshot = torch.zeros_like(self.contact_snapshot)
+        self.local_contact_tilt = self.suspension_n.clone()
+        self.peak_penetration = self.suspension_n.clone()
+        self.first_limit_step = self.first_contact_step.clone()
+        self.first_limit_code = self.first_contact_step.clone()
+        self.saturation_steps = self.first_contact_step.clone()
+        self.peak_throttle = self.suspension_n.clone()
+        self.first_slack_step = self.first_contact_step.clone()
+        self.first_reload_step = self.first_contact_step.clone()
+        self.last_support_step = self.first_contact_step.clone()
+        self.reward_components = self.formation.new_zeros((self.num_envs, len(self.reward_terms)))
+        self.reward_totals = torch.zeros_like(self.reward_components)
+        self.rewarded_support = self.suspension_n.clone()
+        self.rewarded_transport = self.suspension_n.clone()
+        self.residual_saturated_steps = self.first_contact_step.clone()
+
+    def _post_clone(self):
+        super()._post_clone()
+        if self.airframe:
+            disable_rotor_joint_drives(self)
 
     def _design_scene(self):
         self._spawn_assembly()
@@ -136,6 +185,11 @@ class NetSuspendedBall(NetGate):
             self.recovery_step, self.hold_steps, self.longest_support, self.recovery_hold, self.break_x, self.break_ball_x,
             self.contact_velocity, self.peak_tension, self.peak_contact, self.peak_attachment,
             self.error_squares, self.error_samples, self.residual_offset, self.feedforward,
+            self.contact_snapshot, self.break_snapshot, self.local_contact_tilt, self.peak_penetration,
+            self.first_limit_step, self.first_limit_code, self.saturation_steps, self.peak_throttle,
+            self.first_slack_step, self.first_reload_step, self.last_support_step,
+            self.reward_components, self.reward_totals, self.rewarded_support, self.rewarded_transport,
+            self.residual_saturated_steps,
         ):
             value[env_ids] = 0
         self.minimum_spacing[env_ids] = float('inf')
@@ -179,9 +233,9 @@ class NetSuspendedBall(NetGate):
         node_velocity = self.group.net_nodes_view.get_velocities(clone=False)[..., :3]
         direction, tension = suspension_force(ball, velocity, self.anchor, self.rest_length,
                                               cfg.cable_stiffness_n_m, cfg.cable_damping_n_s_m)
-        force, torque, reaction, penetration = sphere_contact(
+        force, torque, reaction, penetration, local_tilt = sphere_contact(
             ball, velocity, omega, nodes, node_velocity, self.topology, cfg.radius_m,
-            cfg.contact_stiffness_n_m, cfg.contact_damping_n_s_m, cfg.friction,
+            cfg.contact_stiffness_n_m, cfg.contact_damping_n_s_m, cfg.friction, return_patch=True,
         )
         valid = torch.isfinite(ball).all(1) & torch.isfinite(direction).all(1) & torch.isfinite(force).all(1)
         force = torch.where(valid[:, None], force, 0.)
@@ -192,13 +246,27 @@ class NetSuspendedBall(NetGate):
         contact = active & (magnitude >= self.assessment.contact_threshold_n)
         first_contact = contact & (self.first_contact_step == 0)
         first_break = active & ~self.broken & (tension > cfg.break_tension_n)
+        if not self.applying_reset_forces:
+            velocity_before = node_velocity.mean(1)
+            snapshot = torch.column_stack((velocity_before, self.net_pitch, self.net_roll, self.net_tilt, self.fitted_tilt,
+                                           local_tilt, tension, self.drone_z.amax(1)-self.drone_z.amin(1)))
+            self.contact_snapshot = torch.where(first_contact[:, None], snapshot, self.contact_snapshot)
+            self.break_snapshot = torch.where(first_break[:, None], snapshot, self.break_snapshot)
+        self.local_contact_tilt = torch.where(contact, local_tilt, 0.)
+        self.peak_penetration = torch.maximum(self.peak_penetration, penetration.nan_to_num())
+        suspended = active & ~self.broken & (self.first_contact_step > 0)
+        self.first_slack_step = torch.where(suspended & (tension <= 1e-6) & (self.first_slack_step == 0),
+                                            step, self.first_slack_step)
+        self.first_reload_step = torch.where(suspended & (tension > 1e-6) & (self.first_slack_step > 0)
+                                             & (self.first_reload_step == 0), step, self.first_reload_step)
         self.first_contact_step = torch.where(first_contact, step, self.first_contact_step)
         self.contact_velocity = torch.where(first_contact[:, None], node_velocity.mean(1), self.contact_velocity)
         self.break_step = torch.where(first_break, step, self.break_step)
         self.break_x = torch.where(first_break, nodes[..., 0].mean(1) - self.envs_positions[:, 0], self.break_x)
         self.break_ball_x = torch.where(first_break, ball[:, 0] - self.envs_positions[:, 0], self.break_ball_x)
         # The rope breaks from physical tension. Provenance is scored separately.
-        self.break_due_to_contact |= first_break & (self.last_contact_step > 0) & (step - self.last_contact_step <= 2)
+        self.break_due_to_contact |= (first_break & (self.last_contact_step > 0)
+                                      & (step - self.last_contact_step <= self.attribution_steps))
         self.last_contact_before_break_step = torch.where(
             first_break, self.last_contact_step, self.last_contact_before_break_step,
         )
@@ -232,6 +300,15 @@ class NetSuspendedBall(NetGate):
         self.net_pitch = torch.atan2(normal[:, 0], normal[:, 2]).rad2deg()
         self.net_roll = torch.atan2(-normal[:, 1], normal[:, 2]).rad2deg()
         self.net_tilt = torch.atan2(normal[:, :2].norm(dim=-1), normal[:, 2]).rad2deg()
+        centered = nodes - nodes.mean(1, keepdim=True)
+        xy, z = centered[..., :2], centered[..., 2]
+        xx, yy = xy.square().sum(1).unbind(1)
+        x, y = xy.unbind(-1)
+        xy_sum = (x*y).sum(1)
+        xz, yz = (xy*z[..., None]).sum(1).unbind(1)
+        determinant = (xx*yy-xy_sum.square()).clamp_min(1e-9)
+        slope = torch.hypot(yy*xz-xy_sum*yz, xx*yz-xy_sum*xz)/determinant
+        self.fitted_tilt = slope.atan().rad2deg()
         self.net_sag = ((corners.mean(1) - self.net_center) * normal).sum(-1)
         self.relative_position = self.ball_position - self.net_center
         self.relative_speed = (self.ball_velocity - self.net_velocity).norm(dim=-1)
@@ -267,10 +344,45 @@ class NetSuspendedBall(NetGate):
                 & (self.peak_attachment <= self.assessment.max_attachment_m)
                 & (self.minimum_spacing >= self.assessment.min_spacing_m))
 
+    def _staged_reward(self, step, speed, speed_pass, success, transport):
+        cfg = self.speed_reward
+        time = step * self.dt
+        approach = (1 - (self.reference.mid - time).abs() / cfg.approach_window_s).clamp(0, 1)
+        approach *= self.first_contact_step == 0
+        position = (self.net_center - self.reference_position).norm(dim=-1)
+        velocity = self.net_velocity - self.reference_velocity
+        safety_start = 0.75 * self.assessment.max_attachment_m
+        tether = ((self.attachment_error - safety_start) / safety_start).clamp(0, 1)
+        quality = ((speed - (self.high_speed_threshold - 0.15)) /
+                   (cfg.contact_full_reward_m_s - (self.high_speed_threshold - 0.15))).clamp(0, 1)
+        first_contact = self.first_contact_step == step
+        confirmed_support = self.break_due_to_contact & self.supporting
+        support_time = (self.hold_steps * self.dt).clamp_max(cfg.support_credit_s) * confirmed_support
+        support_credit = (support_time - self.rewarded_support).clamp_min(0.)
+        self.rewarded_support = torch.maximum(self.rewarded_support, support_time)
+        progress = torch.where(confirmed_support, transport.clamp(0, self.assessment.transport_distance_m), 0.)
+        new_progress = (progress - self.rewarded_transport).clamp_min(0.)
+        self.rewarded_transport = torch.maximum(self.rewarded_transport, progress)
+        return torch.column_stack((
+            -self.dt * cfg.position_weight * approach * (position / .25).clamp_max(2.).square(),
+            -self.dt * cfg.horizontal_velocity_weight * approach * (velocity[:, :2].norm(dim=-1) / .5).clamp_max(2.).square(),
+            -self.dt * cfg.vertical_velocity_weight * approach * (velocity[:, 2].abs() / .4).clamp_max(2.).square(),
+            -self.dt * cfg.tether_weight * (time >= 2.) * tether.square(),
+            cfg.contact_weight * first_contact * quality,
+            cfg.support_weight * support_credit,
+            -self.dt * cfg.relative_velocity_weight * confirmed_support * (time <= self.reference.times[-1]) *
+            self.relative_speed.clamp_max(2.).square(),
+            cfg.transport_weight * new_progress / self.assessment.transport_distance_m,
+            cfg.recovery_weight * self.break_due_to_contact * (self.recovery_step == step),
+            cfg.complete_weight * (success & speed_pass) - 12.0 * success,
+            torch.zeros_like(speed),
+        )).nan_to_num()
+
     def _compute_reward_and_done(self):
         cfg = self.assessment
         step = self.progress_buf.long()
         self.supporting = self.broken & self.contained & (self.contact_force[:, 2] >= cfg.support_threshold_n)
+        self.last_support_step = torch.where(self.supporting, step, self.last_support_step)
         self.hold_steps = torch.where(self.supporting, self.hold_steps + 1, 0)
         self.longest_support = torch.maximum(self.longest_support, self.hold_steps)
         supported = self.hold_steps >= math.ceil(cfg.support_seconds / self.dt)
@@ -287,6 +399,15 @@ class NetSuspendedBall(NetGate):
         self.peak_attachment = torch.maximum(self.peak_attachment, self.attachment_error * (step * self.dt >= 2.))
         self.minimum_spacing = torch.minimum(self.minimum_spacing, self.spacing)
         self.minimum_ceiling = torch.minimum(self.minimum_ceiling, self.ceiling_clearance)
+        throttle = self.drone.throttle.amax(dim=(1, 2))
+        self.peak_throttle = torch.maximum(self.peak_throttle, throttle)
+        self.saturation_steps += (throttle >= .995).long()
+        limits = torch.stack((self.ceiling_clearance < 0, self.spacing < cfg.min_spacing_m,
+                              (step*self.dt >= 2.) & (self.attachment_error > cfg.max_attachment_m),
+                              ~self.finite, self.broken & (self.ball_position[:, 2] <= self.ball_cfg.radius_m)), dim=1)
+        first = (self.first_limit_step == 0) & limits.any(1)
+        self.first_limit_step = torch.where(first, step, self.first_limit_step)
+        self.first_limit_code = torch.where(first, limits.long().argmax(1)+1, self.first_limit_code)
         errors = torch.column_stack(((self.net_center - self.reference_position).norm(dim=-1),
                                      (self.net_velocity - self.reference_velocity).norm(dim=-1)))
         self.error_squares += errors.square().nan_to_num()
@@ -294,15 +415,25 @@ class NetSuspendedBall(NetGate):
         rms = (self.error_squares / self.error_samples[:, None]).sqrt()
         result = super()._compute_reward_and_done()
         stats = result['stats']
+        success = stats['stage_success'][:, 0].bool()
+        contact_speed = self.contact_velocity.norm(dim=-1)
+        speed_pass = (self.first_contact_step > 0) & (contact_speed > self.high_speed_threshold)
+        self.residual_saturated_steps += (self.last_action.abs().amax(dim=(1, 2)) >= .98).long()
+        if self.speed_reward and self.speed_reward.enabled:
+            self.reward_components = self._staged_reward(step, contact_speed, speed_pass, success, transport)
+        else:
+            self.reward_components[:, -1] = -0.08 * errors[:, 0].nan_to_num().clamp_max(4).square() + 0.2 * self.supporting
+        self.reward_totals += self.reward_components
         values = (self.first_contact_step, self.break_step, self.support_step, self.peak_tension, self.peak_contact,
                   self.longest_support * self.dt, transport, self.recovery_step, self.contact_velocity[:, 0],
                   self.contact_velocity[:, 2], self.peak_attachment, self.minimum_spacing, self.minimum_ceiling,
                   rms[:, 0], rms[:, 1], self.break_due_to_contact, self.last_contact_before_break_step,
-                  stats['stage_success'][:, 0])
+                  success, speed_pass, speed_pass & success, contact_speed,
+                  self.residual_saturated_steps / step.clamp_min(1), *self.reward_totals.unbind(1))
         for key, value in zip(self._extra_stats, values):
             self.stats[key][:, 0] = value
             stats[key][:, 0] = value
-        shaping = -0.08 * errors[:, :1].nan_to_num().clamp_max(4).square() + 0.2 * self.supporting[:, None]
+        shaping = self.reward_components.sum(1, keepdim=True)
         self.stats['return'] += shaping
         stats['return'] += shaping
         result['agents', 'reward'] = result['agents', 'reward'] + shaping[:, None]

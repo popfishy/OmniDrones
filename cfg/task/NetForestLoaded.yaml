@@ -23,6 +23,10 @@ forest:
   map_file: null
   speed: conservative
   speed_scale: 1.0
+  open_speed_m_s: null
+  restricted_speed_m_s: null
+  forest_speed_m_s: null
+  forest_speed_margin_m: 0.0
   min_turn_radius_m: 2.5
   tangential_accel_m_s2: 1.6
   lateral_accel_m_s2: 1.4

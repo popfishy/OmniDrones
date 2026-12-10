@@ -173,8 +173,11 @@ class ForestTrajectory(SpatialTrajectory):
     def __init__(self, path, task):
         self.path = path
         speed = task.forest.speed
-        self.speed_knots = np.unique(np.r_[np.linspace(0, path.length, 31), path.first_straight, path.maneuver_end])
-        s = np.linspace(0, path.length, 5001)
+        open_override = task.forest.get('open_speed_m_s')
+        extension = getattr(path, 'straight_extension_m', 0.)
+        count = 31 + int(np.ceil(extension / 1.25))
+        self.speed_knots = np.unique(np.r_[np.linspace(0, path.length, count), path.first_straight, path.maneuver_end])
+        s = np.linspace(0, path.length, max(5001, int(np.ceil(path.length / .01)) + 1))
         _, tangent, derivative = path.sample(s)
         curvature = abs(np.cross(tangent, derivative)[:, 2]) / np.linalg.norm(tangent, axis=1)**3
         scale = float(task.forest.speed_scale)
@@ -185,12 +188,28 @@ class ForestTrajectory(SpatialTrajectory):
             cap, narrow = 2.40 * scale, 1.74 * scale
         else:
             raise ValueError(f'Unknown speed profile {speed}')
+        restricted_override = task.forest.get('restricted_speed_m_s')
+        if open_override is not None:
+            cap = float(open_override)
+        if restricted_override is not None:
+            narrow = float(restricted_override)
+        if not 0 < narrow <= cap:
+            raise ValueError('Restricted speed must be positive and at most the open speed')
+        forest_cap = task.forest.get('forest_speed_m_s')
+        forest_margin = task.forest.get('forest_speed_margin_m', 0.)
+        if forest_margin < 0 or (forest_cap is not None and not narrow <= forest_cap <= cap):
+            raise ValueError('Forest speed must be between the restricted and open speeds, with nonnegative margin')
         target = np.full_like(self.speed_knots, cap)
         for i, (a, b) in enumerate(zip(self.speed_knots[:-1], self.speed_knots[1:])):
             mask = (s >= a-0.012) & (s <= b+0.012)
             width = float(path.width_spline(s[mask]).min())
             turn = np.sqrt(task.forest.lateral_accel_m_s2 / max(curvature[mask].max(), 1e-8))
-            gap_limit = narrow + (cap-narrow)*np.clip((width-minimum_scale)/(1-minimum_scale), 0, 1)
+            if open_override is not None:
+                gap_limit = cap if width >= .999 else narrow
+            else:
+                gap_limit = narrow + (cap-narrow)*np.clip((width-minimum_scale)/(1-minimum_scale), 0, 1)
+            if forest_cap is not None and a <= path.maneuver_end + forest_margin and b >= path.first_straight - forest_margin:
+                gap_limit = min(gap_limit, forest_cap)
             target[i:i+2] = np.minimum(target[i:i+2], min(gap_limit, turn))
         target[[0,-1]] = 0.0
         accel = task.forest.tangential_accel_m_s2 / 1.875

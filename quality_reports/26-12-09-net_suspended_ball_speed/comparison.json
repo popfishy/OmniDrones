@@ -1,0 +1,2718 @@
+[
+  {
+    "stage": "baseline",
+    "case": "speed5",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 2.8152486568685187,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 2.9184656843862764,
+        "min": 2.9137035542863052,
+        "max": 2.923956651213364
+      },
+      "contact_horizontal_m_s": {
+        "mean": 1.9534441236749707,
+        "min": 1.9465439811041108,
+        "max": 1.9629645271447955
+      },
+      "contact_vz_m_s": {
+        "mean": 2.168281853199005,
+        "min": 2.1612868309020996,
+        "max": 2.1729350090026855
+      },
+      "contact_climb_deg": {
+        "mean": 47.98380863364785,
+        "min": 47.75305351533228,
+        "max": 48.13221367687268
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 18.85356330871582,
+        "min": 18.621562957763672,
+        "max": 19.101177215576172
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.44917869567871,
+        "min": 67.09625244140625,
+        "max": 67.62503814697266
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4016667604446411,
+        "min": 0.4014468193054199,
+        "max": 0.40210771560668945
+      },
+      "peak_penetration_m": {
+        "mean": 0.03734409250319004,
+        "min": 0.033057719469070435,
+        "max": 0.04241742193698883
+      },
+      "peak_attachment_m": {
+        "mean": 0.11156771518290043,
+        "min": 0.11107560247182846,
+        "max": 0.11205897480249405
+      }
+    }
+  },
+  {
+    "stage": "baseline",
+    "case": "speed6",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 3.0029319006597537,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 3.2847403783679443,
+        "min": 3.272154845387454,
+        "max": 3.2961832956322232
+      },
+      "contact_horizontal_m_s": {
+        "mean": 2.055879651080186,
+        "min": 2.0474635150360543,
+        "max": 2.0682557574602582
+      },
+      "contact_vz_m_s": {
+        "mean": 2.5617650747299194,
+        "min": 2.535609483718872,
+        "max": 2.574079751968384
+      },
+      "contact_climb_deg": {
+        "mean": 51.251525285086274,
+        "min": 50.796429572872064,
+        "max": 51.49956058026846
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.226080894470215,
+        "min": 19.170682907104492,
+        "max": 19.30550765991211
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.5574722290039,
+        "min": 67.46617889404297,
+        "max": 67.6444320678711
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4024994373321533,
+        "min": 0.4022078514099121,
+        "max": 0.40279579162597656
+      },
+      "peak_penetration_m": {
+        "mean": 0.02569500170648098,
+        "min": 0.023890435695648193,
+        "max": 0.028660297393798828
+      },
+      "peak_attachment_m": {
+        "mean": 0.1499081365764141,
+        "min": 0.14499253034591675,
+        "max": 0.15230336785316467
+      }
+    }
+  },
+  {
+    "stage": "development",
+    "case": "target_3.5",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 3.500001847428084,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 2,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.0007800654153325,
+        "min": 3.9837147096973524,
+        "max": 4.033739646754838
+      },
+      "contact_horizontal_m_s": {
+        "mean": 2.391759539326981,
+        "min": 2.379022847818387,
+        "max": 2.4087466077594226
+      },
+      "contact_vz_m_s": {
+        "mean": 3.2070772647857666,
+        "min": 3.179737091064453,
+        "max": 3.246232509613037
+      },
+      "contact_climb_deg": {
+        "mean": 53.28437361471411,
+        "min": 52.85497483478211,
+        "max": 53.58804531697204
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 16.68467140197754,
+        "min": 16.596338272094727,
+        "max": 16.80242347717285
+      },
+      "contact_local_tilt_deg": {
+        "mean": 65.29242897033691,
+        "min": 64.89473724365234,
+        "max": 65.59012603759766
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4097939729690552,
+        "min": 0.40877580642700195,
+        "max": 0.41050291061401367
+      },
+      "peak_penetration_m": {
+        "mean": 0.05816045217216015,
+        "min": 0.056326232850551605,
+        "max": 0.06087881326675415
+      },
+      "peak_attachment_m": {
+        "mean": 0.22662276774644852,
+        "min": 0.2192348688840866,
+        "max": 0.2302398532629013
+      }
+    }
+  },
+  {
+    "stage": "development",
+    "case": "target_4.0",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 3.9999974682616988,
+    "contact": 0,
+    "broken": 0,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "peak_penetration_m": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "peak_attachment_m": {
+        "mean": 0.255954809486866,
+        "min": 0.2541748583316803,
+        "max": 0.25874218344688416
+      }
+    }
+  },
+  {
+    "stage": "development",
+    "case": "target_4.5",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 4.499999749255549,
+    "contact": 0,
+    "broken": 0,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "peak_penetration_m": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "peak_attachment_m": {
+        "mean": 0.26312781870365143,
+        "min": 0.26041340827941895,
+        "max": 0.2645300030708313
+      }
+    }
+  },
+  {
+    "stage": "development",
+    "case": "target_5.0",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.000002030249588,
+    "contact": 0,
+    "broken": 0,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "peak_penetration_m": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "peak_attachment_m": {
+        "mean": 0.2556184157729149,
+        "min": 0.2515721619129181,
+        "max": 0.26720529794692993
+      }
+    }
+  },
+  {
+    "stage": "development-distance",
+    "case": "target_4.0",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 3.9999974682616988,
+    "contact": 0,
+    "broken": 0,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "peak_penetration_m": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "peak_attachment_m": {
+        "mean": 0.255954809486866,
+        "min": 0.2541748583316803,
+        "max": 0.25874218344688416
+      },
+      "closest_center_distance_m": {
+        "mean": 0.8356416374444962,
+        "min": 0.7930490374565125,
+        "max": 0.8500580191612244
+      },
+      "closest_center_speed_m_s": {
+        "mean": 3.526423931121826,
+        "min": 3.490598201751709,
+        "max": 3.6070075035095215
+      }
+    }
+  },
+  {
+    "stage": "development-distance",
+    "case": "target_4.5",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 4.499999749255549,
+    "contact": 0,
+    "broken": 0,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "peak_penetration_m": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "peak_attachment_m": {
+        "mean": 0.26312781870365143,
+        "min": 0.26041340827941895,
+        "max": 0.2645300030708313
+      },
+      "closest_center_distance_m": {
+        "mean": 1.1279934346675873,
+        "min": 1.1275553703308105,
+        "max": 1.128854751586914
+      },
+      "closest_center_speed_m_s": {
+        "mean": 3.7113218903541565,
+        "min": 3.6957736015319824,
+        "max": 3.7305057048797607
+      }
+    }
+  },
+  {
+    "stage": "development-distance",
+    "case": "target_5.0",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.000002030249588,
+    "contact": 0,
+    "broken": 0,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "peak_penetration_m": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "peak_attachment_m": {
+        "mean": 0.2556184157729149,
+        "min": 0.2515721619129181,
+        "max": 0.26720529794692993
+      },
+      "closest_center_distance_m": {
+        "mean": 1.413809061050415,
+        "min": 1.3702765703201294,
+        "max": 1.4287872314453125
+      },
+      "closest_center_speed_m_s": {
+        "mean": 3.959906280040741,
+        "min": 3.9292140007019043,
+        "max": 4.025252819061279
+      }
+    }
+  },
+  {
+    "stage": "velocity-split",
+    "case": "long_climb_35",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 3.5046397817750115,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 3.608471185971874,
+        "min": 3.6037844091448563,
+        "max": 3.6152558876947363
+      },
+      "contact_horizontal_m_s": {
+        "mean": 2.444338526778767,
+        "min": 2.436773743264233,
+        "max": 2.4516402294201574
+      },
+      "contact_vz_m_s": {
+        "mean": 2.6544737815856934,
+        "min": 2.6482956409454346,
+        "max": 2.6575510501861572
+      },
+      "contact_climb_deg": {
+        "mean": 47.36004058229817,
+        "min": 47.219873855617536,
+        "max": 47.46368704178372
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 17.71209716796875,
+        "min": 17.429885864257812,
+        "max": 17.98618507385254
+      },
+      "contact_local_tilt_deg": {
+        "mean": 39.52503299713135,
+        "min": 39.28584671020508,
+        "max": 39.90645980834961
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4023629426956177,
+        "min": 0.40213823318481445,
+        "max": 0.4028048515319824
+      },
+      "peak_penetration_m": {
+        "mean": 0.07698473148047924,
+        "min": 0.07396100461483002,
+        "max": 0.08238067477941513
+      },
+      "peak_attachment_m": {
+        "mean": 0.10377164743840694,
+        "min": 0.10075438022613525,
+        "max": 0.10866781324148178
+      }
+    }
+  },
+  {
+    "stage": "velocity-split",
+    "case": "split35",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 3.502413453605956,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 3.4067039005305015,
+        "min": 3.399433964651341,
+        "max": 3.416119150328335
+      },
+      "contact_horizontal_m_s": {
+        "mean": 2.95704416108663,
+        "min": 2.9484681916929025,
+        "max": 2.9684154090511874
+      },
+      "contact_vz_m_s": {
+        "mean": 1.6915972828865051,
+        "min": 1.6906744241714478,
+        "max": 1.6925232410430908
+      },
+      "contact_climb_deg": {
+        "mean": 29.772169695858253,
+        "min": 29.663871699328418,
+        "max": 29.8506535632363
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.996488094329834,
+        "min": 19.835140228271484,
+        "max": 20.175546646118164
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.3387279510498,
+        "min": 66.06385803222656,
+        "max": 66.69258880615234
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4039078950881958,
+        "min": 0.40378618240356445,
+        "max": 0.4040684700012207
+      },
+      "peak_penetration_m": {
+        "mean": 0.036737238988280296,
+        "min": 0.03280876576900482,
+        "max": 0.0416141077876091
+      },
+      "peak_attachment_m": {
+        "mean": 0.09573759511113167,
+        "min": 0.09537061303853989,
+        "max": 0.09604647755622864
+      }
+    }
+  },
+  {
+    "stage": "velocity-split",
+    "case": "split40",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 3.9984496995710725,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 3.937997541128871,
+        "min": 3.9304392244666997,
+        "max": 3.947723877476887
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.493523944616438,
+        "min": 3.4848654877300493,
+        "max": 3.50487247317478
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8174430131912231,
+        "min": 1.8166983127593994,
+        "max": 1.8186196088790894
+      },
+      "contact_climb_deg": {
+        "mean": 27.485004776507907,
+        "min": 27.39929107288753,
+        "max": 27.546582674066048
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.933898448944092,
+        "min": 19.776081085205078,
+        "max": 20.114442825317383
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.54195976257324,
+        "min": 66.27055358886719,
+        "max": 66.923583984375
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4045528173446655,
+        "min": 0.4044203758239746,
+        "max": 0.40474891662597656
+      },
+      "peak_penetration_m": {
+        "mean": 0.08418789878487587,
+        "min": 0.08030859380960464,
+        "max": 0.08913899213075638
+      },
+      "peak_attachment_m": {
+        "mean": 0.09823416918516159,
+        "min": 0.097904734313488,
+        "max": 0.09840435534715652
+      }
+    }
+  },
+  {
+    "stage": "velocity-split",
+    "case": "split45",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.474572849314108,
+        "min": 4.466728297270891,
+        "max": 4.484150697297709
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.0785772289635975,
+        "min": 4.069470360683617,
+        "max": 4.090271950669432
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8403775691986084,
+        "min": 1.8377385139465332,
+        "max": 1.8431456089019775
+      },
+      "contact_climb_deg": {
+        "mean": 24.28642376711088,
+        "min": 24.194142579688716,
+        "max": 24.35225005882846
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.642961025238037,
+        "min": 19.446552276611328,
+        "max": 19.84400749206543
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.0896167755127,
+        "min": 66.7947769165039,
+        "max": 67.47500610351562
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4063229560852051,
+        "min": 0.4061884880065918,
+        "max": 0.4065265655517578
+      },
+      "peak_penetration_m": {
+        "mean": 0.12059014849364758,
+        "min": 0.11661408841609955,
+        "max": 0.1256893128156662
+      },
+      "peak_attachment_m": {
+        "mean": 0.10428142733871937,
+        "min": 0.10343221575021744,
+        "max": 0.1048770397901535
+      }
+    }
+  },
+  {
+    "stage": "velocity-split",
+    "case": "split50",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.000809934400627,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.288213417174005,
+        "min": 4.279418328346192,
+        "max": 4.300792748104183
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.7349720077730733,
+        "min": 3.720229075107071,
+        "max": 3.754717016950922
+      },
+      "contact_vz_m_s": {
+        "mean": 2.106718897819519,
+        "min": 2.074775218963623,
+        "max": 2.1218926906585693
+      },
+      "contact_climb_deg": {
+        "mean": 29.425392650134782,
+        "min": 28.92408815062931,
+        "max": 29.698971462298978
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 20.20665168762207,
+        "min": 20.136316299438477,
+        "max": 20.343475341796875
+      },
+      "contact_local_tilt_deg": {
+        "mean": 69.2979736328125,
+        "min": 68.79004669189453,
+        "max": 69.85675048828125
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40351104736328125,
+        "min": 0.40305137634277344,
+        "max": 0.4038233757019043
+      },
+      "peak_penetration_m": {
+        "mean": 0.10667671635746956,
+        "min": 0.1017947643995285,
+        "max": 0.1126866489648819
+      },
+      "peak_attachment_m": {
+        "mean": 0.14444909989833832,
+        "min": 0.1419186294078827,
+        "max": 0.14594151079654694
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vx375",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 4.134017416509031,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.076231505407151,
+        "min": 4.068582269712543,
+        "max": 4.086076062460678
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.648113154736119,
+        "min": 3.639457985929072,
+        "max": 3.659453244388444
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8184936344623566,
+        "min": 1.8177253007888794,
+        "max": 1.819732666015625
+      },
+      "contact_climb_deg": {
+        "mean": 26.495212117098035,
+        "min": 26.415547556557488,
+        "max": 26.552220302495375
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.9218487739563,
+        "min": 19.763351440429688,
+        "max": 20.103185653686523
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.66306686401367,
+        "min": 66.39091491699219,
+        "max": 67.05286407470703
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40474259853363037,
+        "min": 0.4046053886413574,
+        "max": 0.4049501419067383
+      },
+      "peak_penetration_m": {
+        "mean": 0.09603437408804893,
+        "min": 0.09221960604190826,
+        "max": 0.10100653767585754
+      },
+      "peak_attachment_m": {
+        "mean": 0.09821244888007641,
+        "min": 0.09787379205226898,
+        "max": 0.09838026016950607
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vx390",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 4.270550315825819,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.224055813359137,
+        "min": 4.216111128326,
+        "max": 4.234262733627487
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.8097019194859314,
+        "min": 3.800852613774956,
+        "max": 3.821287192659694
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8245014250278473,
+        "min": 1.8235554695129395,
+        "max": 1.825927972793579
+      },
+      "contact_climb_deg": {
+        "mean": 25.590281088683394,
+        "min": 25.51558669508234,
+        "max": 25.643165783651416
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 20.056698322296143,
+        "min": 19.900484085083008,
+        "max": 20.23793601989746
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.58488273620605,
+        "min": 66.30941009521484,
+        "max": 66.98343658447266
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40503060817718506,
+        "min": 0.40488481521606445,
+        "max": 0.40524721145629883
+      },
+      "peak_penetration_m": {
+        "mean": 0.11693566106259823,
+        "min": 0.11309337615966797,
+        "max": 0.1218784973025322
+      },
+      "peak_attachment_m": {
+        "mean": 0.09914614446461201,
+        "min": 0.0988810732960701,
+        "max": 0.09930721670389175
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vx390_vz190",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 4.338202392696772,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.29625420708456,
+        "min": 4.288812736957354,
+        "max": 4.305707490152065
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.8112553986751276,
+        "min": 3.8027140986442873,
+        "max": 3.8223303627101615
+      },
+      "contact_vz_m_s": {
+        "mean": 1.98295658826828,
+        "min": 1.982147216796875,
+        "max": 1.984144687652588
+      },
+      "contact_climb_deg": {
+        "mean": 27.487581376967434,
+        "min": 27.409916121929502,
+        "max": 27.543634162174882
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.63047742843628,
+        "min": 19.468114852905273,
+        "max": 19.819961547851562
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.15118217468262,
+        "min": 66.87236785888672,
+        "max": 67.562255859375
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40434980392456055,
+        "min": 0.4042072296142578,
+        "max": 0.4045572280883789
+      },
+      "peak_penetration_m": {
+        "mean": 0.10309065319597721,
+        "min": 0.09922737628221512,
+        "max": 0.10794040560722351
+      },
+      "peak_attachment_m": {
+        "mean": 0.09926074557006359,
+        "min": 0.09880669414997101,
+        "max": 0.09958667308092117
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vx415_pitch16",
+    "episodes": 4,
+    "complete": 2,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 2,
+    "supported": 2,
+    "recovered": 2,
+    "first_failures": {
+      "ball_floor": 2
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.488538865159878,
+        "min": 4.473018366723814,
+        "max": 4.505396360753781
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.070680456653696,
+        "min": 4.054833721120917,
+        "max": 4.091013038833179
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8911057710647583,
+        "min": 1.8723924160003662,
+        "max": 1.9124243259429932
+      },
+      "contact_climb_deg": {
+        "mean": 24.918131704537775,
+        "min": 24.592825779262686,
+        "max": 25.117383858694044
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 23.583147525787354,
+        "min": 23.44775390625,
+        "max": 23.68284797668457
+      },
+      "contact_local_tilt_deg": {
+        "mean": 69.75820541381836,
+        "min": 69.43085479736328,
+        "max": 70.23841094970703
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.47784531116485596,
+        "min": 0.47744321823120117,
+        "max": 0.4784374237060547
+      },
+      "peak_penetration_m": {
+        "mean": 0.09757205471396446,
+        "min": 0.06735007464885712,
+        "max": 0.12675750255584717
+      },
+      "peak_attachment_m": {
+        "mean": 0.11641134135425091,
+        "min": 0.11368074268102646,
+        "max": 0.1179894283413887
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vx415_pitch8",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.48043358253019,
+        "min": 4.472789386862905,
+        "max": 4.490392365485301
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.08195468161281,
+        "min": 4.073296980113844,
+        "max": 4.093491605578656
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8471373319625854,
+        "min": 1.845792531967163,
+        "max": 1.8484857082366943
+      },
+      "contact_climb_deg": {
+        "mean": 24.347446236509775,
+        "min": 24.271045689907854,
+        "max": 24.399976207885516
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 16.173872470855713,
+        "min": 15.934598922729492,
+        "max": 16.409257888793945
+      },
+      "contact_local_tilt_deg": {
+        "mean": 64.31978797912598,
+        "min": 64.02375793457031,
+        "max": 64.74490356445312
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.3332754373550415,
+        "min": 0.3331446647644043,
+        "max": 0.33351564407348633
+      },
+      "peak_penetration_m": {
+        "mean": 0.10665649175643921,
+        "min": 0.10258263349533081,
+        "max": 0.11171337217092514
+      },
+      "peak_attachment_m": {
+        "mean": 0.09870073013007641,
+        "min": 0.09848278015851974,
+        "max": 0.09886322170495987
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vx415_recovery",
+    "episodes": 4,
+    "complete": 2,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 2,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {
+      "unattributed_break": 2
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.357090216111344,
+        "min": 4.351359000787642,
+        "max": 4.363740081089598
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.9567494425016063,
+        "min": 3.9489439181762362,
+        "max": 3.9658003854166477
+      },
+      "contact_vz_m_s": {
+        "mean": 1.824371874332428,
+        "min": 1.8206193447113037,
+        "max": 1.8276124000549316
+      },
+      "contact_climb_deg": {
+        "mean": 24.753508696688794,
+        "min": 24.65890529547416,
+        "max": 24.835191354626055
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 14.678213834762573,
+        "min": 14.368758201599121,
+        "max": 14.984021186828613
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.15362739562988,
+        "min": 66.74861145019531,
+        "max": 67.3476791381836
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4066694974899292,
+        "min": 0.4065566062927246,
+        "max": 0.40675783157348633
+      },
+      "peak_penetration_m": {
+        "mean": 0.09123858995735645,
+        "min": 0.08682265877723694,
+        "max": 0.09660942852497101
+      },
+      "peak_attachment_m": {
+        "mean": 0.09539001435041428,
+        "min": 0.09484654664993286,
+        "max": 0.09637097269296646
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vx445_vz195",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 4.8584977101980815,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.299642480693029,
+        "min": 4.292487350889066,
+        "max": 4.31162915205909
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.721495899777825,
+        "min": 3.708938459748514,
+        "max": 3.737309727380674
+      },
+      "contact_vz_m_s": {
+        "mean": 2.153344213962555,
+        "min": 2.119389533996582,
+        "max": 2.171818494796753
+      },
+      "contact_climb_deg": {
+        "mean": 30.054607793868563,
+        "min": 29.557121936819673,
+        "max": 30.35167678074086
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 17.50052547454834,
+        "min": 17.143922805786133,
+        "max": 17.827646255493164
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.59269332885742,
+        "min": 66.16827392578125,
+        "max": 66.800537109375
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40252685546875,
+        "min": 0.40244483947753906,
+        "max": 0.40264177322387695
+      },
+      "peak_penetration_m": {
+        "mean": 0.08252828009426594,
+        "min": 0.07757099717855453,
+        "max": 0.08857293426990509
+      },
+      "peak_attachment_m": {
+        "mean": 0.12755896896123886,
+        "min": 0.12725931406021118,
+        "max": 0.1277059018611908
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vz185",
+    "episodes": 4,
+    "complete": 3,
+    "reference_mid_speed_m_s": 4.047530111067736,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 3,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {
+      "unattributed_break": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 3.9908609859908326,
+        "min": 3.983564835815883,
+        "max": 4.00018532663482
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.4943413626613014,
+        "min": 3.485885230174731,
+        "max": 3.5054375427631728
+      },
+      "contact_vz_m_s": {
+        "mean": 1.9278310537338257,
+        "min": 1.9270159006118774,
+        "max": 1.9289796352386475
+      },
+      "contact_climb_deg": {
+        "mean": 28.885666422964675,
+        "min": 28.79856037697951,
+        "max": 28.94848631303786
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.86095142364502,
+        "min": 19.702381134033203,
+        "max": 20.043455123901367
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.69743919372559,
+        "min": 66.42745208740234,
+        "max": 67.08043670654297
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4039773941040039,
+        "min": 0.4038405418395996,
+        "max": 0.40417051315307617
+      },
+      "peak_penetration_m": {
+        "mean": 0.08515552058815956,
+        "min": 0.08128926903009415,
+        "max": 0.08989755809307098
+      },
+      "peak_attachment_m": {
+        "mean": 0.09873799234628677,
+        "min": 0.09831760823726654,
+        "max": 0.09903277456760406
+      }
+    }
+  },
+  {
+    "stage": "refinement",
+    "case": "vz200",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 4.1182520563948,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.064871187781459,
+        "min": 4.05794802044296,
+        "max": 4.073700808658912
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.495237654395977,
+        "min": 3.486966309634431,
+        "max": 3.506021818755845
+      },
+      "contact_vz_m_s": {
+        "mean": 2.075204312801361,
+        "min": 2.074331045150757,
+        "max": 2.076284646987915
+      },
+      "contact_climb_deg": {
+        "mean": 30.698697690246526,
+        "min": 30.610599206742137,
+        "max": 30.762707102057753
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.728004455566406,
+        "min": 19.564985275268555,
+        "max": 19.917146682739258
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.38165855407715,
+        "min": 64.91191864013672,
+        "max": 67.04247283935547
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4031728506088257,
+        "min": 0.40303850173950195,
+        "max": 0.40334510803222656
+      },
+      "peak_penetration_m": {
+        "mean": 0.08471573516726494,
+        "min": 0.08079448342323303,
+        "max": 0.08952091634273529
+      },
+      "peak_attachment_m": {
+        "mean": 0.0987082589417696,
+        "min": 0.09815433621406555,
+        "max": 0.0992325097322464
+      }
+    }
+  },
+  {
+    "stage": "refinement2",
+    "case": "runup_450",
+    "episodes": 4,
+    "complete": 4,
+    "reference_mid_speed_m_s": 4.518849411078001,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.307961889416135,
+        "min": 4.301646356830825,
+        "max": 4.315543023848073
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.834466032647582,
+        "min": 3.8259495999946624,
+        "max": 3.8458066818497145
+      },
+      "contact_vz_m_s": {
+        "mean": 1.9635091423988342,
+        "min": 1.9579792022705078,
+        "max": 1.9665268659591675
+      },
+      "contact_climb_deg": {
+        "mean": 27.11565442653584,
+        "min": 26.981579315434384,
+        "max": 27.200148664673137
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.424028396606445,
+        "min": 19.21159553527832,
+        "max": 19.643638610839844
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.64214515686035,
+        "min": 67.34215545654297,
+        "max": 67.97478485107422
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.401309609413147,
+        "min": 0.40118837356567383,
+        "max": 0.40153074264526367
+      },
+      "peak_penetration_m": {
+        "mean": 0.06510250829160213,
+        "min": 0.060937874019145966,
+        "max": 0.069947749376297
+      },
+      "peak_attachment_m": {
+        "mean": 0.1051469799131155,
+        "min": 0.1038942039012909,
+        "max": 0.10647383332252502
+      }
+    }
+  },
+  {
+    "stage": "refinement2",
+    "case": "runup_475",
+    "episodes": 4,
+    "complete": 3,
+    "reference_mid_speed_m_s": 4.753945729601885,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 3,
+    "supported": 4,
+    "recovered": 4,
+    "first_failures": {
+      "unattributed_break": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.480336399808936,
+        "min": 4.472597548851103,
+        "max": 4.490080659478072
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.081679189328422,
+        "min": 4.0722694243124655,
+        "max": 4.094411436062005
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8475057482719421,
+        "min": 1.8429919481277466,
+        "max": 1.8511806726455688
+      },
+      "contact_climb_deg": {
+        "mean": 24.353214091160932,
+        "min": 24.233642766795526,
+        "max": 24.426409804847204
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.06101703643799,
+        "min": 20.858224868774414,
+        "max": 21.259923934936523
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.04123115539551,
+        "min": 65.75920867919922,
+        "max": 66.36051940917969
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4018973112106323,
+        "min": 0.40178346633911133,
+        "max": 0.40203857421875
+      },
+      "peak_penetration_m": {
+        "mean": 0.07655071653425694,
+        "min": 0.07232560217380524,
+        "max": 0.08183880150318146
+      },
+      "peak_attachment_m": {
+        "mean": 0.10396369360387325,
+        "min": 0.10325711965560913,
+        "max": 0.10458485037088394
+      }
+    }
+  },
+  {
+    "stage": "refinement2",
+    "case": "runup_500",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.004687802450818,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.838146923877064,
+        "min": 4.829277626365985,
+        "max": 4.846320000904806
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.407760966923426,
+        "min": 4.396257651932821,
+        "max": 4.424011088032869
+      },
+      "contact_vz_m_s": {
+        "mean": 1.9947786629199982,
+        "min": 1.9786216020584106,
+        "max": 2.0054118633270264
+      },
+      "contact_climb_deg": {
+        "mean": 24.34975887504692,
+        "min": 24.096393392714056,
+        "max": 24.491255905341973
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.492303371429443,
+        "min": 21.28043556213379,
+        "max": 21.680530548095703
+      },
+      "contact_local_tilt_deg": {
+        "mean": 65.78168106079102,
+        "min": 65.47417449951172,
+        "max": 66.17149353027344
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4033689498901367,
+        "min": 0.40321874618530273,
+        "max": 0.4035477638244629
+      },
+      "peak_penetration_m": {
+        "mean": 0.12680518999695778,
+        "min": 0.12239308655261993,
+        "max": 0.12998270988464355
+      },
+      "peak_attachment_m": {
+        "mean": 0.11011281982064247,
+        "min": 0.10934137552976608,
+        "max": 0.11071713268756866
+      }
+    }
+  },
+  {
+    "stage": "refinement2",
+    "case": "runup_500_climb",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.007833863058957,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 3,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.92192274594524,
+        "min": 4.916240834489382,
+        "max": 4.928795980972565
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.9602239450608803,
+        "min": 3.9520425097301906,
+        "max": 3.9687294639516333
+      },
+      "contact_vz_m_s": {
+        "mean": 2.9226520657539368,
+        "min": 2.914719581604004,
+        "max": 2.9281208515167236
+      },
+      "contact_climb_deg": {
+        "mean": 36.42741954093208,
+        "min": 36.29435427322176,
+        "max": 36.53523880657124
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 20.238622665405273,
+        "min": 20.125097274780273,
+        "max": 20.420854568481445
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.35444450378418,
+        "min": 65.81429290771484,
+        "max": 67.07193756103516
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40254104137420654,
+        "min": 0.4020552635192871,
+        "max": 0.40293359756469727
+      },
+      "peak_penetration_m": {
+        "mean": 0.09379347786307335,
+        "min": 0.08970928937196732,
+        "max": 0.09778908640146255
+      },
+      "peak_attachment_m": {
+        "mean": 0.17935095727443695,
+        "min": 0.1771748661994934,
+        "max": 0.18054790794849396
+      }
+    }
+  },
+  {
+    "stage": "refinement2",
+    "case": "runup_525",
+    "episodes": 4,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.247323127081083,
+    "contact": 4,
+    "broken": 4,
+    "attributed_breaks": 1,
+    "supported": 1,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 4
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 5.224394875314078,
+        "min": 5.211283354863456,
+        "max": 5.247647717433307
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.666235401454206,
+        "min": 4.649255936254471,
+        "max": 4.686617385127311
+      },
+      "contact_vz_m_s": {
+        "mean": 2.3495397567749023,
+        "min": 2.3289635181427,
+        "max": 2.3608100414276123
+      },
+      "contact_climb_deg": {
+        "mean": 26.726287213506,
+        "min": 26.466607174666773,
+        "max": 26.891528892447468
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.26286745071411,
+        "min": 21.17453384399414,
+        "max": 21.334327697753906
+      },
+      "contact_local_tilt_deg": {
+        "mean": 65.79021835327148,
+        "min": 65.28654479980469,
+        "max": 66.48965454101562
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4054795503616333,
+        "min": 0.4047231674194336,
+        "max": 0.4066324234008789
+      },
+      "peak_penetration_m": {
+        "mean": 0.1207244973629713,
+        "min": 0.10255203396081924,
+        "max": 0.12887446582317352
+      },
+      "peak_attachment_m": {
+        "mean": 0.13075027242302895,
+        "min": 0.12743747234344482,
+        "max": 0.13258732855319977
+      }
+    }
+  },
+  {
+    "stage": "holdout",
+    "case": "runup_475",
+    "episodes": 20,
+    "complete": 18,
+    "reference_mid_speed_m_s": 4.753945729601885,
+    "contact": 20,
+    "broken": 20,
+    "attributed_breaks": 18,
+    "supported": 20,
+    "recovered": 20,
+    "first_failures": {
+      "unattributed_break": 2
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.482000353727775,
+        "min": 4.47398423524139,
+        "max": 4.491080719777344
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.0838687735976205,
+        "min": 4.075902854296782,
+        "max": 4.0947299363240495
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8467083811759948,
+        "min": 1.8428001403808594,
+        "max": 1.8511654138565063
+      },
+      "contact_climb_deg": {
+        "mean": 24.332312575821263,
+        "min": 24.252081015988697,
+        "max": 24.396698549153562
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.039749240875246,
+        "min": 20.844181060791016,
+        "max": 21.245868682861328
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.07217788696289,
+        "min": 65.7789535522461,
+        "max": 66.34001159667969
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4019146919250488,
+        "min": 0.40178823471069336,
+        "max": 0.40205955505371094
+      },
+      "peak_penetration_m": {
+        "mean": 0.07698239386081696,
+        "min": 0.07113021612167358,
+        "max": 0.08056405186653137
+      },
+      "peak_attachment_m": {
+        "mean": 0.10393234603106975,
+        "min": 0.10334757715463638,
+        "max": 0.10485750436782837
+      }
+    }
+  },
+  {
+    "stage": "holdout",
+    "case": "runup_500",
+    "episodes": 20,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.004687802450818,
+    "contact": 20,
+    "broken": 20,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 20
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.839376492651546,
+        "min": 4.829068349472257,
+        "max": 4.847862592042347
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.410542197931624,
+        "min": 4.401100418413048,
+        "max": 4.423947186076629
+      },
+      "contact_vz_m_s": {
+        "mean": 1.991634374856949,
+        "min": 1.9801267385482788,
+        "max": 2.0060038566589355
+      },
+      "contact_climb_deg": {
+        "mean": 24.30215829094385,
+        "min": 24.1389718540456,
+        "max": 24.465590109408243
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.47109603881836,
+        "min": 21.27396583557129,
+        "max": 21.670774459838867
+      },
+      "contact_local_tilt_deg": {
+        "mean": 65.8243408203125,
+        "min": 65.483154296875,
+        "max": 66.12945556640625
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4033614158630371,
+        "min": 0.40314817428588867,
+        "max": 0.4035148620605469
+      },
+      "peak_penetration_m": {
+        "mean": 0.12684412188827993,
+        "min": 0.12351761758327484,
+        "max": 0.12999120354652405
+      },
+      "peak_attachment_m": {
+        "mean": 0.10983649007976055,
+        "min": 0.10901280492544174,
+        "max": 0.1103803962469101
+      }
+    }
+  },
+  {
+    "stage": "holdout",
+    "case": "runup_525",
+    "episodes": 20,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.247323127081083,
+    "contact": 20,
+    "broken": 20,
+    "attributed_breaks": 4,
+    "supported": 4,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 20
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 5.224914381439658,
+        "min": 5.210389886324782,
+        "max": 5.248736254678978
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.667364587198183,
+        "min": 4.653312669170531,
+        "max": 4.6897077755810495
+      },
+      "contact_vz_m_s": {
+        "mean": 2.3484830379486086,
+        "min": 2.333861827850342,
+        "max": 2.3610148429870605
+      },
+      "contact_climb_deg": {
+        "mean": 26.710230184243727,
+        "min": 26.545096029035665,
+        "max": 26.852007706543535
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.293181133270263,
+        "min": 21.157238006591797,
+        "max": 21.379304885864258
+      },
+      "contact_local_tilt_deg": {
+        "mean": 65.87862815856934,
+        "min": 65.28701782226562,
+        "max": 66.38359069824219
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40533838272094724,
+        "min": 0.40465641021728516,
+        "max": 0.406613826751709
+      },
+      "peak_penetration_m": {
+        "mean": 0.1205939806997776,
+        "min": 0.10071898996829987,
+        "max": 0.12972046434879303
+      },
+      "peak_attachment_m": {
+        "mean": 0.13015001639723778,
+        "min": 0.12787552177906036,
+        "max": 0.13210070133209229
+      }
+    }
+  },
+  {
+    "stage": "holdout",
+    "case": "split45",
+    "episodes": 20,
+    "complete": 1,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 20,
+    "broken": 20,
+    "attributed_breaks": 20,
+    "supported": 1,
+    "recovered": 1,
+    "first_failures": {
+      "ball_floor": 19
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.476146988736263,
+        "min": 4.467731871179639,
+        "max": 4.485008006316191
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.080746967503214,
+        "min": 4.0725597429581075,
+        "max": 4.09093206014341
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8393989086151123,
+        "min": 1.8365586996078491,
+        "max": 1.8432337045669556
+      },
+      "contact_climb_deg": {
+        "mean": 24.26352351670526,
+        "min": 24.19794194129436,
+        "max": 24.320260043730165
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.620759677886962,
+        "min": 19.4185791015625,
+        "max": 19.832931518554688
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.12819442749023,
+        "min": 66.80525970458984,
+        "max": 67.43183898925781
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40632221698760984,
+        "min": 0.4060807228088379,
+        "max": 0.40648698806762695
+      },
+      "peak_penetration_m": {
+        "mean": 0.12101225182414055,
+        "min": 0.1154574602842331,
+        "max": 0.12458885461091995
+      },
+      "peak_attachment_m": {
+        "mean": 0.10408439040184021,
+        "min": 0.10340635478496552,
+        "max": 0.10461091250181198
+      }
+    }
+  },
+  {
+    "stage": "holdout",
+    "case": "vx390_vz190",
+    "episodes": 20,
+    "complete": 20,
+    "reference_mid_speed_m_s": 4.338202392696772,
+    "contact": 20,
+    "broken": 20,
+    "attributed_breaks": 20,
+    "supported": 20,
+    "recovered": 20,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.297787592999276,
+        "min": 4.290099367752104,
+        "max": 4.3064286768739946
+      },
+      "contact_horizontal_m_s": {
+        "mean": 3.813132443974438,
+        "min": 3.804966767638311,
+        "max": 3.8230182480245856
+      },
+      "contact_vz_m_s": {
+        "mean": 1.9826733112335204,
+        "min": 1.981506586074829,
+        "max": 1.984021544456482
+      },
+      "contact_climb_deg": {
+        "mean": 27.47262510658038,
+        "min": 27.408538604193698,
+        "max": 27.5179471867032
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.617509746551512,
+        "min": 19.426774978637695,
+        "max": 19.803287506103516
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.19760360717774,
+        "min": 66.8753662109375,
+        "max": 67.49662017822266
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40434095859527586,
+        "min": 0.4041008949279785,
+        "max": 0.4045228958129883
+      },
+      "peak_penetration_m": {
+        "mean": 0.1035762969404459,
+        "min": 0.09825815260410309,
+        "max": 0.106817826628685
+      },
+      "peak_attachment_m": {
+        "mean": 0.09926213808357716,
+        "min": 0.09884165227413177,
+        "max": 0.09979502111673355
+      }
+    }
+  },
+  {
+    "stage": "holdout",
+    "case": "vx415_pitch8",
+    "episodes": 20,
+    "complete": 20,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 20,
+    "broken": 20,
+    "attributed_breaks": 20,
+    "supported": 20,
+    "recovered": 20,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.482124678720027,
+        "min": 4.475130337378527,
+        "max": 4.490813727957452
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.083972674985078,
+        "min": 4.076433008089192,
+        "max": 4.093790947501053
+      },
+      "contact_vz_m_s": {
+        "mean": 1.84678196310997,
+        "min": 1.8455818891525269,
+        "max": 1.8484026193618774
+      },
+      "contact_climb_deg": {
+        "mean": 24.3326211984162,
+        "min": 24.273676889911574,
+        "max": 24.376304486690554
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 16.14903841018677,
+        "min": 15.912396430969238,
+        "max": 16.393993377685547
+      },
+      "contact_local_tilt_deg": {
+        "mean": 64.3673885345459,
+        "min": 64.0291748046875,
+        "max": 64.68128967285156
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.33326408863067625,
+        "min": 0.33299779891967773,
+        "max": 0.33347654342651367
+      },
+      "peak_penetration_m": {
+        "mean": 0.1071134090423584,
+        "min": 0.10148586332798004,
+        "max": 0.11052422225475311
+      },
+      "peak_attachment_m": {
+        "mean": 0.09864719845354557,
+        "min": 0.09841746091842651,
+        "max": 0.09883890300989151
+      }
+    }
+  },
+  {
+    "stage": "fine",
+    "case": "runup_500",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.004687802450818,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.827899476475162,
+        "min": 4.827899476475162,
+        "max": 4.827899476475162
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.409008713875039,
+        "min": 4.409008713875039,
+        "max": 4.409008713875039
+      },
+      "contact_vz_m_s": {
+        "mean": 1.967042326927185,
+        "min": 1.967042326927185,
+        "max": 1.967042326927185
+      },
+      "contact_climb_deg": {
+        "mean": 24.04363944796588,
+        "min": 24.04363944796588,
+        "max": 24.04363944796588
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.887126922607422,
+        "min": 19.887126922607422,
+        "max": 19.887126922607422
+      },
+      "contact_local_tilt_deg": {
+        "mean": 58.346412658691406,
+        "min": 58.346412658691406,
+        "max": 58.346412658691406
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4031949043273926,
+        "min": 0.4031949043273926,
+        "max": 0.4031949043273926
+      },
+      "peak_penetration_m": {
+        "mean": 0.12817327678203583,
+        "min": 0.12817327678203583,
+        "max": 0.12817327678203583
+      },
+      "peak_attachment_m": {
+        "mean": 0.11195716261863708,
+        "min": 0.11195716261863708,
+        "max": 0.11195716261863708
+      }
+    }
+  },
+  {
+    "stage": "fine",
+    "case": "runup_525",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.247323127081083,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 5.249524167738144,
+        "min": 5.249524167738144,
+        "max": 5.249524167738144
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.707608328828033,
+        "min": 4.707608328828033,
+        "max": 4.707608328828033
+      },
+      "contact_vz_m_s": {
+        "mean": 2.322913646697998,
+        "min": 2.322913646697998,
+        "max": 2.322913646697998
+      },
+      "contact_climb_deg": {
+        "mean": 26.263490382776276,
+        "min": 26.263490382776276,
+        "max": 26.263490382776276
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.72779655456543,
+        "min": 19.72779655456543,
+        "max": 19.72779655456543
+      },
+      "contact_local_tilt_deg": {
+        "mean": 58.437652587890625,
+        "min": 58.437652587890625,
+        "max": 58.437652587890625
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4060335159301758,
+        "min": 0.4060335159301758,
+        "max": 0.4060335159301758
+      },
+      "peak_penetration_m": {
+        "mean": 0.12932516634464264,
+        "min": 0.12932516634464264,
+        "max": 0.12932516634464264
+      },
+      "peak_attachment_m": {
+        "mean": 0.1272166222333908,
+        "min": 0.1272166222333908,
+        "max": 0.1272166222333908
+      }
+    }
+  },
+  {
+    "stage": "fine",
+    "case": "split45",
+    "episodes": 1,
+    "complete": 1,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 1,
+    "supported": 1,
+    "recovered": 1,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.585337187334168,
+        "min": 4.585337187334168,
+        "max": 4.585337187334168
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.202690419253404,
+        "min": 4.202690419253404,
+        "max": 4.202690419253404
+      },
+      "contact_vz_m_s": {
+        "mean": 1.83376944065094,
+        "min": 1.83376944065094,
+        "max": 1.83376944065094
+      },
+      "contact_climb_deg": {
+        "mean": 23.573196374540856,
+        "min": 23.573196374540856,
+        "max": 23.573196374540856
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 18.194990158081055,
+        "min": 18.194990158081055,
+        "max": 18.194990158081055
+      },
+      "contact_local_tilt_deg": {
+        "mean": 60.352596282958984,
+        "min": 60.352596282958984,
+        "max": 60.352596282958984
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40813159942626953,
+        "min": 0.40813159942626953,
+        "max": 0.40813159942626953
+      },
+      "peak_penetration_m": {
+        "mean": 0.1033184677362442,
+        "min": 0.1033184677362442,
+        "max": 0.1033184677362442
+      },
+      "peak_attachment_m": {
+        "mean": 0.09889764338731766,
+        "min": 0.09889764338731766,
+        "max": 0.09889764338731766
+      }
+    }
+  },
+  {
+    "stage": "fine",
+    "case": "vx415_pitch8",
+    "episodes": 1,
+    "complete": 1,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 1,
+    "supported": 1,
+    "recovered": 1,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.5724696880087645,
+        "min": 4.5724696880087645,
+        "max": 4.5724696880087645
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.190874629985358,
+        "min": 4.190874629985358,
+        "max": 4.190874629985358
+      },
+      "contact_vz_m_s": {
+        "mean": 1.828674077987671,
+        "min": 1.828674077987671,
+        "max": 1.828674077987671
+      },
+      "contact_climb_deg": {
+        "mean": 23.5738883117298,
+        "min": 23.5738883117298,
+        "max": 23.5738883117298
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 14.840771675109863,
+        "min": 14.840771675109863,
+        "max": 14.840771675109863
+      },
+      "contact_local_tilt_deg": {
+        "mean": 57.19304275512695,
+        "min": 57.19304275512695,
+        "max": 57.19304275512695
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.3346409797668457,
+        "min": 0.3346409797668457,
+        "max": 0.3346409797668457
+      },
+      "peak_penetration_m": {
+        "mean": 0.12258847057819366,
+        "min": 0.12258847057819366,
+        "max": 0.12258847057819366
+      },
+      "peak_attachment_m": {
+        "mean": 0.09889476746320724,
+        "min": 0.09889476746320724,
+        "max": 0.09889476746320724
+      }
+    }
+  },
+  {
+    "stage": "paired-nominal",
+    "case": "runup_500",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.004687802450818,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.846332838916311,
+        "min": 4.846332838916311,
+        "max": 4.846332838916311
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.424037200790101,
+        "min": 4.424037200790101,
+        "max": 4.424037200790101
+      },
+      "contact_vz_m_s": {
+        "mean": 1.9785946607589722,
+        "min": 1.9785946607589722,
+        "max": 1.9785946607589722
+      },
+      "contact_climb_deg": {
+        "mean": 24.095976593184954,
+        "min": 24.095976593184954,
+        "max": 24.095976593184954
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.27967643737793,
+        "min": 21.27967643737793,
+        "max": 21.27967643737793
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.17074584960938,
+        "min": 66.17074584960938,
+        "max": 66.17074584960938
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4033951759338379,
+        "min": 0.4033951759338379,
+        "max": 0.4033951759338379
+      },
+      "peak_penetration_m": {
+        "mean": 0.12690909206867218,
+        "min": 0.12690909206867218,
+        "max": 0.12690909206867218
+      },
+      "peak_attachment_m": {
+        "mean": 0.10932716727256775,
+        "min": 0.10932716727256775,
+        "max": 0.10932716727256775
+      }
+    }
+  },
+  {
+    "stage": "paired-nominal",
+    "case": "runup_525",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.247323127081083,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 5.225748432247809,
+        "min": 5.225748432247809,
+        "max": 5.225748432247809
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.678068223361568,
+        "min": 4.678068223361568,
+        "max": 4.678068223361568
+      },
+      "contact_vz_m_s": {
+        "mean": 2.328974962234497,
+        "min": 2.328974962234497,
+        "max": 2.328974962234497
+      },
+      "contact_climb_deg": {
+        "mean": 26.46640492217938,
+        "min": 26.46640492217938,
+        "max": 26.46640492217938
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.33370590209961,
+        "min": 21.33370590209961,
+        "max": 21.33370590209961
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.4904556274414,
+        "min": 66.4904556274414,
+        "max": 66.4904556274414
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40471363067626953,
+        "min": 0.40471363067626953,
+        "max": 0.40471363067626953
+      },
+      "peak_penetration_m": {
+        "mean": 0.12458689510822296,
+        "min": 0.12458689510822296,
+        "max": 0.12458689510822296
+      },
+      "peak_attachment_m": {
+        "mean": 0.12743563950061798,
+        "min": 0.12743563950061798,
+        "max": 0.12743563950061798
+      }
+    }
+  },
+  {
+    "stage": "paired-nominal",
+    "case": "split45",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 1,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.484166706613466,
+        "min": 4.484166706613466,
+        "max": 4.484166706613466
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.090281039102894,
+        "min": 4.090281039102894,
+        "max": 4.090281039102894
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8377573490142822,
+        "min": 1.8377573490142822,
+        "max": 1.8377573490142822
+      },
+      "contact_climb_deg": {
+        "mean": 24.194314510758595,
+        "min": 24.194314510758595,
+        "max": 24.194314510758595
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.44620704650879,
+        "min": 19.44620704650879,
+        "max": 19.44620704650879
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.4758529663086,
+        "min": 67.4758529663086,
+        "max": 67.4758529663086
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4062767028808594,
+        "min": 0.4062767028808594,
+        "max": 0.4062767028808594
+      },
+      "peak_penetration_m": {
+        "mean": 0.12164728343486786,
+        "min": 0.12164728343486786,
+        "max": 0.12164728343486786
+      },
+      "peak_attachment_m": {
+        "mean": 0.10343418270349503,
+        "min": 0.10343418270349503,
+        "max": 0.10343418270349503
+      }
+    }
+  },
+  {
+    "stage": "paired-nominal",
+    "case": "vx415_pitch8",
+    "episodes": 1,
+    "complete": 1,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 1,
+    "supported": 1,
+    "recovered": 1,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.490391299806497,
+        "min": 4.490391299806497,
+        "max": 4.490391299806497
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.093500756988443,
+        "min": 4.093500756988443,
+        "max": 4.093500756988443
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8457696437835693,
+        "min": 1.8457696437835693,
+        "max": 1.8457696437835693
+      },
+      "contact_climb_deg": {
+        "mean": 24.270731460230184,
+        "min": 24.270731460230184,
+        "max": 24.270731460230184
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 15.934493064880371,
+        "min": 15.934493064880371,
+        "max": 15.934493064880371
+      },
+      "contact_local_tilt_deg": {
+        "mean": 64.74589538574219,
+        "min": 64.74589538574219,
+        "max": 64.74589538574219
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.33316707611083984,
+        "min": 0.33316707611083984,
+        "max": 0.33316707611083984
+      },
+      "peak_penetration_m": {
+        "mean": 0.1080307736992836,
+        "min": 0.1080307736992836,
+        "max": 0.1080307736992836
+      },
+      "peak_attachment_m": {
+        "mean": 0.09848526865243912,
+        "min": 0.09848526865243912,
+        "max": 0.09848526865243912
+      }
+    }
+  },
+  {
+    "stage": "controls",
+    "case": "no_contact",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 1.876832437912346,
+    "contact": 0,
+    "broken": 0,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "no_contact": 1
+    },
+    "events": {
+      "peak_penetration_m": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "peak_attachment_m": {
+        "mean": 0.09033510833978653,
+        "min": 0.09033510833978653,
+        "max": 0.09033510833978653
+      },
+      "closest_center_distance_m": {
+        "mean": 1.7180100679397583,
+        "min": 1.7180100679397583,
+        "max": 1.7180100679397583
+      },
+      "closest_center_speed_m_s": {
+        "mean": 2.030867576599121,
+        "min": 2.030867576599121,
+        "max": 2.030867576599121
+      }
+    }
+  },
+  {
+    "stage": "controls",
+    "case": "static",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 1.876832437912346,
+    "contact": 0,
+    "broken": 0,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "no_contact": 1
+    },
+    "events": {
+      "peak_penetration_m": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "peak_attachment_m": {
+        "mean": 0.060152314603328705,
+        "min": 0.060152314603328705,
+        "max": 0.060152314603328705
+      },
+      "closest_center_distance_m": {
+        "mean": 9.017693519592285,
+        "min": 9.017693519592285,
+        "max": 9.017693519592285
+      },
+      "closest_center_speed_m_s": {
+        "mean": 0.0183461531996727,
+        "min": 0.0183461531996727,
+        "max": 0.0183461531996727
+      }
+    }
+  },
+  {
+    "stage": "video",
+    "case": "runup_500",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.004687802450818,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.846332838916311,
+        "min": 4.846332838916311,
+        "max": 4.846332838916311
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.424037200790101,
+        "min": 4.424037200790101,
+        "max": 4.424037200790101
+      },
+      "contact_vz_m_s": {
+        "mean": 1.9785946607589722,
+        "min": 1.9785946607589722,
+        "max": 1.9785946607589722
+      },
+      "contact_climb_deg": {
+        "mean": 24.095976593184954,
+        "min": 24.095976593184954,
+        "max": 24.095976593184954
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.27967643737793,
+        "min": 21.27967643737793,
+        "max": 21.27967643737793
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.17074584960938,
+        "min": 66.17074584960938,
+        "max": 66.17074584960938
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4033951759338379,
+        "min": 0.4033951759338379,
+        "max": 0.4033951759338379
+      },
+      "peak_penetration_m": {
+        "mean": 0.12690909206867218,
+        "min": 0.12690909206867218,
+        "max": 0.12690909206867218
+      },
+      "peak_attachment_m": {
+        "mean": 0.10932716727256775,
+        "min": 0.10932716727256775,
+        "max": 0.10932716727256775
+      }
+    }
+  },
+  {
+    "stage": "video",
+    "case": "runup_525",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 5.247323127081083,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 0,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "attachment": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 5.225748432247809,
+        "min": 5.225748432247809,
+        "max": 5.225748432247809
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.678068223361568,
+        "min": 4.678068223361568,
+        "max": 4.678068223361568
+      },
+      "contact_vz_m_s": {
+        "mean": 2.328974962234497,
+        "min": 2.328974962234497,
+        "max": 2.328974962234497
+      },
+      "contact_climb_deg": {
+        "mean": 26.46640492217938,
+        "min": 26.46640492217938,
+        "max": 26.46640492217938
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 21.33370590209961,
+        "min": 21.33370590209961,
+        "max": 21.33370590209961
+      },
+      "contact_local_tilt_deg": {
+        "mean": 66.4904556274414,
+        "min": 66.4904556274414,
+        "max": 66.4904556274414
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.40471363067626953,
+        "min": 0.40471363067626953,
+        "max": 0.40471363067626953
+      },
+      "peak_penetration_m": {
+        "mean": 0.12458689510822296,
+        "min": 0.12458689510822296,
+        "max": 0.12458689510822296
+      },
+      "peak_attachment_m": {
+        "mean": 0.12743563950061798,
+        "min": 0.12743563950061798,
+        "max": 0.12743563950061798
+      }
+    }
+  },
+  {
+    "stage": "video",
+    "case": "split45",
+    "episodes": 1,
+    "complete": 0,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 1,
+    "supported": 0,
+    "recovered": 0,
+    "first_failures": {
+      "ball_floor": 1
+    },
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.484166706613466,
+        "min": 4.484166706613466,
+        "max": 4.484166706613466
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.090281039102894,
+        "min": 4.090281039102894,
+        "max": 4.090281039102894
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8377573490142822,
+        "min": 1.8377573490142822,
+        "max": 1.8377573490142822
+      },
+      "contact_climb_deg": {
+        "mean": 24.194314510758595,
+        "min": 24.194314510758595,
+        "max": 24.194314510758595
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 19.44620704650879,
+        "min": 19.44620704650879,
+        "max": 19.44620704650879
+      },
+      "contact_local_tilt_deg": {
+        "mean": 67.4758529663086,
+        "min": 67.4758529663086,
+        "max": 67.4758529663086
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.4062767028808594,
+        "min": 0.4062767028808594,
+        "max": 0.4062767028808594
+      },
+      "peak_penetration_m": {
+        "mean": 0.12164728343486786,
+        "min": 0.12164728343486786,
+        "max": 0.12164728343486786
+      },
+      "peak_attachment_m": {
+        "mean": 0.10343418270349503,
+        "min": 0.10343418270349503,
+        "max": 0.10343418270349503
+      }
+    }
+  },
+  {
+    "stage": "video",
+    "case": "vx415_pitch8",
+    "episodes": 1,
+    "complete": 1,
+    "reference_mid_speed_m_s": 4.500011111097394,
+    "contact": 1,
+    "broken": 1,
+    "attributed_breaks": 1,
+    "supported": 1,
+    "recovered": 1,
+    "first_failures": {},
+    "events": {
+      "contact_speed_m_s": {
+        "mean": 4.490391299806497,
+        "min": 4.490391299806497,
+        "max": 4.490391299806497
+      },
+      "contact_horizontal_m_s": {
+        "mean": 4.093500756988443,
+        "min": 4.093500756988443,
+        "max": 4.093500756988443
+      },
+      "contact_vz_m_s": {
+        "mean": 1.8457696437835693,
+        "min": 1.8457696437835693,
+        "max": 1.8457696437835693
+      },
+      "contact_climb_deg": {
+        "mean": 24.270731460230184,
+        "min": 24.270731460230184,
+        "max": 24.270731460230184
+      },
+      "contact_fitted_tilt_deg": {
+        "mean": 15.934493064880371,
+        "min": 15.934493064880371,
+        "max": 15.934493064880371
+      },
+      "contact_local_tilt_deg": {
+        "mean": 64.74589538574219,
+        "min": 64.74589538574219,
+        "max": 64.74589538574219
+      },
+      "contact_drone_height_range_m": {
+        "mean": 0.33316707611083984,
+        "min": 0.33316707611083984,
+        "max": 0.33316707611083984
+      },
+      "peak_penetration_m": {
+        "mean": 0.1080307736992836,
+        "min": 0.1080307736992836,
+        "max": 0.1080307736992836
+      },
+      "peak_attachment_m": {
+        "mean": 0.09848526865243912,
+        "min": 0.09848526865243912,
+        "max": 0.09848526865243912
+      }
+    }
+  }
+]

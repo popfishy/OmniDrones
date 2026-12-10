@@ -1,0 +1,14 @@
+{
+  "vx435_long": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 4.35,
+    "trajectory.mid_vz_m_s": 1.74,
+    "trajectory.passage_half_time_s": 0.84,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.98,
+    "trajectory.exit_decel_s": 2.55,
+    "finish_x": 10.8,
+    "trajectory.pitch_deg": 8,
+    "start_x": -10.8
+  }
+}

@@ -47,8 +47,10 @@ def sample(env, index):
     reference_step = min(row['step'], env.width_table.shape[1]-1)
     row.update(front_x_m=float(upper[0]), rear_x_m=float(lower[0]),
                lower_y_m=float(lower[1]), upper_y_m=float(upper[1]),
+               peak_motor_fraction=float(env.drone.throttle[index].max()),
                pair_0_2_m=float((drones[0]-drones[2]).norm()), pair_1_3_m=float((drones[1]-drones[3]).norm()),
                scale=float(env.width_table[index, reference_step]), net_edge_m=float(env.virtual_error[index]))
+    row.update({f'raw_vel_{axis}': value for axis, value in zip('xyz', env.net_velocity[index].tolist())})
     if hasattr(env, 'rotor_visuals'):
         for i, speeds in enumerate(env.rotor_visuals.previous_speed.tolist()):
             row.update({f'drone_{i+1}_rotor_{j+1}_rad_s': speed for j, speed in enumerate(speeds)})
@@ -124,9 +126,14 @@ def render_frame(env, trace):
     draw.line(measured, fill=(255, 172, 98), width=2)
     status = row.get('video_status')
     if status is None:
-        status = (legacy.FAILURES[row['first_failure_code']] if row['first_failure_code'] else
-                  'Exit / recovery' if row['exited'] else 'Inside' if row['entered'] else 'Approach')
-        status = f"{status}   vx {row['vel_x']:.2f} m/s"
+        if row['pos_x'] < env.cfg.task.entry_x:
+            zone = 'Outside / inlet'
+        elif row['rear_x_m'] > env.cfg.task.exit_x:
+            zone = 'Outside / outlet'
+        else:
+            zone = 'Inside'
+        status = legacy.FAILURES[row['first_failure_code']] or zone
+        status = f"{status}   {math.hypot(row['vel_x'], row['vel_y']):.2f} m/s"
     draw.text((x+7, y+79), status, fill='white', font=font)
     draw.text((image.width-169, image.height-24), 'Trunks shown in cutaway', fill='white', font=font)
     return np.asarray(image)
@@ -237,6 +244,7 @@ def main():
     parser.add_argument('--map-seed', type=int)
     parser.add_argument('--generate-only', action='store_true')
     parser.add_argument('--video', action='store_true')
+    parser.add_argument('--playback-speed', type=float, choices=(.8, 1.), default=.8)
     parser.add_argument('--video-success-tail', type=float, default=0., metavar='SECONDS',
                         help='observe the assembly at its final target after successful episode termination')
     parser.add_argument('--checkpoint', type=Path)
@@ -286,7 +294,8 @@ def main():
             flown, version = legacy.simulate(cfg, plans, args, collect=sample, environment=NetForestRandomLoaded,
                                              render_frame=render_frame, video_stride=2, setup_video=setup_video,
                                              success_tail_s=args.video_success_tail,
-                                             advance_video=lambda env: env.rotor_visuals.advance(env.dt))
+                                             advance_video=lambda env: env.rotor_visuals.advance(env.dt),
+                                             playback_speed=args.playback_speed)
         except Exception:
             traceback.print_exc()
             raise

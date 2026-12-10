@@ -1,0 +1,62 @@
+[
+  {
+    "case": "staged-pass/vx435_long",
+    "width": 1920,
+    "height": 1080,
+    "fps": 31.0,
+    "frames": 689,
+    "duration_s": 22.225806,
+    "first_step": 0,
+    "terminal_step": 1005,
+    "terminal_time_s": 16.20967741935484,
+    "stride_steps": 2,
+    "first_hold_frames": 62,
+    "final_hold_frames": 124,
+    "rotor_count": 16
+  },
+  {
+    "case": "staged-8ms-fall/vx435_long",
+    "width": 1920,
+    "height": 1080,
+    "fps": 62.5,
+    "frames": 1121,
+    "duration_s": 17.936,
+    "first_step": 0,
+    "terminal_step": 1491,
+    "terminal_time_s": 11.928,
+    "stride_steps": 2,
+    "first_hold_frames": 125,
+    "final_hold_frames": 250,
+    "rotor_count": 16
+  },
+  {
+    "case": "legacy-pass/vx435_long",
+    "width": 1920,
+    "height": 1080,
+    "fps": 31.0,
+    "frames": 682,
+    "duration_s": 22.0,
+    "first_step": 0,
+    "terminal_step": 992,
+    "terminal_time_s": 16.0,
+    "stride_steps": 2,
+    "first_hold_frames": 62,
+    "final_hold_frames": 124,
+    "rotor_count": 16
+  },
+  {
+    "case": "staged-fail/vx435_long",
+    "width": 1920,
+    "height": 1080,
+    "fps": 31.0,
+    "frames": 726,
+    "duration_s": 23.419355,
+    "first_step": 0,
+    "terminal_step": 1079,
+    "terminal_time_s": 17.403225806451612,
+    "stride_steps": 2,
+    "first_hold_frames": 62,
+    "final_hold_frames": 124,
+    "rotor_count": 16
+  }
+]

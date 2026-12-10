@@ -1,0 +1,15 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "/home/yjq/OmniDrones/scripts/eval_net_suspended_ball.py",
+  "quality_reports/26-12-09-net_suspended_ball_differential/combination/roll1",
+  "--airframe",
+  "differential",
+  "--batch",
+  "4",
+  "--seed",
+  "97120",
+  "--override",
+  "trajectory.pitch_deg=20.0",
+  "--override",
+  "trajectory.roll_deg=15.0"
+]

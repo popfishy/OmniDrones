@@ -1,12 +1,9 @@
 """Four-drone loaded transport on certified randomized cylinder maps."""
 
 import json
-import math
 from pathlib import Path
 
-import omni.usd
-from pxr import UsdPhysics
-
+from .differential_airframe import calibrate_airframe, disable_rotor_joint_drives
 from .net_forest import NetForestLoaded
 from .random_forest_course import RandomForestTrajectory, generate_map, restore_path, screen_map
 
@@ -31,7 +28,7 @@ class NetForestRandomLoaded(NetForestLoaded):
         self.drone_envelope_radius_m = task.random_forest.get('airframe_envelope_radius_m', self.drone_envelope_radius_m)
         super().__init__(cfg, headless, layouts=layouts, routes=routes)
         if task.random_forest.get('use_physics_airframe_mass', False):
-            self._calibrate_airframe()
+            calibrate_airframe(self)
         if task.random_forest.get('lee_position_gain_scale') is not None:
             self.controller.pos_gain.mul_(self.controller.pos_gain.new_tensor(task.random_forest.lee_position_gain_scale))
             self.controller.vel_gain.mul_(self.controller.vel_gain.new_tensor(task.random_forest.lee_velocity_gain_scale))
@@ -52,44 +49,10 @@ class NetForestRandomLoaded(NetForestLoaded):
         for positions, *_ in self.reset_templates:
             positions[..., 0] -= task.start_x
 
-    def _calibrate_airframe(self):
-        from omni_drones.controllers.lee_position_controller import compute_parameters
-
-        stage = omni.usd.get_context().get_stage()
-        drone_path = stage.GetPrimAtPath(self.drone.base_link.prim_paths[0]).GetParent()
-        links = [drone_path.GetChild('base_link'),
-                 *(drone_path.GetChild(f'rotor_{i}') for i in range(self.drone.num_rotors))]
-        masses = [UsdPhysics.MassAPI(link).GetMassAttr().Get() for link in links]
-        offsets = [link.GetAttribute('xformOp:translate').Get() for link in links]
-        centers = [[coordinate+origin for coordinate, origin in zip(UsdPhysics.MassAPI(link).GetCenterOfMassAttr().Get(), offset)]
-                   for link, offset in zip(links, offsets)]
-        mass = sum(masses)
-        cx, cy = [sum(m*c[axis] for m, c in zip(masses, centers))/mass for axis in (0, 1)]
-        x, y = zip(*[(offset[0]-cx, offset[1]-cy) for offset in offsets[1:]])
-        geometry = {**self.drone.params['rotor_configuration'],
-                    'arm_lengths': [math.hypot(a, b) for a, b in zip(x, y)],
-                    'rotor_angles': [math.atan2(b, a) for a, b in zip(x, y)]}
-        inertia = self.drone.params['inertia']
-        diagonal = self.controller.mass.new_tensor([inertia[a] for a in ('xx','yy','zz')]+[1.]).cpu().diag()
-        self.controller.mixer.copy_(compute_parameters(geometry, diagonal))
-        self.load_acceleration.mul_(self.controller.mass / mass)
-        self.controller.mass.fill_(mass)
-
     def _spawn_assembly(self):
         super()._spawn_assembly(spawn_x=float(self.cfg.task.start_x))
 
     def _post_clone(self):
         super()._post_clone(spawn_x=float(self.cfg.task.start_x))
         if self.cfg.task.random_forest.get('disable_rotor_joint_drive', False):
-            stage = omni.usd.get_context().get_stage()
-            for index, root in enumerate(self.envs_prim_paths):
-                group = self.group.name + ('_0' if index == 0 else '_1')
-                for drone in range(self.group.num_drones):
-                    base = stage.GetPrimAtPath(f'{root}/{group}/tether_{drone}/{self.drone.name.lower()}/base_link')
-                    for child in base.GetChildren():
-                        if child.GetName().startswith('rotor') and child.IsA(UsdPhysics.RevoluteJoint):
-                            drive = UsdPhysics.DriveAPI.Get(child, 'angular')
-                            if drive:
-                                drive.CreateDampingAttr(0.)
-                                drive.CreateStiffnessAttr(0.)
-                                drive.CreateTargetVelocityAttr(0.)
+            disable_rotor_joint_drives(self)

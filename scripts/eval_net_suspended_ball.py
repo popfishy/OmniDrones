@@ -29,8 +29,14 @@ def sample(env):
            'contained': int(env.contained[0]), 'relative_speed_m_s': float(env.relative_speed[0]),
            'penetration_m': float(env.penetration_m[0]), 'net_pitch_deg': float(env.net_pitch[0]),
            'net_roll_deg': float(env.net_roll[0]), 'net_sag_m': float(env.net_sag[0]),
+           'net_tilt_deg': float(env.net_tilt[0]), 'fitted_tilt_deg': float(env.fitted_tilt[0]),
+           'local_contact_tilt_deg': float(env.local_contact_tilt[0]),
            'attachment_m': float(env.attachment_error[0]), 'spacing_m': float(env.spacing[0]),
-           'ceiling_clearance_m': float(env.ceiling_clearance[0])}
+           'ceiling_clearance_m': float(env.ceiling_clearance[0]),
+           'peak_motor_fraction': float(env.drone.throttle[0].max())}
+    if hasattr(env, 'rotor_visuals'):
+        for i, speeds in enumerate(env.rotor_visuals.previous_speed.tolist(), 1):
+            row.update({f'drone_{i}_rotor_{j}_rad_s': speed for j, speed in enumerate(speeds, 1)})
     for prefix, value in (('p', env.net_center), ('v', env.net_velocity), ('ref_p', env.reference_position),
                           ('ref_v', env.reference_velocity), ('ref_a', env.reference_acceleration),
                           ('ball_p', env.ball_position), ('ball_v', env.ball_velocity),
@@ -43,7 +49,46 @@ def sample(env):
                 for axis, value in zip('xyz', node)})
     pitch, roll = env.attitude_table[t, 1].rad2deg(), env.attitude_table[t, 0].rad2deg()
     row.update(ref_pitch_deg=float(pitch), ref_roll_deg=float(roll))
+    row.update({f'reward_{term}': value for term, value in zip(env.reward_terms, env.reward_components[0].tolist())})
+    row['residual_max_fraction'] = float(env.last_action[0].abs().max())
     return row
+
+
+def event_measurements(env, i, row):
+    data = {'peak_penetration_m': float(env.peak_penetration[i])}
+    for key in ('first_slack_step', 'first_reload_step', 'last_support_step', 'first_limit_step',
+                'first_limit_code', 'saturation_steps', 'peak_throttle'):
+        data[key] = float(getattr(env, key)[i])
+    stages = ('', 'ceiling', 'spacing', 'attachment', 'nonfinite', 'ball_floor')
+    reason = stages[int(data['first_limit_code'])]
+    if not reason and not row['complete_success']:
+        if not row['contact_step']:
+            reason = 'no_contact'
+        elif not row['break_step']:
+            reason = 'no_break'
+        elif not row['break_due_to_contact']:
+            reason = 'unattributed_break'
+        elif not row['support_step'] or row['transport_m'] < env.assessment.transport_distance_m:
+            reason = 'insufficient_support_or_transport'
+        elif not row['recovery_step']:
+            reason = 'recovery'
+        else:
+            reason = 'approach_or_terminal'
+    data['first_failure'] = reason
+    for label, measured, step in (
+        ('contact', env.contact_snapshot[i], row['contact_step']),
+        ('break', env.break_snapshot[i], row['break_step']),
+    ):
+        keys = ('vx_m_s', 'vy_m_s', 'vz_m_s', 'speed_m_s', 'horizontal_m_s', 'climb_deg',
+                'pitch_deg', 'roll_deg', 'tilt_deg', 'fitted_tilt_deg', 'local_tilt_deg', 'tension_n', 'drone_height_range_m')
+        values = [None]*len(keys)
+        if step:
+            vx, vy, vz, pitch, roll, tilt, fitted, local, tension, height_range = measured.tolist()
+            horizontal = np.hypot(vx, vy)
+            values = [vx, vy, vz, np.hypot(horizontal, vz), horizontal, np.rad2deg(np.arctan2(vz, horizontal)),
+                      pitch, roll, tilt, fitted, local, tension, height_range]
+        data.update({f'{label}_{key}': value for key, value in zip(keys, values)})
+    return data
 
 
 def write_rows(path, rows):
@@ -80,31 +125,35 @@ def overlay(env, trace):
                             color=(0.75, 0.78, 0.83, 1.), size=2.)
     if not env.broken[0]:
         env.debug_draw.segments(env.anchor[:1], env.ball_position[:1] + env.envs_positions[:1], color=(0.9, 0.8, 0.20, 1.0), size=2.0)
+    env.rotor_visuals.render()
     env.sim.render()
     if len(trace) == 1:
         env.sim.render()
     image = Image.fromarray(env.render('rgb_array').copy())
+    if image.size != VIDEO_RESOLUTION:
+        raise RuntimeError(f'Unexpected native capture resolution: {image.size}')
     draw = ImageDraw.Draw(image)
     margin = 22
-    x, y = margin, image.height - 158 - margin
-    font = ImageFont.truetype('DejaVuSans.ttf', 17)
-    draw.rounded_rectangle((x, y, x + 390, y + 158), radius=8, fill=(15, 22, 31))
+    x, y = margin, image.height - 103 - margin
+    font = ImageFont.truetype('DejaVuSans.ttf', 12)
+    draw.rounded_rectangle((x, y, x + 195, y + 103), radius=6, fill=(15, 22, 31))
     row = trace[-1]
     phase = ('Recovery confirmed' if row['recovery_step'] else 'Carrying ball' if row['support_step']
              else 'Rope detached' if row['broken'] else 'Net–ball contact' if row['contact_step'] else 'Suspended')
     draw.text((x + 12, y + 8), f"{row['time_s']:.2f} s  |  {phase}", fill='white', font=font)
-    reference = env.reference.sample(np.linspace(0, env.reference.times[-1], 180))[:, 0]
+    reference = env.reference_table[:env.reference_final_step+1:5, 0].cpu().numpy()
     low, high = reference[:, 0].min(), reference[:, 0].max()
 
     def project(px, pz):
-        return x + 12 + (px - low) / (high - low) * 366, y + 90 - (pz - 2.56) * 35
+        return x + 8 + (px - low) / (high - low) * 179, y + 58 - (pz - 2.56) * 16
 
     draw.line([project(px, pz) for px, _, pz in reference], fill=(104, 225, 206), width=2)
     measured = [project(r['p_x'], r['p_z']) for r in trace[:-1:4]]
     measured.append(project(row['p_x'], row['p_z']))
     draw.line(measured, fill=(255, 172, 98), width=3)
-    draw.text((x + 12, y + 103), f"Rope {row['applied_tension_n']:.3f} N  |  Support {row['contact_f_z']:.3f} N", fill='white', font=font)
-    draw.text((x + 12, y + 127), f"Vz {row['v_z']:+.2f} m/s  |  Pitch {row['net_pitch_deg']:+.1f}°  |  Roll {row['net_roll_deg']:+.1f}°", fill='white', font=font)
+    draw.text((x + 8, y + 69), f"Rope {row['applied_tension_n']:.2f} N · Net {row['contact_f_z']:.2f} N", fill='white', font=font)
+    speed = np.linalg.norm([row[f'v_{axis}'] for axis in 'xyz'])
+    draw.text((x + 8, y + 85), f"Speed {speed:.2f} m/s · Vz {row['v_z']:+.2f}", fill='white', font=font)
     return np.asarray(image)
 
 
@@ -132,21 +181,43 @@ def run(cfg, args):
         torch.testing.assert_close(env.ball_position, env.ball_initial - env.envs_positions, rtol=0, atol=2e-4)
         torch.testing.assert_close(env.applied_tension_n, torch.full_like(env.applied_tension_n, .04 * 9.81), rtol=0, atol=2e-4)
         assert env.finite.all() and not env.broken.any() and not env.first_contact_step.any()
+    if args.check_reward_reset:
+        from tensordict import TensorDict
+
+        if env.num_envs < 2:
+            raise ValueError('Partial reset requires at least two environments')
+        reset_tensors = (env.reward_totals, env.reward_components, env.rewarded_support,
+                         env.rewarded_transport, env.first_contact_step, env.recovery_step, env.hold_steps)
+        for value in reset_tensors:
+            value[:2] = 1
+        mask = torch.arange(env.num_envs, device=env.device) == 0
+        env.reset(TensorDict({'_reset': mask}, env.batch_size, device=env.device))
+        for value in reset_tensors:
+            if value[0].any() or not (value[1] == 1).all():
+                raise RuntimeError('Partial reset failed to isolate suspended-ball reward state')
+        state = env.reset()
     expected_observation = env.observation_spec['agents', 'observation'].shape
     assert state['agents', 'observation'].shape == expected_observation
     trace = [sample(env)] if args.batch == 1 else []
     final = [None] * env.num_envs
+    closest_distance = env.relative_position.norm(dim=-1)
+    closest_velocity = env.net_velocity.clone()
+    closest_step = torch.zeros_like(env.progress_buf, dtype=torch.long)
+    rendered_steps = [0]
     if args.video:
         import imageio.v2 as imageio
         import omni.usd
         from pxr import UsdGeom
+        from net_forest_rotor_visuals import RotorVisuals
 
         stage = omni.usd.get_context().get_stage()
         ceiling_path = f'{env.envs_prim_paths[0]}/Room/Ceiling'
         # Hide only the render geometry. The ceiling collider remains in the scene.
         UsdGeom.Imageable(stage.GetPrimAtPath(ceiling_path)).MakeInvisible()
+        env.rotor_visuals = RotorVisuals(env.drone)
+        trace[0] = sample(env)
         env.sim.render()
-        video_fps = VIDEO_PLAYBACK_SPEED / (VIDEO_STRIDE * env.dt)
+        video_fps = args.playback_speed / (VIDEO_STRIDE * env.dt)
         writer = imageio.get_writer(
             args.output / 'episode.mp4', fps=video_fps, codec='libx264', macro_block_size=None,
             quality=None, output_params=['-crf', '15', '-preset', 'fast', '-movflags', '+faststart'],
@@ -174,19 +245,32 @@ def run(cfg, args):
                     else:
                         checkpoint.actor(state)
                     state = env.step(state)['next']
+                if writer:
+                    env.rotor_visuals.advance(env.dt)
                 if args.batch == 1:
                     trace.append(sample(env))
                 done = state['done'][:, 0]
                 observed = state['stats']
+                distance = env.relative_position.norm(dim=-1)
+                closer = distance < closest_distance
+                closest_distance = torch.where(closer, distance, closest_distance)
+                closest_velocity = torch.where(closer[:, None], env.net_velocity, closest_velocity)
+                closest_step = torch.where(closer, step, closest_step)
                 for i in (done | (step == limits)).nonzero().flatten().tolist():
                     if final[i] is None:
                         final[i] = dict(seed=seeds[i][0], start_x_m=float(env.fixed_starts[i, 0]),
                                         start_y_m=float(env.fixed_starts[i, 1]),
                                         **{key: float(value[i, 0]) for key, value in observed.items()})
+                        final[i].update(event_measurements(env, i, final[i]))
+                        final[i].update(closest_center_distance_m=float(closest_distance[i]),
+                                        closest_center_time_s=int(closest_step[i]) * env.dt,
+                                        closest_center_speed_m_s=float(closest_velocity[i].norm()),
+                                        closest_center_vz_m_s=float(closest_velocity[i, 2]))
                 finished = all(result is not None for result in final)
                 if writer and (step % VIDEO_STRIDE == 0 or finished):
                     frame = overlay(env, trace)
                     writer.append_data(frame)
+                    rendered_steps.append(step)
                 if finished:
                     break
         if writer:
@@ -202,21 +286,29 @@ def run(cfg, args):
     fields = ['time_s'] + [f'{quantity}_{axis}' for quantity in ('p', 'v', 'a') for axis in 'xyz']
     fields += ['roll_deg', 'pitch_deg', 'yaw_deg']
     fields += [f'drone_{i}_{quantity}_{axis}' for quantity in ('p', 'v', 'a') for i in range(1, 5) for axis in 'xyz']
-    pva = env.reference.sample(t)
+    pva = env.reference_table[:len(t)].cpu().numpy()
     drones = pva[:, :, None, :] + env.reference.formation(t, env.formation[0].cpu().numpy())
     drones[:, 0, :, 2] += float(env.nominal_drone_offset[0])
     np.savetxt(args.output / 'reference.csv', np.column_stack((t, pva.reshape(-1, 9),
-               np.rad2deg(env.reference.attitude(t)), drones.reshape(-1, 36))),
+               np.rad2deg(env.reference.attitude(t)), drones.transpose(0, 2, 1, 3).reshape(-1, 36))),
                delimiter=',', header=','.join(fields), comments='')
     (args.output / 'trajectory.json').write_text(json.dumps(env.reference.diagnostics(), indent=2) + '\n')
     summary = dict(isaac_sim=get_version()[0], dt_s=env.dt, episodes=len(final),
                    contact=sum(r['contact_step'] > 0 for r in final), break_after_contact=sum(r['break_due_to_contact'] > 0 for r in final),
                    broken=sum(r['break_step'] > 0 for r in final), supported=sum(r['support_step'] > 0 for r in final),
                    recovered=sum(r['recovery_step'] > 0 for r in final), complete=sum(r['complete_success'] > 0 for r in final),
-                   nominal_ceiling_clearance_m=env.nominal_ceiling_clearance)
+                   speed_pass=sum(r['speed_pass'] > 0 for r in final),
+                   high_speed_complete=sum(r['high_speed_complete'] > 0 for r in final),
+                   nominal_ceiling_clearance_m=env.nominal_ceiling_clearance,
+                   nominal_minimum_spacing_m=env.nominal_spacing,
+                   attribution_window_steps=env.attribution_steps)
+    if args.check_reward_reset:
+        summary['partial_reward_reset_verified'] = True
     if args.video:
         summary['video'] = dict(resolution=list(cfg.viewer.resolution), fps=video_fps,
-                                stride_steps=VIDEO_STRIDE, playback_speed=VIDEO_PLAYBACK_SPEED)
+                                stride_steps=VIDEO_STRIDE, playback_speed=args.playback_speed,
+                                rendered_steps=rendered_steps, initial_hold_frames=round(2*video_fps),
+                                final_hold_frames=round(4*video_fps), terminal_step=int(final[0]['episode_len']))
     (args.output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     print(summary, flush=True)
 
@@ -229,14 +321,18 @@ def main():
     parser.add_argument('--batch', type=int, default=1)
     parser.add_argument('--seed', type=int, default=97120)
     parser.add_argument('--video', action='store_true')
+    parser.add_argument('--playback-speed', type=float, choices=(.8, 1.), default=VIDEO_PLAYBACK_SPEED)
     parser.add_argument('--static', action='store_true')
+    parser.add_argument('--check-reward-reset', action='store_true')
     parser.add_argument('--checkpoint', type=Path)
+    parser.add_argument('--airframe', choices=('hummingbird', 'differential'), default='hummingbird')
     parser.add_argument('--override', action='append', default=[])
     args = parser.parse_args()
     if args.video and args.batch != 1:
         parser.error('--video requires --batch 1')
     args.output.mkdir(parents=True, exist_ok=True)
-    cfg = evaluation_config(args.batch, args.video, 'NetSuspendedBall', task_overrides=[f'task.{x}' for x in args.override])
+    task = 'NetSuspendedBallDifferential' if args.airframe == 'differential' else 'NetSuspendedBall'
+    cfg = evaluation_config(args.batch, args.video, task, task_overrides=[f'task.{x}' for x in args.override])
     if args.video:
         cfg.viewer.resolution = list(VIDEO_RESOLUTION)
     (args.output / 'config.yaml').write_text(OmegaConf.to_yaml(cfg, resolve=True))

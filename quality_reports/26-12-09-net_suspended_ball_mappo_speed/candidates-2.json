@@ -1,0 +1,46 @@
+{
+  "vx434": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 4.34,
+    "trajectory.mid_vz_m_s": 1.74,
+    "trajectory.passage_half_time_s": 0.84,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.4,
+    "trajectory.exit_decel_s": 2.55,
+    "finish_x": 10.0,
+    "trajectory.pitch_deg": 8.0
+  },
+  "vx438": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 4.38,
+    "trajectory.mid_vz_m_s": 1.74,
+    "trajectory.passage_half_time_s": 0.84,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.32,
+    "trajectory.exit_decel_s": 2.55,
+    "finish_x": 10.0,
+    "trajectory.pitch_deg": 8.0
+  },
+  "vx435_vz181": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 4.35,
+    "trajectory.mid_vz_m_s": 1.81,
+    "trajectory.passage_half_time_s": 0.87,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.33,
+    "trajectory.exit_decel_s": 2.55,
+    "finish_x": 10.0,
+    "trajectory.pitch_deg": 8.0
+  },
+  "vx439_brake": {
+    "trajectory.staged_speed_profile": true,
+    "trajectory.mid_vx_m_s": 4.39,
+    "trajectory.mid_vz_m_s": 1.74,
+    "trajectory.passage_half_time_s": 0.84,
+    "trajectory.mid_height_m": 3.2,
+    "trajectory.approach_accel_s": 2.38,
+    "trajectory.exit_decel_s": 2.27,
+    "finish_x": 10.0,
+    "trajectory.pitch_deg": 8.0
+  }
+}

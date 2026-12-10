@@ -1,0 +1,259 @@
+task:
+  env:
+    num_envs: 1
+    env_spacing: 32
+    max_episode_length: 1240
+  sim:
+    dt: 0.016
+    substeps: 1
+    gravity:
+    - 0
+    - 0
+    - -9.81
+    replicate_physics: false
+    use_flatcache: false
+    use_gpu_pipeline: true
+    device: cuda:0
+    solver_type: 1
+    use_gpu: true
+    bounce_threshold_velocity: 0.2
+    friction_offset_threshold: 0.04
+    friction_correlation_distance: 0.025
+    enable_stabilization: true
+    gpu_max_rigid_contact_count: 524288
+    gpu_max_rigid_patch_count: 163840
+    gpu_found_lost_pairs_capacity: 4194304
+    gpu_found_lost_aggregate_pairs_capacity: 33554432
+    gpu_total_aggregate_pairs_capacity: 4194304
+    gpu_max_soft_body_contacts: 1048576
+    gpu_max_particle_contacts: 1048576
+    gpu_heap_capacity: 67108864
+    gpu_temp_buffer_capacity: 16777216
+    gpu_max_num_partitions: 8
+  name: NetSuspendedBall
+  drone_model:
+    name: DifferentialUAV
+    controller: LeePositionController
+  start_x: -9.0
+  finish_x: 10.0
+  centered_frames: 0
+  start_x_jitter: 0.06
+  start_y_jitter: 0.08
+  forward_speed: 1.15
+  residual_speed:
+  - 0.4
+  - 0.65
+  - 0.35
+  max_attachment_error: 0.25
+  max_virtual_edge_error: 0.4
+  field_size:
+  - 26.0
+  - 13.0
+  ceiling_m: 6.5
+  ball:
+    position_m:
+    - 0.0
+    - 0.0
+    - 3.25
+    mass_kg: 0.04
+    radius_m: 0.13
+    break_tension_n: 0.45
+    cable_stiffness_n_m: 36.0
+    cable_damping_n_s_m: 1.6
+    contact_stiffness_n_m: 55.0
+    contact_damping_n_s_m: 1.0
+    friction: 0.55
+  trajectory:
+    initial_height_m: 2.56
+    mid_time_s: 8.5
+    mid_x_m: 0.0
+    mid_y_m: 0.0
+    mid_height_m: 3.2
+    mid_vx_m_s: 4.15
+    mid_vz_m_s: 1.74
+    final_time_s: 16.0
+    final_height_m: 3.65
+    pitch_deg: 12.0
+    roll_deg: 10.0
+    length_scale: 1.0
+    width_scale: 1.0
+    center_position_gain:
+    - 0.0
+    - 0.0
+    - 0.45
+    center_velocity_gain:
+    - 0.0
+    - 0.0
+    - 0.04
+    center_max_correction_m:
+    - 0.2
+    - 0.2
+    - 0.28
+    residual_position_m:
+    - 0.12
+    - 0.12
+    - 0.18
+    residual_filter_s: 0.2
+    approach_y_m: 0.0
+    early_turn_y_m: 0.0
+    mid_vy_m_s: 0.0
+    mid_ax_m_s2: 0.0
+    mid_ay_m_s2: 0.0
+    mid_az_m_s2: 0.0
+    passage_half_time_s: 0.84
+    final_y_m: null
+    staged_speed_profile: true
+    approach_accel_s: 2.58
+    exit_decel_s: 2.75
+  assessment:
+    contact_threshold_n: 0.04
+    support_threshold_n: 0.1
+    support_seconds: 0.5
+    transport_distance_m: 2.0
+    min_approach_vx_m_s: 0.7
+    min_approach_vz_fraction: 0.65
+    max_attachment_m: 0.12
+    min_spacing_m: 0.6
+    recovery_relative_speed_m_s: 0.35
+    recovery_net_speed_m_s: 0.3
+    recovery_tilt_deg: 12.0
+    recovery_seconds: 0.25
+    terminal_position_error_m: 0.3
+  suspended_differential:
+    envelope_radius_m: 0.26
+    altitude_ramp_s: 1.8
+    position_gain_scale:
+    - 0.85
+    - 0.85
+    - 0.82
+  high_speed_reward:
+    enabled: true
+    contact_threshold_m_s: 4.5
+    contact_full_reward_m_s: 4.6
+    approach_window_s: 1.6
+    position_weight: 0.8
+    horizontal_velocity_weight: 0.9
+    vertical_velocity_weight: 1.1
+    tether_weight: 2.0
+    contact_weight: 2.0
+    support_weight: 5.0
+    support_credit_s: 1.0
+    relative_velocity_weight: 1.0
+    transport_weight: 3.0
+    recovery_weight: 3.0
+    complete_weight: 25.0
+algo:
+  name: mappo
+  train_every: 64
+  num_minibatches: 4
+  ppo_epochs: 3
+  clip_param: 0.1
+  entropy_coef: 0.002
+  gae_lambda: 0.95
+  gamma: 0.995
+  max_grad_norm: 10.0
+  normalize_advantages: true
+  reward_weights: null
+  share_actor: true
+  critic_input: obs
+  action_distribution: tanh_normal
+  action_mean_init: 0.0
+  action_std_init: 0.18
+  actor:
+    lr: 0.00025
+    lr_scheduler: null
+    lr_scheduler_kwargs: null
+    hidden_units:
+    - 256
+    - 128
+    - 128
+    layer_norm: true
+    weight_decay: 0.0
+    gain: 0.01
+    vision_encoder: MobileNetV3Small
+    attn_encoder: PartialAttentionEncoder
+    use_orthogonal: true
+  critic:
+    num_critics: 1
+    value_norm:
+      class: ValueNorm1
+      kwargs:
+        beta: 0.995
+    lr: 0.0005
+    lr_scheduler: null
+    lr_scheduler_kwargs: null
+    hidden_units:
+    - 256
+    - 128
+    - 128
+    layer_norm: true
+    weight_decay: 0.0
+    gain: 0.01
+    use_huber_loss: true
+    huber_delta: 10
+    vision_encoder: MobileNetV3Small
+    attn_encoder: PartialAttentionEncoder
+    use_feature_normalization: true
+    use_orthogonal: true
+  action_std_min: 0.05
+headless: true
+record_video: false
+sim:
+  dt: 0.016
+  substeps: 1
+  gravity:
+  - 0
+  - 0
+  - -9.81
+  replicate_physics: false
+  use_flatcache: false
+  use_gpu_pipeline: true
+  device: cuda:0
+  solver_type: 1
+  use_gpu: true
+  bounce_threshold_velocity: 0.2
+  friction_offset_threshold: 0.04
+  friction_correlation_distance: 0.025
+  enable_stabilization: true
+  gpu_max_rigid_contact_count: 524288
+  gpu_max_rigid_patch_count: 163840
+  gpu_found_lost_pairs_capacity: 4194304
+  gpu_found_lost_aggregate_pairs_capacity: 33554432
+  gpu_total_aggregate_pairs_capacity: 4194304
+  gpu_max_soft_body_contacts: 1048576
+  gpu_max_particle_contacts: 1048576
+  gpu_heap_capacity: 67108864
+  gpu_temp_buffer_capacity: 16777216
+  gpu_max_num_partitions: 8
+env:
+  num_envs: 1
+  env_spacing: 32
+  max_episode_length: 1240
+total_frames: 250000000
+max_iters: -1
+eval_interval: -1
+save_interval: -1
+eval_at_start: true
+seed: 0
+viewer:
+  resolution:
+  - 960
+  - 540
+  eye:
+  - 12
+  - -29
+  - 20
+  lookat:
+  - 4
+  - 0
+  - 1.5
+wandb:
+  group: NetSuspendedBall
+  run_name: NetSuspendedBall-mappo
+  job_type: train
+  entity: null
+  project: omnidrones
+  mode: online
+  run_id: null
+  monitor_gym: true
+  tags: null

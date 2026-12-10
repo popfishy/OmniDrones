@@ -60,6 +60,10 @@ def main(cfg):
     run = init_wandb(cfg)
     run_dir = run.dir
     os.makedirs(run_dir, exist_ok=True)
+    metrics_path = cfg.get("metrics_path")
+    if metrics_path:
+        metrics_path = Path(metrics_path)
+        metrics_path.parent.mkdir(parents=True, exist_ok=True)
     setproctitle(run.name)
     if bool(console_cfg.get("full_config", False)):
         print(OmegaConf.to_yaml(cfg))
@@ -733,6 +737,9 @@ def main(cfg):
 
         # 5. 日志写入WandB
         run.log(info)
+        if metrics_path:
+            with metrics_path.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(info, default=lambda value: float(value)) + "\n")
 
         postfix = {
             "fps": f"{collector._fps:.0f}",

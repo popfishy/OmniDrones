@@ -47,7 +47,7 @@ def main():
             policy = 'zero'
             method = 'equal' if args.equal else 'zero'
             if args.old:
-                policy = ROOT / f'quality_reports/net_gate_maneuvers-26-12-04/training/{payload}/checkpoint.pt'
+                policy = ROOT / f'quality_reports/26-12-04-net_gate_maneuvers/training/{payload}/checkpoint.pt'
                 method = 'old'
             if args.checkpoint:
                 policy = args.checkpoint.resolve(strict=True)

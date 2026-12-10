@@ -1,0 +1,12 @@
+{
+  "isaac_sim": "4.1.0",
+  "dt_s": 0.016129032258064516,
+  "episodes": 20,
+  "contact": 20,
+  "break_after_contact": 14,
+  "broken": 20,
+  "supported": 7,
+  "recovered": 7,
+  "complete": 0,
+  "nominal_ceiling_clearance_m": 0.2688608169555664
+}

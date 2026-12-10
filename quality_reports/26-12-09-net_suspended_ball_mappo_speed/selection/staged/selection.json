@@ -1,0 +1,52 @@
+{
+  "chosen": {
+    "checkpoint": "../../training/staged/wandb/offline-run-20261209_173018-ls016pqg/files/checkpoint_4096.pt",
+    "frames": 4096,
+    "high_speed_complete": 6.0,
+    "complete": 6.0,
+    "speed_pass": 6.0,
+    "on_target": 6.0
+  },
+  "candidates": [
+    {
+      "checkpoint": "../../training/staged/wandb/offline-run-20261209_173018-ls016pqg/files/checkpoint_147456.pt",
+      "frames": 147456,
+      "high_speed_complete": 5.0,
+      "complete": 5.0,
+      "speed_pass": 6.0,
+      "on_target": 5.0
+    },
+    {
+      "checkpoint": "../../training/staged/wandb/offline-run-20261209_173018-ls016pqg/files/checkpoint_196608.pt",
+      "frames": 196608,
+      "high_speed_complete": 3.0,
+      "complete": 3.0,
+      "speed_pass": 6.0,
+      "on_target": 3.0
+    },
+    {
+      "checkpoint": "../../training/staged/wandb/offline-run-20261209_173018-ls016pqg/files/checkpoint_4096.pt",
+      "frames": 4096,
+      "high_speed_complete": 6.0,
+      "complete": 6.0,
+      "speed_pass": 6.0,
+      "on_target": 6.0
+    },
+    {
+      "checkpoint": "../../training/staged/wandb/offline-run-20261209_173018-ls016pqg/files/checkpoint_49152.pt",
+      "frames": 49152,
+      "high_speed_complete": 6.0,
+      "complete": 6.0,
+      "speed_pass": 6.0,
+      "on_target": 6.0
+    },
+    {
+      "checkpoint": "../../training/staged/wandb/offline-run-20261209_173018-ls016pqg/files/checkpoint_98304.pt",
+      "frames": 98304,
+      "high_speed_complete": 3.0,
+      "complete": 3.0,
+      "speed_pass": 6.0,
+      "on_target": 3.0
+    }
+  ]
+}

@@ -124,7 +124,7 @@ def get_frame(env, trace):
 
 @torch.inference_mode()
 def simulate(cfg, plans, args, *, collect=sample, environment=None, render_frame=get_frame,
-             video_stride=4, setup_video=None, success_tail_s=0., advance_video=None):
+             video_stride=4, setup_video=None, success_tail_s=0., advance_video=None, playback_speed=.8):
     from omni.isaac.version import get_version
     from omni_drones.envs.transport.net_forest import NetForestLoaded
 
@@ -164,7 +164,7 @@ def simulate(cfg, plans, args, *, collect=sample, environment=None, render_frame
 
         if setup_video:
             setup_video(env)
-        video_fps = .8 / (video_stride*env.dt)
+        video_fps = playback_speed / (video_stride*env.dt)
         writer = imageio.get_writer(args.output/'episode.mp4', fps=video_fps, codec='libx264',
                                     macro_block_size=None, quality=None,
                                     output_params=['-crf', '15', '-preset', 'fast', '-movflags', '+faststart'])
@@ -237,6 +237,7 @@ def simulate(cfg, plans, args, *, collect=sample, environment=None, render_frame
                 writer.append_data(frame)
             save_json(args.output/'video.json', dict(fps=video_fps, resolution=list(cfg.viewer.resolution),
                       first_step=0, last_step=rendered_steps[-1], terminal_step=int(rows[0]['episode_len']),
+                      playback_speed=playback_speed,
                       post_finish_steps=len(post_finish), simulation_dt_s=env.dt,
                       rendered_steps=rendered_steps, first_hold_frames=round(2*video_fps),
                       last_hold_frames=round(4*video_fps)))
