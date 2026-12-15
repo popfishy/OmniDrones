@@ -1,0 +1,14 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "/home/yjq/OmniDrones/scripts/train_suspended_ball_speed.py",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/training-profile.json",
+  "half",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/training/staged/30102/half",
+  "--seed",
+  "30102",
+  "--frames",
+  "500000",
+  "--save-interval",
+  "122",
+  "--staged"
+]

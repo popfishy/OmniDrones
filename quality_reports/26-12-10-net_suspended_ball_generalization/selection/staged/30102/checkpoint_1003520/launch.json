@@ -1,0 +1,13 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "/home/yjq/OmniDrones/scripts/eval_net_suspended_ball.py",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/selection/staged/30102/checkpoint_1003520",
+  "--airframe",
+  "differential",
+  "--scenarios",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/development.json",
+  "--checkpoint",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/training/staged/30102/full/wandb/offline-run-20261210_201457-2abo9eja/files/checkpoint_1003520.pt",
+  "--override",
+  "high_speed_reward.enabled=true"
+]

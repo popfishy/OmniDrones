@@ -1,0 +1,17 @@
+{
+  "isaac_sim": "4.1.0",
+  "dt_s": 0.016129032258064516,
+  "episodes": 12,
+  "contact": 12,
+  "break_after_contact": 12,
+  "broken": 12,
+  "supported": 12,
+  "recovered": 12,
+  "complete": 12,
+  "speed_pass": 0,
+  "high_speed_complete": 0,
+  "nominal_ceiling_clearance_m": 0.705479621887207,
+  "nominal_minimum_spacing_m": 1.2499998807907104,
+  "attribution_window_steps": 2,
+  "partial_reward_reset_verified": true
+}

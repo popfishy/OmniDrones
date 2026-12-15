@@ -17,6 +17,7 @@ from .suspended_ball_trajectory import SuspendedBallTrajectory
 
 class NetSuspendedBall(NetGate):
     _observation_size = 51
+    reference_failures = ('', 'ceiling', 'field_boundary', 'floor', 'invalid_suspension', 'reversed_approach')
     reward_terms = ('position', 'horizontal_velocity', 'vertical_velocity', 'tether', 'contact',
                     'support', 'relative_velocity', 'transport', 'recovery', 'complete', 'legacy')
     _extra_stats = (
@@ -35,6 +36,8 @@ class NetSuspendedBall(NetGate):
         self.reference = SuspendedBallTrajectory(cfg.task)
         self.ball_cfg = cfg.task.ball
         self.assessment = cfg.task.assessment
+        generalization = cfg.task.get('generalization')
+        self.generalization = generalization if generalization and generalization.enabled else None
         self.speed_reward = cfg.task.get('high_speed_reward')
         self.high_speed_threshold = float(self.speed_reward.contact_threshold_m_s) if self.speed_reward else 4.5
         if self.speed_reward and self.speed_reward.enabled:
@@ -141,6 +144,98 @@ class NetSuspendedBall(NetGate):
         self.rewarded_support = self.suspension_n.clone()
         self.rewarded_transport = self.suspension_n.clone()
         self.residual_saturated_steps = self.first_contact_step.clone()
+        if self.generalization:
+            self._initialize_generalization(times)
+
+    def _initialize_generalization(self, times):
+        cfg = self.generalization
+        self.scenario_bounds = self.formation.new_tensor([
+            cfg.ball_height_m, cfg.start_x_m, cfg.start_y_m, cfg.start_z_offset_m,
+        ])
+        self.scenario = self.scenario_bounds.mean(-1).expand(self.num_envs, -1).clone()
+        self.fixed_scenarios = None
+        self.reference_batch = self.reference_table.expand(self.num_envs, -1, -1, -1).clone()
+        self.reference_valid = torch.ones(self.num_envs, dtype=torch.bool, device=self.device)
+        self.reference_failure_code = torch.zeros_like(self.first_contact_step)
+        self.position_noise = torch.zeros_like(self.ball_position)
+        self.position_noise_rng = torch.Generator(device=self.device)
+        self.rest_length = self.suspension_n.new_full((self.num_envs,), self.rest_length)
+        self.environment_ids = torch.arange(self.num_envs, device=self.device)
+
+        def blend(start, finish):
+            duration = finish - start
+            u = np.clip((times - start) / duration, 0., 1.)
+            return np.stack((u**3 * (10 - 15*u + 6*u**2),
+                             30*u**2 * (1-u)**2 / duration,
+                             60*u * (1-u) * (1-2*u) / duration**2), axis=-1)
+
+        mid = self.reference.mid
+        lateral = -blend(1.5, mid - 1.0)
+        lateral[:, 0] += 1.
+        # Pull the entrance onto the new start and converge before the catch.
+        # Start the longitudinal transition after the original takeoff plateau.
+        longitudinal = -blend(2., mid - .55)
+        longitudinal[:, 0] += 1.
+        height = blend(2., mid - 1.0) - blend(mid + 1.0, self.reference.times[-1])
+        self.scenario_blends = self.formation.new_tensor(np.stack((longitudinal, lateral, height), axis=-1))
+
+    def _reset_scenarios(self, env_ids):
+        cfg = self.generalization
+        if self.fixed_scenarios is None:
+            unit = torch.rand((len(env_ids), 4), device=self.device)
+            scenario = self.scenario_bounds.mean(-1) + (unit - .5) * self.scenario_bounds.diff().squeeze(-1) * cfg.range_scale
+        else:
+            scenario = self.fixed_scenarios[env_ids]
+        self.scenario[env_ids] = scenario
+        height, x, y, z = scenario.unbind(1)
+        self.ball_initial[env_ids, 2] = self.envs_positions[env_ids, 2] + height
+        self.rest_length[env_ids] = self.ceiling - height - self.ball_cfg.mass_kg * self.gravity / self.ball_cfg.cable_stiffness_n_m
+        noise = self._sample_position_noise(len(env_ids))
+        self.position_noise[env_ids] = noise
+        offset = torch.column_stack((x - self.cfg.task.start_x, y, height + cfg.ball_height_bias_m - self.ball_cfg.position_m[2]))
+        offset[:, :2] += noise[:, :2]
+        reference = self.reference_table[None] + self.scenario_blends[None] * offset[:, None, None, :]
+        start_height = self.scenario_blends[:, :, 1]
+        reference[..., 2] += (z + noise[:, 2])[:, None, None] * start_height
+        top = (reference[:, :, 0, 2] + self.formation_table[:, 0, :, 2].amax(-1)).amax(1)
+        clearance = self.ceiling - top - self.nominal_drone_offset[env_ids] - self.drone_envelope_radius_m
+        xy = reference[:, :, 0, :2].abs() + self.formation_table[:, 0, :, :2].abs().amax(1)
+        side_clearance = self.field_half - xy.amax(1) - self.drone_envelope_radius_m
+        limits = torch.column_stack((clearance <= 0, (side_clearance <= 0).any(1),
+                                     reference[:, :, 0, 2].amin(1) < 1.,
+                                     (self.rest_length[env_ids] <= 0) | (height <= self.ball_cfg.radius_m),
+                                     reference[:, :, 1, 0].amin(1) < -1e-5))
+        self.reference_valid[env_ids] = ~limits.any(1)
+        self.reference_failure_code[env_ids] = (limits.long().argmax(1) + 1) * limits.any(1)
+        self.reference_batch[env_ids] = torch.where(self.reference_valid[env_ids, None, None, None],
+                                                    reference, self.reference_table)
+
+    def _sample_starts(self, env_ids):
+        if self.generalization:
+            return self.scenario[env_ids, 1:3]
+        return super()._sample_starts(env_ids)
+
+    def _set_seed(self, seed=-1):
+        super()._set_seed(seed)
+        if hasattr(self, 'position_noise_rng'):
+            self.position_noise_rng.manual_seed(seed)
+
+    def _sample_position_noise(self, count):
+        sigma = self.generalization.net_position_noise_m
+        if not sigma:
+            # Preserve the reset sampling sequence of the nominal training runs.
+            return torch.randn((count, 3), device=self.device) * 0.
+        return torch.randn((count, 3), generator=self.position_noise_rng, device=self.device) * sigma
+
+    def _reset_offset(self, env_ids, starts):
+        if self.generalization:
+            return self.scenario[env_ids, 1:]
+        return super()._reset_offset(env_ids, starts)
+
+    def _reference_at(self, step):
+        if self.generalization:
+            return self.reference_batch[self.environment_ids, step]
+        return self.reference_table[step]
 
     def _post_clone(self):
         super()._post_clone()
@@ -176,6 +271,8 @@ class NetSuspendedBall(NetGate):
         pin.CreateDisplayColorAttr([(0.9, 0.7, 0.3)])
 
     def _reset_idx(self, env_ids):
+        if self.generalization:
+            self._reset_scenarios(env_ids)
         self.ball.set_world_poses(self.ball_initial[env_ids], self.ball_rotation[env_ids], env_ids)
         self.ball.set_velocities(torch.zeros_like(self.ball.get_velocities()[env_ids]), env_ids)
         for value in (
@@ -205,14 +302,15 @@ class NetSuspendedBall(NetGate):
 
     def _pre_sim_step(self, tensordict):
         step = (self.progress_buf.long() + 1).clamp_max(len(self.reference_table) - 1)
-        p, v, a = self.reference_table[step].unbind(1)
+        p, v, a = self._reference_at(step).unbind(1)
         dp, dv, da = self.formation_table[step].unbind(1)
         self.last_action = tensordict['agents', 'action'].nan_to_num().clamp(-1, 1)
         residual = self.last_action * self.residual_scale
         mean = residual.mean(1, keepdim=True)
         adjustment = self.residual_alpha * (mean + 0.30 * (residual - mean) - self.residual_offset)
         self.residual_offset += adjustment
-        correction = self.position_gain * (p - self.net_center) + self.velocity_gain * (v - self.net_velocity)
+        estimate = self.net_center + self.position_noise if self.generalization else self.net_center
+        correction = self.position_gain * (p - estimate) + self.velocity_gain * (v - self.net_velocity)
         center = p + correction.clamp(-self.correction_limit, self.correction_limit)
         center[:, 2] += self.nominal_drone_offset
         self.command_position[:] = center[:, None] + dp + self.residual_offset
@@ -286,7 +384,7 @@ class NetSuspendedBall(NetGate):
 
     def _update_gate_progress(self):
         step = self.progress_buf.long().clamp_max(len(self.reference_table) - 1)
-        self.reference_position, self.reference_velocity, self.reference_acceleration = self.reference_table[step].unbind(1)
+        self.reference_position, self.reference_velocity, self.reference_acceleration = self._reference_at(step).unbind(1)
         world_ball, _ = self.ball.get_world_poses(clone=False)
         self.ball_position = world_ball - self.envs_positions
         self.ball_velocity = self.ball.get_velocities(clone=False)[..., :3]
@@ -325,15 +423,26 @@ class NetSuspendedBall(NetGate):
         self.contained = (cross <= 0).all(1) | (cross >= 0).all(1)
 
     def _shared_observation(self):
-        return torch.cat((super()._shared_observation(), self.reference_position - self.net_center,
+        center = self.net_center
+        relative = self.relative_position
+        if self.generalization:
+            cfg = self.generalization
+            if cfg.net_position_noise_m:
+                self.position_noise = self._sample_position_noise(self.num_envs)
+            center = center + self.position_noise
+            relative = relative - self.position_noise
+            relative[:, 2] += cfg.ball_height_bias_m
+        base = torch.cat((center / 4, self.start_xy / 4), dim=-1) if self.generalization else super()._shared_observation()
+        return torch.cat((base, self.reference_position - center,
                           self.reference_velocity - self.net_velocity, self.reference_acceleration,
-                          self.relative_position, self.relative_speed[:, None], self.broken[:, None].float()), dim=-1)
+                          relative, self.relative_speed[:, None], self.broken[:, None].float()), dim=-1)
 
     def _out_of_bounds(self):
-        return ((self.current_min[..., 2].amin(1) < 0.12) | (self.ceiling_clearance < 0.0)
+        outside = ((self.current_min[..., 2].amin(1) < 0.12) | (self.ceiling_clearance < 0.0)
                 | (self.current_min[..., :2].amin(1) < -self.field_half).any(1)
                 | (self.current_max[..., :2].amax(1) > self.field_half).any(1)
                 | (self.broken & (self.ball_position[:, 2] <= self.ball_cfg.radius_m)))
+        return outside | ~self.reference_valid if self.generalization else outside
 
     def _mission_complete(self):
         velocity = self.contact_velocity
@@ -363,18 +472,19 @@ class NetSuspendedBall(NetGate):
         progress = torch.where(confirmed_support, transport.clamp(0, self.assessment.transport_distance_m), 0.)
         new_progress = (progress - self.rewarded_transport).clamp_min(0.)
         self.rewarded_transport = torch.maximum(self.rewarded_transport, progress)
+        terminal_success = success if self.generalization else success & speed_pass
         return torch.column_stack((
             -self.dt * cfg.position_weight * approach * (position / .25).clamp_max(2.).square(),
             -self.dt * cfg.horizontal_velocity_weight * approach * (velocity[:, :2].norm(dim=-1) / .5).clamp_max(2.).square(),
             -self.dt * cfg.vertical_velocity_weight * approach * (velocity[:, 2].abs() / .4).clamp_max(2.).square(),
             -self.dt * cfg.tether_weight * (time >= 2.) * tether.square(),
-            cfg.contact_weight * first_contact * quality,
+            torch.zeros_like(speed) if self.generalization else cfg.contact_weight * first_contact * quality,
             cfg.support_weight * support_credit,
             -self.dt * cfg.relative_velocity_weight * confirmed_support * (time <= self.reference.times[-1]) *
             self.relative_speed.clamp_max(2.).square(),
             cfg.transport_weight * new_progress / self.assessment.transport_distance_m,
             cfg.recovery_weight * self.break_due_to_contact * (self.recovery_step == step),
-            cfg.complete_weight * (success & speed_pass) - 12.0 * success,
+            cfg.complete_weight * terminal_success - 12.0 * success,
             torch.zeros_like(speed),
         )).nan_to_num()
 
@@ -392,7 +502,7 @@ class NetSuspendedBall(NetGate):
         stable = (supported & (transport >= cfg.transport_distance_m) & (self.net_tilt <= cfg.recovery_tilt_deg)
                   & (self.net_velocity.norm(dim=-1) <= cfg.recovery_net_speed_m_s)
                   & (self.relative_speed <= cfg.recovery_relative_speed_m_s))
-        terminal_error = (self.net_center - self.reference_table[-1, 0]).norm(dim=-1)
+        terminal_error = (self.net_center - self._reference_at(-1)[..., 0, :]).norm(dim=-1)
         self.recovery_hold = torch.where(stable & (terminal_error <= cfg.terminal_position_error_m), self.recovery_hold + 1, 0)
         self.currently_recovered = self.recovery_hold >= math.ceil(cfg.recovery_seconds / self.dt)
         self.recovery_step = torch.where(self.currently_recovered & (self.recovery_step == 0), step, self.recovery_step)

@@ -61,6 +61,8 @@ def event_measurements(env, i, row):
         data[key] = float(getattr(env, key)[i])
     stages = ('', 'ceiling', 'spacing', 'attachment', 'nonfinite', 'ball_floor')
     reason = stages[int(data['first_limit_code'])]
+    if env.generalization and not env.reference_valid[i]:
+        reason = 'reference_infeasible'
     if not reason and not row['complete_success']:
         if not row['contact_step']:
             reason = 'no_contact'
@@ -141,7 +143,8 @@ def overlay(env, trace):
     phase = ('Recovery confirmed' if row['recovery_step'] else 'Carrying ball' if row['support_step']
              else 'Rope detached' if row['broken'] else 'Net–ball contact' if row['contact_step'] else 'Suspended')
     draw.text((x + 12, y + 8), f"{row['time_s']:.2f} s  |  {phase}", fill='white', font=font)
-    reference = env.reference_table[:env.reference_final_step+1:5, 0].cpu().numpy()
+    table = env.reference_batch[0] if env.generalization else env.reference_table
+    reference = table[:env.reference_final_step+1:5, 0].cpu().numpy()
     low, high = reference[:, 0].min(), reference[:, 0].max()
 
     def project(px, pz):
@@ -172,14 +175,20 @@ def run(cfg, args):
         checkpoint = MAPPO(cfg.algo, env.observation_spec, env.action_spec, env.reward_spec, env.device)
         checkpoint.load_state_dict(torch.load(args.checkpoint, map_location='cpu'))
         checkpoint.actor.eval().requires_grad_(False)
-    seeds = list(scenarios('holdout', args.batch, args.seed))
-    env.fixed_starts = env.formation.new_tensor([(cfg.task.start_x + x * cfg.task.start_x_jitter,
-                                                  y * cfg.task.start_y_jitter) for _, (x, y) in seeds])
+    if args.scenarios:
+        seeds = [(row['seed'], [row[key] for key in ('ball_height_m', 'start_x_m', 'start_y_m', 'start_z_offset_m')])
+                 for row in json.loads(args.scenarios.read_text())]
+        env.fixed_scenarios = env.formation.new_tensor([values for _, values in seeds])
+    else:
+        seeds = list(scenarios('holdout', args.batch, args.seed))
+        env.fixed_starts = env.formation.new_tensor([(cfg.task.start_x + x * cfg.task.start_x_jitter,
+                                                      y * cfg.task.start_y_jitter) for _, (x, y) in seeds])
     env.enable_render(False)
     for _ in range(3):
         state = env.reset()
         torch.testing.assert_close(env.ball_position, env.ball_initial - env.envs_positions, rtol=0, atol=2e-4)
-        torch.testing.assert_close(env.applied_tension_n, torch.full_like(env.applied_tension_n, .04 * 9.81), rtol=0, atol=2e-4)
+        tension = env.applied_tension_n[env.reference_valid] if env.generalization else env.applied_tension_n
+        torch.testing.assert_close(tension, torch.full_like(tension, env.ball_cfg.mass_kg * env.gravity), rtol=0, atol=2e-4)
         assert env.finite.all() and not env.broken.any() and not env.first_contact_step.any()
     if args.check_reward_reset:
         from tensordict import TensorDict
@@ -190,8 +199,22 @@ def run(cfg, args):
                          env.rewarded_transport, env.first_contact_step, env.recovery_step, env.hold_steps)
         for value in reset_tensors:
             value[:2] = 1
+        if env.generalization:
+            old_ball = env.ball_initial.clone()
+            old_rope = env.rest_length.clone()
+            old_reference = env.reference_batch.clone()
+            old_scenarios = env.scenario.clone()
+            original_case = env.fixed_scenarios[0].clone()
+            env.fixed_scenarios[0] = env.scenario_bounds.mean(-1)
+            env.fixed_scenarios[0, 1:] += env.formation.new_tensor([.03, .04, .05])
         mask = torch.arange(env.num_envs, device=env.device) == 0
         env.reset(TensorDict({'_reset': mask}, env.batch_size, device=env.device))
+        if env.generalization:
+            for actual, old in ((env.ball_initial, old_ball), (env.rest_length, old_rope), (env.reference_batch, old_reference)):
+                assert not torch.equal(actual[0], old[0]) and torch.equal(actual[1:], old[1:])
+            torch.testing.assert_close(env.scenario[0], env.fixed_scenarios[0])
+            torch.testing.assert_close(env.scenario[1:], old_scenarios[1:])
+            env.fixed_scenarios[0] = original_case
         for value in reset_tensors:
             if value[0].any() or not (value[1] == 1).all():
                 raise RuntimeError('Partial reset failed to isolate suspended-ball reward state')
@@ -258,9 +281,13 @@ def run(cfg, args):
                 closest_step = torch.where(closer, step, closest_step)
                 for i in (done | (step == limits)).nonzero().flatten().tolist():
                     if final[i] is None:
-                        final[i] = dict(seed=seeds[i][0], start_x_m=float(env.fixed_starts[i, 0]),
-                                        start_y_m=float(env.fixed_starts[i, 1]),
+                        final[i] = dict(seed=seeds[i][0], start_x_m=float(env.start_xy[i, 0]),
+                                        start_y_m=float(env.start_xy[i, 1]),
                                         **{key: float(value[i, 0]) for key, value in observed.items()})
+                        if env.generalization:
+                            final[i].update(ball_height_m=seeds[i][1][0], start_z_offset_m=seeds[i][1][3],
+                                            reference_generated=int(env.reference_valid[i]),
+                                            reference_failure=env.reference_failures[int(env.reference_failure_code[i])])
                         final[i].update(event_measurements(env, i, final[i]))
                         final[i].update(closest_center_distance_m=float(closest_distance[i]),
                                         closest_center_time_s=int(closest_step[i]) * env.dt,
@@ -286,13 +313,18 @@ def run(cfg, args):
     fields = ['time_s'] + [f'{quantity}_{axis}' for quantity in ('p', 'v', 'a') for axis in 'xyz']
     fields += ['roll_deg', 'pitch_deg', 'yaw_deg']
     fields += [f'drone_{i}_{quantity}_{axis}' for quantity in ('p', 'v', 'a') for i in range(1, 5) for axis in 'xyz']
-    pva = env.reference_table[:len(t)].cpu().numpy()
+    table = env.reference_batch[0] if env.generalization else env.reference_table
+    pva = table[:len(t)].cpu().numpy()
     drones = pva[:, :, None, :] + env.reference.formation(t, env.formation[0].cpu().numpy())
     drones[:, 0, :, 2] += float(env.nominal_drone_offset[0])
     np.savetxt(args.output / 'reference.csv', np.column_stack((t, pva.reshape(-1, 9),
                np.rad2deg(env.reference.attitude(t)), drones.transpose(0, 2, 1, 3).reshape(-1, 36))),
                delimiter=',', header=','.join(fields), comments='')
-    (args.output / 'trajectory.json').write_text(json.dumps(env.reference.diagnostics(), indent=2) + '\n')
+    diagnostics = env.reference.diagnostics()
+    if env.generalization:
+        diagnostics['reference_csv_scenario_seed'] = seeds[0][0]
+        diagnostics['note'] = 'Polynomial coefficients describe the base path. The CSV includes the first environment offsets.'
+    (args.output / 'trajectory.json').write_text(json.dumps(diagnostics, indent=2) + '\n')
     summary = dict(isaac_sim=get_version()[0], dt_s=env.dt, episodes=len(final),
                    contact=sum(r['contact_step'] > 0 for r in final), break_after_contact=sum(r['break_due_to_contact'] > 0 for r in final),
                    broken=sum(r['break_step'] > 0 for r in final), supported=sum(r['support_step'] > 0 for r in final),
@@ -320,6 +352,7 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--batch', type=int, default=1)
     parser.add_argument('--seed', type=int, default=97120)
+    parser.add_argument('--scenarios', type=Path, help='JSON list of fixed generalization cases')
     parser.add_argument('--video', action='store_true')
     parser.add_argument('--playback-speed', type=float, choices=(.8, 1.), default=VIDEO_PLAYBACK_SPEED)
     parser.add_argument('--static', action='store_true')
@@ -328,6 +361,21 @@ def main():
     parser.add_argument('--airframe', choices=('hummingbird', 'differential'), default='hummingbird')
     parser.add_argument('--override', action='append', default=[])
     args = parser.parse_args()
+    if args.scenarios:
+        if args.airframe != 'differential':
+            parser.error('--scenarios requires --airframe differential')
+        cases = json.loads(args.scenarios.read_text())
+        if not cases:
+            parser.error('--scenarios must contain at least one case')
+        keys = ('ball_height_m', 'start_x_m', 'start_y_m', 'start_z_offset_m')
+        if any(not isinstance(row, dict) or not isinstance(row.get('seed'), int)
+               or not all(isinstance(row.get(key), (int, float)) and np.isfinite(row[key]) for key in keys)
+               for row in cases):
+            parser.error('Every scenario requires a seed and four finite initial conditions')
+        args.batch = len(cases)
+        args.override.append('generalization.enabled=true')
+    elif any(override == 'generalization.enabled=true' for override in args.override):
+        parser.error('Generalization evaluation requires a fixed --scenarios manifest')
     if args.video and args.batch != 1:
         parser.error('--video requires --batch 1')
     args.output.mkdir(parents=True, exist_ok=True)

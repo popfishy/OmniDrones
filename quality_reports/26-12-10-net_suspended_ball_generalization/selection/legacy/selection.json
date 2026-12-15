@@ -1,0 +1,96 @@
+{
+  "chosen": {
+    "seed": 30102,
+    "frames": 507904,
+    "checkpoint": "training/legacy/30102/full/wandb/offline-run-20261210_200431-h8d30s7v/files/checkpoint_507904.pt",
+    "complete": 12.0,
+    "tether_exceeded": 0
+  },
+  "candidates": [
+    {
+      "seed": 30102,
+      "frames": 507904,
+      "checkpoint": "training/legacy/30102/full/wandb/offline-run-20261210_200431-h8d30s7v/files/checkpoint_507904.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30103,
+      "frames": 507904,
+      "checkpoint": "training/legacy/30103/full/wandb/offline-run-20261210_202559-qd9kiygu/files/checkpoint_507904.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30104,
+      "frames": 507904,
+      "checkpoint": "training/legacy/30104/full/wandb/offline-run-20261210_205135-g8qfpnkh/files/checkpoint_507904.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30102,
+      "frames": 1003520,
+      "checkpoint": "training/legacy/30102/full/wandb/offline-run-20261210_200431-h8d30s7v/files/checkpoint_1003520.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30103,
+      "frames": 1003520,
+      "checkpoint": "training/legacy/30103/full/wandb/offline-run-20261210_202559-qd9kiygu/files/checkpoint_1003520.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30104,
+      "frames": 1003520,
+      "checkpoint": "training/legacy/30104/full/wandb/offline-run-20261210_205135-g8qfpnkh/files/checkpoint_1003520.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30102,
+      "frames": 1503232,
+      "checkpoint": "training/legacy/30102/full/wandb/offline-run-20261210_200431-h8d30s7v/files/checkpoint_1503232.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30103,
+      "frames": 1503232,
+      "checkpoint": "training/legacy/30103/full/wandb/offline-run-20261210_202559-qd9kiygu/files/checkpoint_1503232.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30104,
+      "frames": 1503232,
+      "checkpoint": "training/legacy/30104/full/wandb/offline-run-20261210_205135-g8qfpnkh/files/checkpoint_1503232.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30102,
+      "frames": 2002944,
+      "checkpoint": "training/legacy/30102/full/wandb/offline-run-20261210_200431-h8d30s7v/files/checkpoint_2002944.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30103,
+      "frames": 2002944,
+      "checkpoint": "training/legacy/30103/full/wandb/offline-run-20261210_202559-qd9kiygu/files/checkpoint_2002944.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    },
+    {
+      "seed": 30104,
+      "frames": 2002944,
+      "checkpoint": "training/legacy/30104/full/wandb/offline-run-20261210_205135-g8qfpnkh/files/checkpoint_2002944.pt",
+      "complete": 12.0,
+      "tether_exceeded": 0
+    }
+  ],
+  "frozen": "frozen/legacy.pt"
+}

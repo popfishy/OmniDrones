@@ -205,7 +205,7 @@ class NetGate(IsaacEnv):
         self.group._reset_idx(env_ids)
         starts = self._sample_starts(env_ids)
         self.start_xy[env_ids] = starts
-        offset = torch.nn.functional.pad(starts, (0, 1)).unsqueeze(1)
+        offset = self._reset_offset(env_ids, starts).unsqueeze(1)
         for view, (pos, rot, joints, zero_vel, zero_joint_vel) in zip(
             self.reset_views, self.reset_templates
         ):
@@ -224,6 +224,9 @@ class NetGate(IsaacEnv):
         self.stats[env_ids] = 0.0
         self.reset_pending[env_ids] = True
         self._apply_control()
+
+    def _reset_offset(self, env_ids, starts):
+        return torch.nn.functional.pad(starts, (0, 1))
 
     def _apply_control(self):
         state = self.drone.get_state()[..., :13]

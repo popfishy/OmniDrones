@@ -1,0 +1,10 @@
+{
+  "half": {
+    "generalization.enabled": true,
+    "generalization.range_scale": 0.5
+  },
+  "full": {
+    "generalization.enabled": true,
+    "generalization.range_scale": 1.0
+  }
+}

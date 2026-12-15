@@ -45,7 +45,9 @@ def init_simulation_app(cfg):
     resolution = cfg.get("viewer", {}).get("resolution", None)
     if resolution is not None:
         config["width"], config["height"] = resolution
-    if cfg["headless"]:
+    if cfg.get("gym_viewport", False):
+        app_experience = f"{os.environ['EXP_PATH']}/omni.isaac.sim.python.gym.kit"
+    elif cfg["headless"]:
         # The lightweight headless Gym experience does not preload the viewport
         # stack. Enabling it later for a recording can invalidate Direct-GPU
         # tensor views, so select the rendering Gym experience up front.

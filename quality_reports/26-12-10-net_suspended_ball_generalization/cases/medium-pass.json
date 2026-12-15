@@ -1,0 +1,10 @@
+[
+  {
+    "seed": 731120,
+    "height_band": "medium",
+    "ball_height_m": 3.31,
+    "start_x_m": -10.5,
+    "start_y_m": 0.75,
+    "start_z_offset_m": 0.2
+  }
+]

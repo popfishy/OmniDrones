@@ -18,6 +18,7 @@ def main():
     parser.add_argument('--envs', type=int, default=64)
     parser.add_argument('--seed', type=int, default=30102)
     parser.add_argument('--save-interval', type=int, default=12)
+    parser.add_argument('--resume', type=Path)
     args = parser.parse_args()
     profile = json.loads(args.manifest.read_text())[args.case]
     output = args.output.resolve()
@@ -30,6 +31,8 @@ def main():
                f'hydra.run.dir={output / "hydra"}', f'+metrics_path={output / "training.jsonl"}',
                f'task.high_speed_reward.enabled={str(args.staged).lower()}']
     command.extend(f'task.{key}={value}' for key, value in profile.items())
+    if args.resume:
+        command.append(f'resume={args.resume.resolve()}')
     (output/'command.json').write_text(json.dumps(command, indent=2)+'\n')
     env = dict(os.environ, WANDB_DIR=str(output))
     with (output/'run.log').open('w') as log:

@@ -6,9 +6,15 @@ from collections import Counter
 import csv
 import json
 import math
+import os
 from pathlib import Path
 import sys
 import traceback
+
+if __name__ == '__main__' and '--gui' in sys.argv and os.environ.get('DISPLAY'):
+    import ctypes
+
+    ctypes.CDLL('libX11.so.6').XInitThreads()
 
 import numpy as np
 from omegaconf import OmegaConf
@@ -79,9 +85,8 @@ def setup_video(env):
         shown.CreateDisplayColorAttr([(0.36, 0.24+0.025*(i % 4), 0.13)])
 
 
-def render_frame(env, trace):
+def render_viewport(env):
     from omni.isaac.core.utils.viewports import set_camera_view
-    from PIL import Image, ImageDraw, ImageFont
     import torch
 
     origin = env.envs_positions[0]
@@ -98,6 +103,12 @@ def render_frame(env, trace):
     env.debug_draw.segments(strands[:, :-1], strands[:, 1:], color=(0.99, 0.75, 0.36, 1.), size=2.)
     env.rotor_visuals.render()
     env.sim.render()
+
+
+def render_frame(env, trace):
+    from PIL import Image, ImageDraw, ImageFont
+
+    render_viewport(env)
     if len(trace) == 1:
         env.sim.render()
     image = Image.fromarray(env.render('rgb_array').copy())
@@ -242,8 +253,10 @@ def main():
     parser.add_argument('--max-candidates', type=int, help='bound the consecutive seed scan before flight')
     parser.add_argument('--map-file', type=Path)
     parser.add_argument('--map-seed', type=int)
-    parser.add_argument('--generate-only', action='store_true')
-    parser.add_argument('--video', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--generate-only', action='store_true')
+    mode.add_argument('--video', action='store_true')
+    mode.add_argument('--gui', action='store_true', help='run one map in the Isaac Sim desktop viewport')
     parser.add_argument('--playback-speed', type=float, choices=(.8, 1.), default=.8)
     parser.add_argument('--video-success-tail', type=float, default=0., metavar='SECONDS',
                         help='observe the assembly at its final target after successful episode termination')
@@ -259,7 +272,9 @@ def main():
     task = 'NetForestRandomDifferential' if args.airframe == 'differential' else 'NetForestRandomLoaded'
     cfg = evaluation_config(1, args.video, task, task_overrides=[
         f'task.forest.difficulty={args.difficulty}', f'task.forest.speed={args.speed}',
-        *(f'task.{entry}' for entry in args.override), 'viewer.resolution=[1920,1080]' if args.video else 'viewer.resolution=[960,540]'])
+        *(f'task.{entry}' for entry in args.override),
+        'viewer.resolution=[1920,1080]' if args.video else 'viewer.resolution=[960,540]',
+        *(['headless=false', '+gym_viewport=true', '+task.sim.enable_scene_query_support=true'] if args.gui else [])])
     if args.max_candidates is not None:
         if args.max_candidates < args.maps:
             parser.error('--max-candidates must be at least --maps')
@@ -273,8 +288,8 @@ def main():
                  f"{suite['rejection_reasons']}")
     if args.generate_only:
         return
-    if args.video and len(layouts) != 1:
-        parser.error('Select one map for video')
+    if (args.video or args.gui) and len(layouts) != 1:
+        parser.error('Select one map for a live viewport or video')
     plans, records = [], []
     for layout in layouts:
         try:
@@ -295,7 +310,9 @@ def main():
                                              render_frame=render_frame, video_stride=2, setup_video=setup_video,
                                              success_tail_s=args.video_success_tail,
                                              advance_video=lambda env: env.rotor_visuals.advance(env.dt),
-                                             playback_speed=args.playback_speed)
+                                             playback_speed=args.playback_speed,
+                                             viewport_frame=render_viewport if args.gui else None,
+                                             app_running=app.is_running if args.gui else None)
         except Exception:
             traceback.print_exc()
             raise

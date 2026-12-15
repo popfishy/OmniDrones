@@ -1,0 +1,15 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "/home/yjq/OmniDrones/scripts/train_suspended_ball_speed.py",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/training-profile.json",
+  "full",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/training/legacy/30104/full",
+  "--seed",
+  "30104",
+  "--frames",
+  "2000000",
+  "--save-interval",
+  "122",
+  "--resume",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/training/legacy/30104/half/wandb/offline-run-20261210_204758-igtcxu7m/files/checkpoint_final.pt"
+]

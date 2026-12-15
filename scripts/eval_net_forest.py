@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import time
 import traceback
 from types import ModuleType
 import sys
@@ -124,12 +125,13 @@ def get_frame(env, trace):
 
 @torch.inference_mode()
 def simulate(cfg, plans, args, *, collect=sample, environment=None, render_frame=get_frame,
-             video_stride=4, setup_video=None, success_tail_s=0., advance_video=None, playback_speed=.8):
+             video_stride=4, setup_video=None, success_tail_s=0., advance_video=None, playback_speed=.8,
+             viewport_frame=None, app_running=None):
     from omni.isaac.version import get_version
     from omni_drones.envs.transport.net_forest import NetForestLoaded
 
     environment = NetForestLoaded if environment is None else environment
-    env = environment(cfg, headless=True, layouts=[m for m,_ in plans], routes=[r for _,r in plans]).eval()
+    env = environment(cfg, headless=cfg.headless, layouts=[m for m,_ in plans], routes=[r for _,r in plans]).eval()
     env.set_seed(4500)
     perturb = [next(scenarios('holdout', 1, m['seed'] + 401000))[1] for m,_ in plans]
     env.fixed_starts = env.formation.new_tensor([(cfg.task.start_x + x*cfg.task.start_x_jitter,
@@ -159,11 +161,11 @@ def simulate(cfg, plans, args, *, collect=sample, environment=None, render_frame
     torch.testing.assert_close(env.net_center[:, :2], env.fixed_starts, rtol=0., atol=.004)
     rows = [None] * env.num_envs
     writer = None
+    if (args.video or viewport_frame) and setup_video:
+        setup_video(env)
     if args.video:
         import imageio.v2 as imageio
 
-        if setup_video:
-            setup_video(env)
         video_fps = playback_speed / (video_stride*env.dt)
         writer = imageio.get_writer(args.output/'episode.mp4', fps=video_fps, codec='libx264',
                                     macro_block_size=None, quality=None,
@@ -171,6 +173,9 @@ def simulate(cfg, plans, args, *, collect=sample, environment=None, render_frame
     traces = [[collect(env,i)] for i in range(env.num_envs)] if args.video or args.trace else None
     post_finish = []
     try:
+        if viewport_frame:
+            viewport_frame(env)
+            playback_start = time.monotonic()
         if writer:
             frame = render_frame(env, traces[0])
             for _ in range(round(2*video_fps)):
@@ -178,12 +183,14 @@ def simulate(cfg, plans, args, *, collect=sample, environment=None, render_frame
         rendered_steps = [0]
         with set_exploration_type(ExplorationType.MODE):
             for step in range(1, env.max_episode_length+1):
+                if app_running is not None and not app_running():
+                    raise SystemExit('Isaac Sim window was closed before the run finished')
                 if policy is None:
                     state['agents','action'] = env.action_spec.zero()
                 else:
                     policy.actor(state)
                 state = env.step(state)['next']
-                if writer and advance_video:
+                if (writer or viewport_frame) and advance_video:
                     advance_video(env)
                 stats = state['stats']
                 if traces is not None:
@@ -204,6 +211,11 @@ def simulate(cfg, plans, args, *, collect=sample, environment=None, render_frame
                                    first_component_type=name, first_failure_s=(int(result['first_failure_step']) or step)*env.dt if failure else 0.,
                                    **result)
                 finished = all(r is not None for r in rows)
+                if viewport_frame and (step % video_stride == 0 or finished):
+                    viewport_frame(env)
+                    delay = playback_start + step * env.dt - time.monotonic()
+                    if delay > 0:
+                        time.sleep(delay)
                 if writer and (step % video_stride == 0 or finished):
                     if finished:
                         traces[0][-1]['video_status'] = ('Course complete' if rows[0]['complete_success']

@@ -1,0 +1,11 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "/home/yjq/OmniDrones/scripts/eval_net_suspended_ball.py",
+  "quality_reports/26-12-10-net_suspended_ball_generalization/validation/historical/baseline",
+  "--airframe",
+  "differential",
+  "--batch",
+  "4",
+  "--seed",
+  "99700"
+]

@@ -23,3 +23,4 @@
 | 2026-12-09 | 自研机载球柱林提速，林区内 5 m/s 未达标 | [验收更正与原场地复现](../docs/四机绳网实验总结与论文路线.md#柱林提速验收更正) |
 | 2026-12-09 | 自研机悬球承接 4–5 m/s 试验 | [26-12-09-net_suspended_ball_speed](26-12-09-net_suspended_ball_speed/README.md) |
 | 2026-12-09 | 自研机悬球承接的分阶段奖励与 MAPPO 对照 | [26-12-09-net_suspended_ball_mappo_speed](26-12-09-net_suspended_ball_mappo_speed/README.md) |
+| 2026-12-10 | 自研机悬球承接的球高与三维起点泛化 | [26-12-10-net_suspended_ball_generalization](26-12-10-net_suspended_ball_generalization/README.md) |

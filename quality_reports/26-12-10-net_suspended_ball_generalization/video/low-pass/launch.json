@@ -1,0 +1,16 @@
+[
+  "/home/yjq/.conda/envs/sim/bin/python",
+  "/home/yjq/OmniDrones/scripts/eval_net_suspended_ball.py",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/video/low-pass",
+  "--airframe",
+  "differential",
+  "--scenarios",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/cases/low-pass.json",
+  "--checkpoint",
+  "/home/yjq/OmniDrones/quality_reports/26-12-10-net_suspended_ball_generalization/frozen/staged.pt",
+  "--override",
+  "high_speed_reward.enabled=true",
+  "--video",
+  "--playback-speed",
+  "1"
+]
