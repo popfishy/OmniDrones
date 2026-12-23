@@ -1,0 +1,4 @@
+position_gain: [3.0, 3.0, 5.0]
+velocity_gain: [2.5, 2.5, 3.5]
+attitude_gain: [0.006, 0.006, 0.002]
+angular_rate_gain: [0.00045, 0.00045, 0.00030]

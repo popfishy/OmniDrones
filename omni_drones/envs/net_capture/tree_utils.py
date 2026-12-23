@@ -299,11 +299,14 @@ class NetCaptureTreeGroup(RobotBase):
                 + self.virtual_edge_damping * relative_speed
             ).clamp(-self.virtual_edge_max_force, self.virtual_edge_max_force)
             pair_forces = magnitude.unsqueeze(-1) * direction
+            if getattr(self, 'record_dynamics', False):
+                self.virtual_force = magnitude
             forces.index_add_(1, self.virtual_edge_i, pair_forces)
             forces.index_add_(1, self.virtual_edge_j, -pair_forces)
 
         rope_pos, rope_rot = self.rope_ends_view.get_world_poses(clone=False)
-        rope_vel = self.rope_ends_view.get_velocities(clone=False)[..., :3]
+        twist = self.rope_ends_view.get_velocities(clone=False)
+        rope_vel = twist[..., :3]
         valid_rope = (
             torch.isfinite(rope_pos).flatten(1).all(-1)
             & torch.isfinite(rope_rot).flatten(1).all(-1)
@@ -322,6 +325,15 @@ class NetCaptureTreeGroup(RobotBase):
         ).reshape_as(rope_pos)
         corner_pos = positions[:, self.corner_indices]
         corner_vel = velocities[:, self.corner_indices]
+        if getattr(self, 'record_dynamics', False) or getattr(self, 'use_tip_velocity', False):
+            arm = rope_endpoints - rope_pos
+            tip_velocity = rope_vel + torch.cross(twist[..., 3:], arm, dim=-1)
+            if getattr(self, 'record_dynamics', False):
+                self.tip_state = torch.cat((rope_endpoints, rope_vel, tip_velocity, corner_vel), dim=-1)
+            if getattr(self, 'use_tip_velocity', False):
+                rope_vel = tip_velocity
+        if getattr(self, 'fixture', None) is not None:
+            rope_endpoints, rope_vel = self.fixture
         coupling_force = (
             self.attachment_stiffness * (corner_pos - rope_endpoints)
             + self.attachment_damping * (corner_vel - rope_vel)
@@ -334,6 +346,9 @@ class NetCaptureTreeGroup(RobotBase):
         coupling_force = coupling_force * torch.clamp(
             self.attachment_max_force / coupling_norm, max=1.0
         )
+        if getattr(self, 'record_dynamics', False):
+            self.coupling_force = coupling_force
+            self.relative_tip = corner_pos - rope_endpoints
         forces[~valid_env] = 0.0
         coupling_force[~valid_env] = 0.0
         rope_endpoints[~valid_env] = 0.0
@@ -351,6 +366,8 @@ class NetCaptureTreeGroup(RobotBase):
             external_node_forces[~valid_env] = 0.0
             forces.add_(external_node_forces)
         self.net_nodes_view.apply_forces(forces.reshape(-1, 3), is_global=True)
+        if getattr(self, 'fixture', None) is not None:
+            return
         self.rope_ends_view.apply_forces_and_torques_at_pos(
             forces=coupling_force.reshape(-1, 3),
             positions=rope_endpoints.reshape(-1, 3),

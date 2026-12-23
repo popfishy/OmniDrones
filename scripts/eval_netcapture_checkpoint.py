@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
-"""Evaluate a NetCapture checkpoint and generate a diagnostic MP4.
-
-Isaac Sim runs headlessly with rendering disabled. The script records the real
-Direct-GPU PhysX poses into an ``.npz`` trace, closes Isaac Sim, and then starts
-the pure-matplotlib renderer in ``render_netcapture_trace.py``.
-"""
+"""Evaluate a NetCapture checkpoint and record the live Isaac Sim camera."""
 
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 import json
 import re
-import subprocess
-import sys
 from pathlib import Path
+import traceback
 from typing import Iterable
 
+import imageio.v2 as imageio
 import numpy as np
 import torch
 from hydra import compose, initialize_config_dir
@@ -40,7 +36,7 @@ def _parse_args() -> tuple[argparse.Namespace, list[str]]:
     parser = argparse.ArgumentParser(
         description=(
             "Load a NetCapture checkpoint, run one deterministic headless "
-            "episode, and generate an offline diagnostic video."
+            "episode, and record it with the Isaac Sim scene camera."
         )
     )
     parser.add_argument("--checkpoint", type=Path, required=True)
@@ -60,7 +56,7 @@ def _parse_args() -> tuple[argparse.Namespace, list[str]]:
         "--video-stride",
         type=int,
         default=2,
-        help="Render every Nth recorded physics frame.",
+        help="Record every Nth simulation step.",
     )
     parser.add_argument("--video-fps", type=float, default=None)
     parser.add_argument(
@@ -79,6 +75,8 @@ def _parse_args() -> tuple[argparse.Namespace, list[str]]:
         help="Optional Hydra overrides, for example task.action_scale=0.8.",
     )
     args = parser.parse_args()
+    if args.video_stride < 1 or (args.video_fps is not None and args.video_fps <= 0):
+        parser.error('video stride and frame rate must be positive')
     return args, args.hydra_overrides
 
 
@@ -103,9 +101,7 @@ def _compose_config(overrides: Iterable[str]):
     OmegaConf.resolve(cfg)
     OmegaConf.set_struct(cfg, False)
 
-    # This evaluation path must never initialize the viewport/Replicator stack.
     cfg.headless = True
-    cfg.record_video = False
     cfg.wandb.mode = "disabled"
     cfg.env.num_envs = 1
     cfg.task.env.num_envs = 1
@@ -330,6 +326,9 @@ def _run_evaluation(args, cfg) -> tuple[Path, Path, Path]:
     output_dir = args.output_dir.expanduser().resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    cfg.record_video = not args.trace_only
+    if cfg.record_video:
+        cfg.viewer.resolution = [1920, 1080]
     simulation_app = init_simulation_app(cfg)
     trace_path = metadata_path = video_path = None
     try:
@@ -353,21 +352,53 @@ def _run_evaluation(args, cfg) -> tuple[Path, Path, Path]:
         recorder = NetCaptureTraceRecorder(base_env)
         initial_td = env.reset()
         recorder.capture()
+        name = args.name or f"{checkpoint.stem}_seed{args.seed}"
+        video_path = output_dir / f"{name}.mp4"
+        partial_video = output_dir / f"{name}.partial.mp4"
+        fps = args.video_fps or 1 / (args.video_stride * base_env.dt * base_env.substeps)
+        writer_context = (imageio.get_writer(partial_video, fps=fps, codec='libx264', macro_block_size=None,
+                                             output_params=['-movflags', '+faststart'])
+                          if cfg.record_video else nullcontext())
         max_steps = (
             base_env.max_episode_length if args.max_steps < 1 else args.max_steps
         )
 
-        with torch.no_grad(), set_exploration_type(ExplorationType.MODE):
-            trajectory = env.rollout(
-                max_steps=max_steps,
-                policy=policy,
-                callback=recorder.capture,
-                auto_reset=False,
-                tensordict=initial_td,
-                break_when_any_done=True,
-                return_contiguous=True,
-            )
-        recorder.capture()  # rollout callbacks omit the terminal/last frame
+        def camera_frame():
+            from omni.isaac.core.utils.viewports import set_camera_view
+
+            focus = recorder.net_pos[-1].reshape(-1, 3).mean(0) + recorder.env_offset + [0., 0., .7]
+            eye = focus + [2.8, -6.3, 1.45]
+            set_camera_view(eye=eye.tolist(), target=focus.tolist())
+            base_env.debug_draw.clear()
+            grid = recorder.net_pos[-1] + recorder.env_offset
+            for strand in (*grid, *grid.transpose(1, 0, 2)):
+                base_env.debug_draw.plot(torch.as_tensor(strand), size=2.5, color=(.25, .67, .78, 1.))
+            base_env.sim.render()
+            frame = base_env.render('rgb_array').copy()
+            if frame.shape != (1080, 1920, 3) or np.ptp(frame) == 0:
+                raise RuntimeError(f'Invalid Isaac Sim RGB frame: {frame.shape}')
+            return frame
+
+        with writer_context as writer, torch.no_grad(), set_exploration_type(ExplorationType.MODE):
+            def capture(*_args):
+                recorder.capture()
+                if writer is not None and (len(recorder.net_pos) - 1) % args.video_stride == 0:
+                    writer.append_data(camera_frame())
+
+            if writer is not None:
+                base_env.sim.render()
+                first_frame = camera_frame()
+                for _ in range(round(2 * fps)):
+                    writer.append_data(first_frame)
+            trajectory = env.rollout(max_steps=max_steps, policy=policy, callback=capture, auto_reset=False,
+                                     tensordict=initial_td, break_when_any_done=True, return_contiguous=True)
+            recorder.capture()
+            if writer is not None:
+                last_frame = camera_frame()
+                for _ in range(round(4 * fps) + 1):
+                    writer.append_data(last_frame)
+        if cfg.record_video:
+            partial_video.replace(video_path)
 
         arrays = recorder.arrays()
         reward = trajectory.get(("next", "agents", "reward"))
@@ -377,10 +408,8 @@ def _run_evaluation(args, cfg) -> tuple[Path, Path, Path]:
         )
         metrics = _trajectory_metrics(arrays, cfg, total_reward, terminated)
 
-        name = args.name or f"{checkpoint.stem}_seed{args.seed}"
         trace_path = output_dir / f"{name}.npz"
         metadata_path = output_dir / f"{name}.json"
-        video_path = output_dir / f"{name}.mp4"
         np.savez_compressed(
             trace_path,
             **arrays,
@@ -390,6 +419,7 @@ def _run_evaluation(args, cfg) -> tuple[Path, Path, Path]:
             "checkpoint": str(checkpoint),
             "trace": str(trace_path),
             "video": None if args.trace_only else str(video_path),
+            "video_capture": 'live Isaac Sim camera' if cfg.record_video else None,
             "seed": args.seed,
             "task": cfg.task.name,
             "algorithm": cfg.algo.name,
@@ -403,23 +433,11 @@ def _run_evaluation(args, cfg) -> tuple[Path, Path, Path]:
         print(f"Trace saved to: {trace_path}")
         print(f"Metrics saved to: {metadata_path}")
 
-        # SimulationApp.close() terminates the Kit process before Python can
-        # reliably execute more statements. Run the CPU-only renderer in a
-        # child process while the completed PhysX scene is idle, then close Kit.
         if not args.trace_only:
-            command = [
-                sys.executable,
-                str(SCRIPT_DIR / "render_netcapture_trace.py"),
-                str(trace_path),
-                "--output",
-                str(video_path),
-                "--stride",
-                str(args.video_stride),
-            ]
-            if args.video_fps is not None:
-                command.extend(["--fps", str(args.video_fps)])
-            subprocess.run(command, check=True, cwd=PROJECT_ROOT)
             print(f"Video saved to: {video_path}")
+    except Exception:
+        traceback.print_exc()
+        raise
     finally:
         simulation_app.close()
     return trace_path, metadata_path, video_path

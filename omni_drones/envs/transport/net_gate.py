@@ -90,8 +90,8 @@ class NetGate(IsaacEnv):
                 net_cols=6,
                 net_spacing=0.25,
                 rope_link_length=0.1,
-                solver_position_iteration_count=16,
-                solver_velocity_iteration_count=4,
+                solver_position_iteration_count=self.cfg.task.get('net_position_iterations', 16),
+                solver_velocity_iteration_count=self.cfg.task.get('net_velocity_iterations', 4),
             ),
         )
         self.group.spawn(translations=[(spawn_x, 0.0, 3.0)])

@@ -1,4 +1,4 @@
-"""Empty-room suspension, mesh contact and transport of a 40 g test sphere."""
+"""Empty-room suspension, open-strand contact and transport of a 40 g test sphere."""
 
 import math
 
@@ -65,9 +65,6 @@ class NetSuspendedBall(NetGate):
             raise ValueError('The sphere must hang below its fixed anchor')
         self.field_half = self.formation.new_tensor(cfg.task.field_size) / 2
         self.ceiling = float(cfg.task.ceiling_m)
-        grid = torch.arange(self.group.n_nodes, device=self.device).reshape(self.group.net_rows, self.group.net_cols)
-        a, b, c, d = (grid[:-1, :-1], grid[:-1, 1:], grid[1:, :-1], grid[1:, 1:])
-        self.topology = torch.stack((torch.stack((a, b, c), -1), torch.stack((d, c, b), -1))).reshape(-1, 3)
         self.reference_final_step = math.ceil(self.reference.times[-1] / self.dt)
         if self.reference_final_step >= self.max_episode_length:
             raise ValueError('The trajectory must finish before the episode time limit')
@@ -322,7 +319,7 @@ class NetSuspendedBall(NetGate):
         cfg = self.ball_cfg
         ball, _ = self.ball.get_world_poses(clone=False)
         velocity, omega = self.ball.get_velocities(clone=False).split(3, dim=-1)
-        if self.applying_reset_forces:
+        if self.applying_reset_forces and not getattr(self, 'settling_live_state', False):
             mask = self.reset_pending[:, None]
             ball = torch.where(mask, self.ball_initial, ball)
             velocity = torch.where(mask, 0., velocity)
@@ -331,9 +328,10 @@ class NetSuspendedBall(NetGate):
         node_velocity = self.group.net_nodes_view.get_velocities(clone=False)[..., :3]
         direction, tension = suspension_force(ball, velocity, self.anchor, self.rest_length,
                                               cfg.cable_stiffness_n_m, cfg.cable_damping_n_s_m)
-        force, torque, reaction, penetration, local_tilt = sphere_contact(
-            ball, velocity, omega, nodes, node_velocity, self.topology, cfg.radius_m,
-            cfg.contact_stiffness_n_m, cfg.contact_damping_n_s_m, cfg.friction, return_patch=True,
+        force, torque, reaction, penetration, local_tilt, self.normal_force = sphere_contact(
+            ball, velocity, omega, nodes, node_velocity, self.net_edges, cfg.radius_m,
+            cfg.contact_stiffness_n_m, cfg.contact_damping_n_s_m, cfg.friction,
+            rope_radius=cfg.net_line_radius_m, diagnostics=getattr(self, 'contact_diagnostics', None),
         )
         valid = torch.isfinite(ball).all(1) & torch.isfinite(direction).all(1) & torch.isfinite(force).all(1)
         force = torch.where(valid[:, None], force, 0.)
@@ -421,6 +419,9 @@ class NetSuspendedBall(NetGate):
         offsets = horizontal_offset[:, order]
         cross = edges[..., 0] * offsets[..., 1] - edges[..., 1] * offsets[..., 0]
         self.contained = (cross <= 0).all(1) | (cross >= 0).all(1)
+        self.corner_positions = corners
+        self.edge_cross = cross
+        self.edge_vectors = edges
 
     def _shared_observation(self):
         center = self.net_center
@@ -488,6 +489,12 @@ class NetSuspendedBall(NetGate):
             torch.zeros_like(speed),
         )).nan_to_num()
 
+    def _task_reward(self, result, step, contact_speed, speed_pass, success, transport, errors):
+        if self.speed_reward and self.speed_reward.enabled:
+            return self._staged_reward(step, contact_speed, speed_pass, success, transport)
+        self.reward_components[:, -1] = -0.08 * errors[:, 0].nan_to_num().clamp_max(4).square() + 0.2 * self.supporting
+        return self.reward_components
+
     def _compute_reward_and_done(self):
         cfg = self.assessment
         step = self.progress_buf.long()
@@ -529,10 +536,7 @@ class NetSuspendedBall(NetGate):
         contact_speed = self.contact_velocity.norm(dim=-1)
         speed_pass = (self.first_contact_step > 0) & (contact_speed > self.high_speed_threshold)
         self.residual_saturated_steps += (self.last_action.abs().amax(dim=(1, 2)) >= .98).long()
-        if self.speed_reward and self.speed_reward.enabled:
-            self.reward_components = self._staged_reward(step, contact_speed, speed_pass, success, transport)
-        else:
-            self.reward_components[:, -1] = -0.08 * errors[:, 0].nan_to_num().clamp_max(4).square() + 0.2 * self.supporting
+        self.reward_components = self._task_reward(result, step, contact_speed, speed_pass, success, transport, errors)
         self.reward_totals += self.reward_components
         values = (self.first_contact_step, self.break_step, self.support_step, self.peak_tension, self.peak_contact,
                   self.longest_support * self.dt, transport, self.recovery_step, self.contact_velocity[:, 0],

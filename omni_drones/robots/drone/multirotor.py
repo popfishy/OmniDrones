@@ -254,6 +254,20 @@ class MultirotorBase(RobotBase):
         thrusts, moments = vmap(vmap(self.rotors, randomness="different"), randomness="same")(
             rotor_cmds, self.rotor_params
         )
+        if getattr(self, 'integrate_rotor_force', False):
+            target = ((rotor_cmds + 1) * .5).clamp(0, 1).sqrt()
+            alpha = torch.where(target > last_throttle, self.tau_up, self.tau_down)
+            decay = -torch.log1p(-alpha)
+            delta = last_throttle - target
+            mean_square = target.square() + (2 * target * delta * alpha
+                          + delta.square() * alpha * (1 - .5 * alpha)) / decay.clamp_min(1e-8)
+            mean_square = torch.where(alpha == 0, last_throttle.square(), mean_square).clamp(0, 1)
+            thrusts = mean_square * self.KF
+            moments = mean_square * self.KM * -self.directions
+        if getattr(self, 'rotor_replay', None) is not None:
+            thrusts, moments = self.rotor_replay
+        if getattr(self, 'record_rotor_moments', False):
+            self.applied_moments = moments
 
         rotor_pos, rotor_rot = self.rotors_view.get_world_poses()
         torque_axis = quat_axis(rotor_rot.flatten(end_dim=-2), axis=2).unflatten(0, (*self.shape, self.num_rotors))
