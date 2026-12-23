@@ -5,7 +5,7 @@ setup(
     version="0.1.1",
     author="btx0424@SUSTech",
     keywords=["robotics", "rl"],
-    packages=find_packages("."),
+    packages=find_packages(include=["omni_drones", "omni_drones.*"]),
     install_requires=[
         "hydra-core",
         "omegaconf",

@@ -1,0 +1,5 @@
+phases: [s]
+parameters:
+  level: 0
+  transition: 0.24
+  entry-hold: 0.35

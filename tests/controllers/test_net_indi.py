@@ -1,0 +1,122 @@
+import unittest
+
+import numpy as np
+import torch
+
+from omni_drones.controllers.net_indi import CornerAllocator, DualLoopINDI, lateral_tether_offset
+from omni_drones.planning.net_routes import LEVELS, OPEN_CEILING_M, OPEN_CLEARANCE_M, OPEN_FIELD_M, audit, bend
+
+
+class NetIndiTest(unittest.TestCase):
+    def test_tether_reference_preserves_lateral_lean_only(self):
+        velocities = torch.tensor([[3., 0., 0.], [3., 0., 0.], [3., 0., 0.], [0., 0., 0.]])
+        accelerations = torch.tensor([[2., 3.5, 0.], [2., -3.5, 0.], [2., 0., 0.], [2., 3.5, 0.]])
+        gravity = torch.tensor(9.81)
+        offsets = lateral_tether_offset(velocities, accelerations, gravity, 1.3)
+        lean = 1.3 * 3.5 / (9.81**2 + 3.5**2)**.5
+        torch.testing.assert_close(offsets, torch.tensor([[0., lean], [0., -lean], [0., 0.], [0., 0.]]))
+
+    def test_swept_route_rejects_legacy_wall(self):
+        seconds = np.arange(1100, 3101) * .008
+        formation = np.array([[-.625, -.625, 0.], [-.625, .625, 0.], [.625, -.625, 0.], [.625, .625, 0.]])
+        room = ([26., 13.], 6.5, formation, 1.3, 2., np.array([0., 0., 9.81]), 56.18, .26, 2., .4, .12)
+        start = np.array([-9.5675, 0., 3.55])
+        open_turn, _, _ = bend(start, 'turn', 1, 1, seconds, transition=.7)
+        with self.assertRaisesRegex(ValueError, 'side -'):
+            audit(open_turn, *room)
+
+    def test_bends_hold_speed_and_curvature_in_both_directions(self):
+        seconds = np.arange(1100, 3101) * .008
+        start = np.array([-9.5675, 0., 3.55])
+        for route in ('turn', 's'):
+            reference, finish, windows = bend(start, route, 2, 1, seconds)
+            mirror, _, reversed_windows = bend(start, route, 2, -1, seconds)
+            np.testing.assert_allclose(reference * [1., -1., 1.], mirror)
+            self.assertEqual(windows, reversed_windows)
+            self.assertLess(finish, seconds[-1] - .25)
+            np.testing.assert_allclose(reference[-1, 1:], np.zeros((2, 3)), atol=1e-9)
+            for first, end in windows:
+                self.assertGreaterEqual(end - first, .4)
+                state = reference[(seconds >= first) & (seconds < end)]
+                velocity, acceleration = state[:, 1:3, :2].transpose(1, 0, 2)
+                speed = np.linalg.norm(velocity, axis=-1)
+                normal = np.abs(np.cross(velocity, acceleration)) / speed
+                np.testing.assert_allclose(speed, LEVELS[2][0], atol=.002)
+                np.testing.assert_allclose(normal, LEVELS[2][1], atol=.002)
+
+    def test_open_arena_preserves_uncompressed_route_with_clearance(self):
+        times = np.arange(1100, 3101) * .008
+        start = np.array([-9.5675, 0., 3.55])
+        formation = np.array([[-.625, -.625, 0.], [-.625, .625, 0.], [.625, -.625, 0.], [.625, .625, 0.]])
+        craft = (formation, 1.3, 2., np.array([0., 0., 9.81]), 56.18, .26, 2., .4, .12)
+        for kind in ('turn', 's'):
+            for mirror in (-1, 1):
+                reference, end, _ = bend(start, kind, 2, mirror, times, transition=.70, ramp_time=3.8)
+                self.assertLess(end + .25, times[-1])
+                result = audit(reference, OPEN_FIELD_M, OPEN_CEILING_M, *craft, minimum_clearance=OPEN_CLEARANCE_M)
+                self.assertGreater(result['clearance_m'], OPEN_CLEARANCE_M)
+                self.assertGreater(result['ceiling_margin_m'], OPEN_CLEARANCE_M)
+                self.assertAlmostEqual(result['acceleration_m_s2'], LEVELS[2][1], places=2)
+                with self.assertRaisesRegex(ValueError, 'Route margins'):
+                    audit(reference, (26., 13.), 6.5, *craft, minimum_clearance=OPEN_CLEARANCE_M)
+
+    def test_arena_clearance_includes_coordinated_vehicle_offset(self):
+        reference = np.zeros((3, 3, 3))
+        reference[:, 0] = (4., 0., 3.55)
+        formation = np.array([[-.625, -.625, 0.], [-.625, .625, 0.], [.625, -.625, 0.], [.625, .625, 0.]])
+        craft = (formation, 1.3, 2., np.array([0., 0., 9.81]), 56.18, .26, 2., .4, .12)
+        self.assertGreater(audit(reference, (20., 20.), OPEN_CEILING_M, *craft,
+                                 minimum_clearance=OPEN_CLEARANCE_M)['clearance_m'], OPEN_CLEARANCE_M)
+        offset = np.zeros_like(reference)
+        offset[:, 0, 0] = .3
+        with self.assertRaisesRegex(ValueError, 'minimum side and ceiling margin 5.000 m'):
+            audit(reference, (20., 20.), OPEN_CEILING_M, *craft, minimum_clearance=OPEN_CLEARANCE_M,
+                  reference_offset=offset)
+
+    def test_incremental_force_moment_and_reset(self):
+        template = torch.zeros(2, 4, 3)
+        gravity = torch.tensor([0., 0., 9.81])
+        inertia = torch.diag(torch.tensor([.01, .01, .015]))
+        mix = torch.tensor([[.1, -.1, -.1, .1], [.1, .1, -.1, -.1], [.01, -.01, .01, -.01], [1., 1., 1., 1.]])
+        controller = DualLoopINDI(template, torch.tensor(1.8), inertia, mix, torch.full((4,), 14.),
+                                  gravity, .008, template, 5., 4., 65., 14.)
+        q = torch.tensor([1., 0., 0., 0.]).expand(2, 4, 4)
+        rotation = controller.observe(q, template, template)
+        actual = controller.command(rotation, template, template, template, template[..., :1])
+        wrench = ((actual + 1) * 7) @ mix.T
+        torch.testing.assert_close(wrench[..., :3], template, atol=1e-6, rtol=0.)
+        torch.testing.assert_close(wrench[..., 3], torch.full((2, 4), 1.8 * 9.81))
+        force = 1.8 * gravity + torch.tensor([0., 0., 1.3])
+        moment = template + torch.tensor([.03, -.02, .01])
+        for _ in range(45):
+            controller.record(force.expand_as(template), moment)
+            controller.observe(q, template, template)
+        torch.testing.assert_close(controller.moment_bias, moment)
+        torch.testing.assert_close(controller.force_bias[..., 2], torch.full((2, 4), 1.3 / 1.8))
+        other = controller.force_bias[1].clone()
+        controller.reset(torch.tensor([0]))
+        self.assertFalse(controller.moment_bias[0].any())
+        torch.testing.assert_close(controller.force_bias[1], other)
+
+    def test_feasible_symmetric_and_bounded_infeasible(self):
+        arms = torch.tensor([[-.6, -.6, 0.], [-.6, .6, 0.], [.6, -.6, 0.], [.6, .6, 0.]]).expand(3, -1, -1)
+        directions = torch.tensor([0., 0., 1.]).expand_as(arms)
+        solver = CornerAllocator(arms, .008, 2.)
+        taut = torch.tensor([[True] * 4, [False, True, True, True], [False] * 4])
+        force = torch.tensor([[0., 0., 5.]]).expand(3, -1)
+        moment = torch.tensor([[0., 0., 0.], [.3, -.2, .2], [0., 0., 0.]])
+        upper = torch.tensor([[2.] * 4, [2., .6, 1.7, 1.8], [0.] * 4])
+        for _ in range(25):
+            previous = solver.previous.clone()
+            load, residual, fallback = solver.solve(arms, directions, force, moment, upper, taut)
+            self.assertTrue(((load - previous).abs() <= .14401).all())
+        self.assertLess(float(residual[0]), .10)
+        self.assertFalse(fallback[0])
+        self.assertTrue(fallback[-1])
+        self.assertTrue(((load >= 0) & (load <= upper)).all())
+        self.assertEqual(float(load[1, 0]), 0.)
+        self.assertTrue(torch.isfinite(load).all())
+
+
+if __name__ == '__main__':
+    unittest.main()

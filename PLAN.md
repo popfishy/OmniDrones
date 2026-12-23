@@ -53,7 +53,7 @@ _状态（2026-12-22）：[过渡与高速续训、静止名义方块验收](qua
 
 ### 3. 自主训练、独立验收和完整实录
 
-1. 建议新增 `scripts/cube_study.py`、`scripts/audit_cube_study.py`、`scripts/record_cube_isaac.py`，提供冻结、物理检查、训练、开发评估、冻结选模、留出、录像、核查与报告入口。输出到上海日期命名的新目录 `quality_reports/YY-MM-DD-net_capture_cube/`，同名已存在则创建唯一子批次。控制周期 8 ms，2 ms 训练、1 ms 复核；四机独立三轴位置残差，保留防摆底层。允许共享 actor 参数，不允许四机共用同一个动作。先验证分槽动作、异步重置和跨回合奖励隔离。
+1. 建议新增 `research/capture/cube/study.py`、`research/capture/cube/audit.py`、`research/capture/cube/record.py`，提供冻结、物理检查、训练、开发评估、冻结选模、留出、录像、核查与报告入口。输出到上海日期命名的新目录 `quality_reports/YY-MM-DD-net_capture_cube/`，同名已存在则创建唯一子批次。控制周期 8 ms，2 ms 训练、1 ms 复核；四机独立三轴位置残差，保留防摆底层。允许共享 actor 参数，不允许四机共用同一个动作。先验证分槽动作、异步重置和跨回合奖励隔离。
 2. 首轮从头训练，续训从已核验的升档检查点恢复，按吞吐、显存和时间调整并行数。防摆零残差、基础 MAPPO、改进 MAPPO 在同参考、同起点及可比预算下比较。使用固定价值尺度 25，保留完整成功优先、终局成功/失败 ±25 和原安全代价。释放只给微小一次性反馈或不奖励；运输奖励只计同段有效净进度的新增长，失托清除本段进度，用全回合奖励上限防止反复弹起刷分。记录各分项、首次失托、偏载、制动与终点表现。
 3. 从低速到过渡再到高速，由开发集完整回合和安全表现决定课程，不按总帧数强制切换，保留低速采样和回归。允许自主调整参考轨迹、奖励、观测、网络、动作滤波、超参数与课程；一次主要变更只改一个因素，保留可比基线与原因。若只有阶段奖励提高，先定位瓶颈并更换假设，不盲目加帧。保存最近、最佳低速、最佳高速检查点及优化器、随机状态和配置；只从已核验的有限检查点恢复，说明是否重置环境。优先复核较好方案的不同训练种子，记录实际种子数与预算。
 4. 仅按开发结果选模，冻结权重哈希、参考、归一化与评估代码后才开启留出。三组在同一批 60 个独立静止目标起点按两档分别评估，至少 360 个计分回合；新参考与原参考另作归因对照。留出只作最终评价，不用来挑权重、调参或重复刷分。输出逐回合配对、分母、置信区间、成功漏斗、首次接触速度分布、过面与真实掉落、触地、绳端、碰撞、其他安全事件、超时及两档差异。运行错误保留原分配与失败记录，整批重试不得按结果删槽；缺失结果明确标记未验证，不报通过。主实验优先，余时另设独立泛化集检验初始位置、高度和质量，不混入 200 g 主成绩。
@@ -69,18 +69,17 @@ _状态（2026-12-22）：[过渡与高速续训、静止名义方块验收](qua
 
 ## Verification（续训前检查）
 
-续训前在仓库根目录校验归档，使用 `sim` 环境和正确的 `ISAACSIM_PATH`，设置 `PYTHONPATH="$PWD/scripts:$PWD:${PYTHONPATH:-}"`。旧 `freeze` 从旧备份读取过期截止时间，不可直接用于续训。新批次先独立封存协议与配置，再按实际参数运行。升档证据、选模和最终审计入口均在 `scripts/audit_cube_study.py`。
+续训前在仓库根目录校验归档，使用 `sim` 环境和正确的 `ISAACSIM_PATH`，设置 `PYTHONPATH="$PWD:${PYTHONPATH:-}"`。旧 `freeze` 从旧备份读取过期截止时间，不可直接用于续训。新批次先独立封存协议与配置，再按实际参数运行。升档证据、选模和最终审计入口均在 `research/capture/cube/audit.py`。
 
 ```bash
 source_run=quality_reports/26-12-21-net_capture_cube
 (cd "$source_run" && sha256sum --quiet -c SHA256SUMS)
-python scripts/test/test_suspended_ball_physics.py
-python scripts/test/test_net_forest.py
-python scripts/test/test_cube_grid_contact.py
-python scripts/test/test_cube_capture_contract.py
-python scripts/cube_study.py --help
-python scripts/audit_cube_study.py --help
-python scripts/record_cube_isaac.py --help
+python -m tests.physics.test_rope_grid_contact
+python -m tests.physics.test_cube_grid_contact
+python -m tests.physics.test_cube_capture_contract
+python -m research.capture.cube.study --help
+python -m research.capture.cube.audit --help
+python -m research.capture.cube.record --help
 ```
 
 - 核对旧协议封印、基线配置、升档记录与两份权重哈希。保存新旧配置与源码的差异表，核实本批次物理审计覆盖实际训练路线。

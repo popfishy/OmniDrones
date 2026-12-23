@@ -18,11 +18,13 @@ For usage and more details, please refer to the [documentation](https://omnidron
 
 ## 四机柔性绳网研究
 
-[当前实验与历史归档恢复](quality_reports/README.md) · [回归测试](scripts/test/README.md)
+[当前实验与历史归档恢复](quality_reports/README.md) · [科研实验](research/README.md) · [回归测试](tests/README.md)
 
 当前四机运输使用 `NetCaptureCube` 的开放绳网、双环 INDI 与四角受限分配。旧版 `NetCapture`、`NetCaptureCloth`、过门、森林和单绳悬球实验见 Git 标签 `archive/before-cleanup-20261223`。
 
 ## 快速开始
+
+以下通用训练命令在 `scripts/` 目录运行。四机运输、捕捉与 MARTS 则从仓库根目录通过 `python -m research.…` 运行，见[科研入口索引](research/README.md)。
 
 ```bash
 # 单机悬停
@@ -69,9 +71,9 @@ python train.py algo=mappo headless=true task=Transport/TransportTrack \
 四机携网运输回归（在仓库根目录、已配置 Isaac Sim 4.1 的 `sim` 环境运行，不训练策略）：
 
 ```bash
-export PYTHONPATH="$PWD/scripts:$PWD:${PYTHONPATH:-}"
-python scripts/run_net_indi_transport.py straight --arena open --base 5101000 --count 3 \
-  --ms 2 --response .65 --relief 75 --net-tracking 1 --feedforward .18 \
+export PYTHONPATH="$PWD:${PYTHONPATH:-}"
+python -m research.transport.run straight --arena open --base 5101000 --count 3 \
+  --ms 2 --config baseline \
   --output "quality_reports/$(date +%y-%m-%d)-net_indi_smoke"
 ```
 
@@ -203,25 +205,6 @@ sudo rmmod nvidia_uvm nvidia_drm nvidia_modeset nvidia && sudo modprobe nvidia_u
 ```bash
 pkill -9 python
 pkill -9 kit
-```
-
-### S3 地面资源无法加载
-
-Isaac Sim 启动时从 `http://omniverse-content-production.s3-us-west-2.amazonaws.com/` 加载地面纹理。若 HTTP 被防火墙阻断，`design_scene()` 会崩溃。可改为本地 ground plane fallback。
-
-### PhysX GPU Direct API 报错
-
-```
-PxRigidDynamic::setAngularVelocity(): it is illegal to call this method
-if PxSceneFlag::eENABLE_DIRECT_GPU_API is enabled!
-```
-
-确保 `replicate_physics: false`，无头模式下：
-
-```bash
-export OMNI_KIT_ALLOW_TELEMETRY=0
-export DISABLE_TELEMETRY=1
-unset DISPLAY
 ```
 
 ## Citation

@@ -1,0 +1,4 @@
+phases: [straight]
+parameters:
+  brake: 0.08
+  unload-gain: 3.0

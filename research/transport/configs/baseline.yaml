@@ -1,0 +1,6 @@
+phases: [empty, pickup, straight, turn, s]
+parameters:
+  response: 0.65
+  relief: 75
+  net-tracking: 1
+  feedforward: 0.18

@@ -1,0 +1,18 @@
+phases: [turn]
+parameters:
+  level: 1
+  relief: 95
+  feedforward: 0.23
+  tilt: 0.018
+  transition: 0.52
+  entry-hold: 0.3
+  ramp-time: 3.8
+  preview: 0.30
+  share: 3
+  load-bank: 1
+  sway-scale: 0.85
+  speed-margin: 1.05
+  lateral-trim: 16
+  swing-damping: 2
+  tip-feedback: 0.85
+  tip-preview: 0.08

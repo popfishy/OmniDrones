@@ -13,17 +13,17 @@
 ```bash
 conda activate sim
 export DISPLAY= OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-python scripts/build_marts_planner.py
+python -m research.marts.build
 git clone https://github.com/WwwangJJ/MARTS-Planner-ROS.git ~/.cache/marts/ros
 git -C ~/.cache/marts/ros checkout --detach afdd684ae5d1262b612edcae090e05ec6641f487
-python -m unittest scripts.test.test_marts scripts.test.test_cube_capture_contract scripts.test.test_cube_grid_contact scripts.test.test_recurrent_residual
-python scripts/run_marts_reproduction.py --stage all
-python scripts/run_marts_system.py quality_reports/$(date +%y-%m-%d)-marts_reproduction/system
+python -m unittest tests.planning.test_marts tests.physics.test_cube_capture_contract tests.physics.test_cube_grid_contact tests.learning.test_recurrent_residual
+python -m research.marts.reproduce --stage all
+python -m research.marts.system quality_reports/$(date +%y-%m-%d)-marts_reproduction/system
 ```
 
 已有缓存不重复克隆。规划库使用 `MARTS-Planner-Lib` 固定版本，临时编译去掉显示、修复 MINCO 空向量索引、增加边界状态及系数导出；不改上游检出。论文和公开 ROS 默认参数分开。`--stage planner` 仅导出示例审计，`smoke` 做悬停和名义运输，`all` 增加五档称重、12 档速度、4 档加速度、质量误差及自由空间航路。系统实验另做作者 S 弯点云及异步重规划。每次运行生成新目录。
 
-录像：`python scripts/record_marts.py "$run" --case uncertainty_140 --mode P2`，其中 `run` 为本次 `all` 创建的子目录。对照用 `P1`。同名录像已存在时拒绝覆盖。
+录像：`python -m research.marts.record "$run" --case uncertainty_140 --mode P2`，其中 `run` 为本次 `all` 创建的子目录。对照用 `P1`。同名录像已存在时拒绝覆盖。
 
 三机 320 g，索长 1.2 m，1 ms 物理、3 ms 控制。P0 无吊索补偿，P1 参考力，P2 双环增量反演。平衡误差 ≤2%、长度误差 ≤5 mm，名义 200 g、3.5 m/s 至少 9/10 安全完成且聚合 RMSE ≤10 cm。另需完成 P1/P2 对照、S 弯闭环和一次有效在线重规划。记录规划拒绝与执行失败，不用降低限制补齐表格。未获得的实机轨迹、物体和传感器参数注明替代条件；完整第三方规划比较不阻塞迁移。
 
@@ -31,10 +31,10 @@ python scripts/run_marts_system.py quality_reports/$(date +%y-%m-%d)-marts_repro
 
 ```bash
 out=quality_reports/$(date +%y-%m-%d)-net_adaptive_capture/transfer
-python scripts/run_net_transfer.py empty --method lee --output "$out"
-python scripts/run_net_transfer.py empty --method outer --output "$out"
-python scripts/run_net_transfer.py loaded --method lee --output "$out"
-python scripts/run_net_transfer.py loaded --method coordinated --output "$out"
+python -m research.transport.transfer empty --method lee --output "$out"
+python -m research.transport.transfer empty --method outer --output "$out"
+python -m research.transport.transfer loaded --method lee --output "$out"
+python -m research.transport.transfer loaded --method coordinated --output "$out"
 ```
 
 原四架 DifferentialUAV、开放网、吊索、Lee 内环、8 ms 控制。空网目标放在航路外。预承托专用实验由网面上方自由释放，不启用悬停补偿；不得修改正式承接任务的释放逻辑。记录自然稳定失败、稳定后首次失托、峰值和运输结局。对照共同、各角与协调外力修正，先验证空网是否恶化。正式预承托开发矩阵为三种形状 × 三种质量 × 三档速度 × 两组扰动，随后 60 个独立场景，目标 90%。未达标先诊断，不扩大捕捉训练。
@@ -43,14 +43,14 @@ python scripts/run_net_transfer.py loaded --method coordinated --output "$out"
 
 ```bash
 for method in paired brake approach gain; do
-  python scripts/run_net_transfer.py matrix --method "$method" --base 3110000 --count 54 --lift 3.55 --bias .08 --output "$out"
+  python -m research.transport.transfer matrix --method "$method" --base 3110000 --count 54 --lift 3.55 --bias .08 --output "$out"
 done
 for ms in 2 1; do
-  python scripts/run_net_transfer.py validation --method adaptive --base 3200000 --count 60 --lift 3.55 --bias .08 --ms "$ms" --output "$out"
+  python -m research.transport.transfer validation --method adaptive --base 3200000 --count 60 --lift 3.55 --bias .08 --ms "$ms" --output "$out"
 done
 ```
 
-改控制参数后须使用下一组未参与调试的编号，不在 3200000 重选。`python scripts/summarize_net_adaptive.py "$two" "$one"` 传两份 CSV，按场景校验配对、完整分母、安全和计分。另可用 `python scripts/record_net_domains.py 3200003 2 --transfer "$two"` 录制同场景重跑。检查产物及 `FINISHED`、`COMPLETE` 或 `VERIFIED`，不要仅看 Kit 退出码。
+改控制参数后须使用下一组未参与调试的编号，不在 3200000 重选。`python -m research.capture.adaptive.analyze "$two" "$one"` 传两份 CSV，按场景校验配对、完整分母、安全和计分。另可用 `python -m research.capture.generalization.record 3200003 2 --transfer "$two"` 录制同场景重跑。检查产物及 `FINISHED`、`COMPLETE` 或 `VERIFIED`，不要仅看 Kit 退出码。
 
 本次第二组运输复核使用 `--base 3300000 --gain 3`，其余同第一次。两档通过。已交付的 `two`、`one` 分别是 `transfer/validation-adaptive-2ms-175643-442665.csv` 与 `transfer/validation-adaptive-1ms-175850-946635.csv`。前一组不可用作扩大训练的证据。
 
@@ -66,8 +66,8 @@ done
 
 ```bash
 root=$(dirname "$out")
-python scripts/run_net_preshape.py --output "$root/preshape" --transport "${two%.csv}.json"
-runner=(python scripts/train_net_adaptive.py)
+python -m research.capture.adaptive.preshape --output "$root/preshape" --transport "${two%.csv}.json"
+runner=(python -m research.capture.adaptive.train)
 settings=(--output "$root/recurrent" --height .5 --unload)
 "${runner[@]}" train "${settings[@]}"
 for ms in 2 1; do
@@ -75,7 +75,7 @@ for ms in 2 1; do
 done
 ```
 
-`--compare` 每种方法各 36 联合、9 名义、9 低速，依次为原泛化网络、加滑移、再加预整形与四角卸载、再加 GRU。各方法共享样本，槽位不同；同方法两档槽位相同。仅当前训练权重与开发记录相符时可用 `python scripts/record_net_domains.py SCENE 2 --adaptive DEV.csv --variant 3`。保留实际计分结局；遇深度硬停则作废，不强行续录。
+`--compare` 每种方法各 36 联合、9 名义、9 低速，依次为原泛化网络、加滑移、再加预整形与四角卸载、再加 GRU。各方法共享样本，槽位不同；同方法两档槽位相同。仅当前训练权重与开发记录相符时可用 `python -m research.capture.generalization.record SCENE 2 --adaptive DEV.csv --variant 3`。保留实际计分结局；遇深度硬停则作废，不强行续录。
 
 `run_net_preshape.py` 另加 `--interventions --base 3450000 --count 30` 可在新开发集比较一至三倍卸载、三倍加平滑起飞、三倍降低垂向首触参考速度。`train_net_adaptive.py` 可用 `--gain` 替代 `--unload`（一倍），`--smooth-z` 开启起飞高度平滑。续训须与检查点的控制设置一致。首批和续训权重分目录保存，保证可复核原生录像。
 

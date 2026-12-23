@@ -16,8 +16,8 @@ from .cube_grid_contact import cube_grid_contact
 from .differential_airframe import calibrate_airframe, disable_rotor_joint_drives
 from .net_base import _NetBase
 from .rope_grid_contact import grid_clearance
-from .net_trajectory import NetTrajectory
-from .timed_trajectory import formation_profile
+from omni_drones.planning.net_trajectory import NetTrajectory
+from omni_drones.planning.timed_trajectory import formation_profile
 
 
 class NetCaptureCube(_NetBase):
