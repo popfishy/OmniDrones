@@ -1,26 +1,37 @@
-# 实验归档与回放索引
+# 四机携网实验与归档恢复
 
-实验目录采用 `YY-MM-DD-实验名称`，按 Asia/Shanghai 时区的原报告或首批代表回放日期命名。回放重制继续沿用各阶段的原实验日期。
+## 当前工作区
 
-历史归档视频的运动段以 0.8 倍速播放，2026-12-09 的两项提速试验采用 1 倍速。开头和结尾分别停留 2 s 和 4 s。视频内计时与实验报告时长采用仿真时间。
+此目录仅跟踪本说明。下表为本机数据，克隆仓库不会下载这些批次。旧版已提交的结果可通过 `git ls-tree -r --name-only ef62bea -- quality_reports` 查询；新实验需另行备份。
 
-| 日期 | 阶段 | 目录及入口 |
-| --- | --- | --- |
-| 2026-12-02 | 单门穿越 | [26-12-02-net_gate](26-12-02-net_gate/README.md) |
-| 2026-12-02 | 横向错列双门与三门 | [26-12-02-net_gate_course](26-12-02-net_gate_course/README.md) |
-| 2026-12-02 | 宽—窄—宽三门变队形 | [26-12-02-net_gate_formation](26-12-02-net_gate_formation/README.md) |
-| 2026-12-02 | 固定试件球体接触数据 | [26-12-02-ball_support_physics](26-12-02-ball_support_physics/summary.json) |
-| 2026-12-02 | 定时释放与承接运输 | [26-12-02-net_gate_loading](26-12-02-net_gate_loading/README.md) |
-| 2026-12-04 | 独立悬绳台架 | [26-12-04-breakaway_rope](26-12-04-breakaway_rope/README.md) |
-| 2026-12-04 | 双门时标轨迹跟踪 | [26-12-04-net_gate_trajectory](26-12-04-net_gate_trajectory/README.md) |
-| 2026-12-04 | L1–L4 三维机动 | [26-12-04-net_gate_maneuvers](26-12-04-net_gate_maneuvers/videos.md) |
-| 2026-12-04 | 高竖直速度与组合倾转 | [26-12-04-net_gate_vertical](../docs/四机绳网高竖直速度轨迹实验.md) |
-| 2026-12-07 | 悬挂 40 g 惰性球的承接与载荷转移 | [26-12-07-net_suspended_ball](26-12-07-net_suspended_ball/README.md) |
-| 2026-12-07 | 预置 40 g 球的低、中、高密度林间穿越 | [26-12-07-net_forest](26-12-07-net_forest/README.md) |
-| 2026-12-08 | 预置 40 g 球的二维随机柱林与变队形穿越 | [26-12-08-net_forest_random](26-12-08-net_forest_random/README.md) |
-| 2026-12-08 | 随机柱林双机型回放与桨叶动画 | [26-12-08-net_forest_random_rotors](26-12-08-net_forest_random_rotors/README.md) |
-| 2026-12-09 | 自研机悬球承接的速度、航迹仰角与网面倾角边界 | [26-12-09-net_suspended_ball_differential](26-12-09-net_suspended_ball_differential/README.md) |
-| 2026-12-09 | 自研机载球柱林提速，林区内 5 m/s 未达标 | [验收更正与原场地复现](../docs/四机绳网实验总结与论文路线.md#柱林提速验收更正) |
-| 2026-12-09 | 自研机悬球承接 4–5 m/s 试验 | [26-12-09-net_suspended_ball_speed](26-12-09-net_suspended_ball_speed/README.md) |
-| 2026-12-09 | 自研机悬球承接的分阶段奖励与 MAPPO 对照 | [26-12-09-net_suspended_ball_mappo_speed](26-12-09-net_suspended_ball_mappo_speed/README.md) |
-| 2026-12-10 | 自研机悬球承接的球高与三维起点泛化 | [26-12-10-net_suspended_ball_generalization](26-12-10-net_suspended_ball_generalization/README.md) |
+| 研究内容 | 保留目录 |
+|---|---|
+| 四机 INDI 与开阔场地 | `26-12-22-net_indi_transport/`、`26-12-23-net_open_transport/` |
+| 三机 MARTS 复现 | `26-12-22-marts_reproduction/` |
+| 方块、泛化与适应性对照 | `26-12-21-net_capture_light_physics/`、`26-12-22-net_capture_cube/`、`26-12-22-net_generalization/`、`26-12-22-stage5_stability/`、`26-12-22-net_adaptive_capture/` |
+| 原生录像构图与叠字参考 | [12 月 10 日样片](26-12-10-net_suspended_ball_generalization/video/)；完整批次另存于外部归档 |
+
+本地结果不是完整 Git 快照。四机运输启动读取 `cfg/net/bounded-course.json`，不再读取实验目录。捕捉对照仍需原权重，例如 `26-12-22-net_capture_cube/basic-bounded/786432.pt` 和 `26-12-22-net_generalization/best.pt`。不在历史批次上重跑或覆盖结果。
+
+## 2026-12-23 归档
+
+- 代码：本地 Git 标签 `archive/before-cleanup-20261223` → `d72f5c2`。保留了静态门与夹具、早期 NetCapture、门阵机动、森林、单绳悬球、旧图表及 MADDPG、MAPPO Mask、MAT、PSRO 扩展。该标签是整理前代码，不是每批实验各自的原始版本。
+- 数据：同级目录 `../OmniDrones-Archive/2026-12-23/`（相对仓库根）。`quality_reports/` 保存 12 月 2–10 日和 18 日的历史批次；`scripts/{wandb,outputs,results_video}`、`outputs/` 保存更早的权重、日志、USD 和视频。原有实验汇总和技术笔记在 `docs/`。这是同盘归档，不是异地备份。
+- 迁移：环境初始化、录像校验和统计见 `research/common/`；原 `NetGate` 的通用装配与重置见 `omni_drones/envs/transport/net_base.py`，轨迹见 `omni_drones/planning/net_trajectory.py`。旧文档中的路径和行号以标签为准。
+
+## 恢复一个旧实验（不覆盖当前目录）
+
+在仓库根目录运行。示例只提取代码及指定批次，不会创建分支，也不需要切换当前工作树。
+
+```bash
+set -eo pipefail
+archive="$PWD/../OmniDrones-Archive/2026-12-23"
+legacy=$(mktemp -d "$PWD/../OmniDrones-Legacy.XXXXXXXX")
+git archive archive/before-cleanup-20261223 -- cfg scripts omni_drones setup.py README.md | tar -xf - -C "$legacy"
+mkdir -p "$legacy/quality_reports"
+cp -a "$archive/quality_reports/26-12-07-net_forest" "$legacy/quality_reports/"
+cp -a "$archive/legacy-inputs/." "$legacy/"
+echo "$legacy"
+```
+
+按需再复制相关批次、`scripts/wandb/` 或其他资产。检查脚本中的绝对路径与输出目录，避免写回归档。需在新目录优先设置 `PYTHONPATH`，不要混用当前包。要查看单个文件可用 `git show archive/before-cleanup-20261223:scripts/eval_net_forest.py`。

@@ -21,6 +21,6 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 python -m research.transport.run --help
 ```
 
-新增实验放在对应课题下。可复用的控制器、轨迹、仿真环境分别放在 `omni_drones/controllers/`、`omni_drones/planning/`、`omni_drones/envs/`，不反向导入 `research`。通用训练保留在 `scripts/`。独立录像检查用 `python -m tools.check_isaac_recording --help`。实验输出写到新的 `quality_reports/` 批次。
+新增实验放在对应课题下。可复用的控制器、轨迹、仿真环境分别放在 `omni_drones/controllers/`、`omni_drones/planning/`、`omni_drones/envs/`，不反向导入 `research`。通用训练保留在 `scripts/`。录像校验见 [common/recording.py](common/recording.py)。实验输出写到新的 `quality_reports/` 批次，不纳入 Git。
 
 旧命令使用重构前版本 `d54f04f`；更早的过门、森林和悬球见 [归档索引](../quality_reports/README.md)。不要用当前源码替换旧实验的冻结记录。

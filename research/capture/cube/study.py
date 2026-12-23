@@ -28,7 +28,7 @@ TRANSITION = {'trajectory': {'staged_speed_profile': True, 'mid_vx_m_s': 2., 'mi
 HIGH = {'start_x': -10.8, 'finish_x': 10.8, 'trajectory': {'staged_speed_profile': True,
         'mid_time_s': 6.4, 'final_time_s': 13., 'mid_vx_m_s': 4.9, 'mid_height_m': 3.35,
         'mid_vz_m_s': .25, 'pitch_deg': 12., 'passage_half_time_s': .7, 'approach_accel_s': 2.9, 'exit_decel_s': 2.8}}
-SOURCES = ('PLAN.md', 'AGENTS.md', 'cfg/task/NetCaptureCube.yaml', 'cfg/algo/mappo_net.yaml', 'cfg/net/bounded-course.json',
+SOURCES = ('research/capture/cube/PLAN.md', 'AGENTS.md', 'cfg/task/NetCaptureCube.yaml', 'cfg/algo/mappo_net.yaml', 'cfg/net/bounded-course.json',
            'omni_drones/envs/transport/net_capture_cube.py', 'omni_drones/envs/transport/cube_grid_contact.py',
            'omni_drones/envs/transport/cube_capture_contract.py', 'omni_drones/envs/transport/net_base.py',
            'omni_drones/envs/transport/rope_grid_contact.py', 'omni_drones/envs/net_capture/tree_utils.py',

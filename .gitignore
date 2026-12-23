@@ -147,6 +147,8 @@ tmp
 plot/
 
 # training results
+/quality_reports/*
+!/quality_reports/README.md
 scripts/results_video/
 
 # media
