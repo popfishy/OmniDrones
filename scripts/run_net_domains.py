@@ -1,7 +1,6 @@
 """One fresh mixed-geometry batch per Isaac Sim process, no reset recycling."""
 
 import argparse
-import csv
 import json
 import math
 from pathlib import Path
@@ -9,28 +8,18 @@ import shutil
 import traceback
 
 import torch
-from omegaconf import OmegaConf
 from tensordict import TensorDict
 from torchrl.envs.utils import ExplorationType, set_exploration_type
 
-from cube_study import ROOT, config, init_simulation_app, make_policy, read, rows, setup, write
+from cube_study import make_policy
+from net_runtime import ROOT, config, initialize, rows, save_csv, start, write
+from omni_drones import init_simulation_app
 from net_domains import SEED, batch
 
 
 SOURCE = ROOT / 'quality_reports/26-12-22-net_capture_cube'
 OUT = ROOT / 'quality_reports/26-12-22-net_generalization'
 ORIGINAL = SOURCE / 'basic-bounded/786432.pt'
-ROUTES = read(SOURCE / 'bounded-course.json')
-
-
-def initialize(cfg, assignments, camera=False):
-    from net_domain_env import _DomainNet
-    env = _DomainNet(cfg, assignments, camera)
-    env.enable_render(False)
-    env.set_seed(cfg.seed)
-    env.set_routes([OmegaConf.merge(cfg.task, route) for route in ROUTES])
-    assert len(env.net_edges) == 60 and env.cfg.task.max_attachment_error == .12 and env.control_dt == .008
-    return env
 
 
 def load(cfg, env, path, training=False):
@@ -46,20 +35,6 @@ def load(cfg, env, path, training=False):
     return policy, checkpoint['frames']
 
 
-def start(env, assignments):
-    state = setup(env, assignments)
-    altitude = env.drone.pos[..., 2].clone()
-    torch.testing.assert_close(altitude - altitude.mean(1, keepdim=True), env.heights, atol=.0001, rtol=0.)
-    torch.testing.assert_close(env.net_center[:, :2], env.start_xy, atol=.0002, rtol=0.)
-    torch.testing.assert_close(env.cube_position, env.fixed_targets, atol=.0001, rtol=0.)
-    torch.testing.assert_close((env.cube_rotation * env.initial_rotation).sum(1).abs(), torch.ones_like(env.start_z))
-    assert env.attachment_error.max() < .0002 and env.virtual_error.max() < .005 and env.finite.all()
-    for slot, case in enumerate(assignments):
-        case.update(reset_z=altitude[slot].tolist(), reset_span_m=float(altitude[slot].max() - altitude[slot].min()),
-                    reset_tip_m=float(env.attachment_error[slot]), reset_mesh_m=float(env.virtual_error[slot]))
-    return state
-
-
 def result(env, row, case):
     slot = row['slot']
     assert not row['stage_success'] or (row['support_s'] >= .5 and row['transport_m'] >= 1 and row['recovery_s'] >= .25
@@ -67,13 +42,6 @@ def result(env, row, case):
     return dict(**case, **row, touch_span_m=float(env.touch_span[slot]), first_loss_s=float(env.loss_time[slot]),
                 peak_mesh_m=float(env.max_virtual[slot]), depth_stop_s=float(env.stop_time[slot]),
                 passed=int(row['high_speed_complete'] if case['route'] else row['stage_success']))
-
-
-def save_csv(path, records):
-    with path.open('x', newline='') as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(records[0]))
-        writer.writeheader()
-        writer.writerows(sorted(records, key=lambda row: row['slot']))
 
 
 @torch.no_grad()

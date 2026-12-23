@@ -13,7 +13,8 @@ from scipy.spatial.transform import Rotation
 
 from net_domains import SEED, sample
 from net_unload import unload
-from run_net_domains import config, init_simulation_app, initialize, rows, save_csv, start, write
+from net_runtime import config, initialize, rows, save_csv, start, write
+from omni_drones import init_simulation_app
 
 
 def assignments(phase, count, base):

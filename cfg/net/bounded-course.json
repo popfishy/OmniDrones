@@ -1,0 +1,54 @@
+[
+  {
+    "trajectory": {
+      "staged_speed_profile": true,
+      "mid_vx_m_s": 1.15,
+      "mid_height_m": 3.04,
+      "mid_vz_m_s": 0.35,
+      "passage_half_time_s": 0.8,
+      "approach_accel_s": 2.5,
+      "exit_decel_s": 2.1,
+      "final_time_s": 12.4
+    }
+  },
+  {
+    "trajectory": {
+      "staged_speed_profile": true,
+      "mid_vx_m_s": 1.6,
+      "mid_height_m": 3.04,
+      "mid_vz_m_s": 0.35,
+      "passage_half_time_s": 0.8,
+      "approach_accel_s": 2.5,
+      "exit_decel_s": 2.1,
+      "final_time_s": 12.4,
+      "pitch_deg": -3.0
+    }
+  },
+  {
+    "start_x": -10.8,
+    "finish_x": 10.8,
+    "trajectory": {
+      "staged_speed_profile": true,
+      "mid_time_s": 6.4,
+      "final_time_s": 13.0,
+      "mid_vx_m_s": 4.45,
+      "mid_height_m": 3.24,
+      "mid_vz_m_s": 0.35,
+      "pitch_deg": 2,
+      "passage_half_time_s": 0.7,
+      "approach_accel_s": 2.9,
+      "exit_decel_s": 3.4,
+      "alignment_gain": [
+        1,
+        1,
+        1
+      ],
+      "brake_bias_m": [
+        0,
+        0,
+        0.15
+      ],
+      "residual_gain": 0.2
+    }
+  }
+]

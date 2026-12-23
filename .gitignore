@@ -152,6 +152,7 @@ scripts/results_video/
 # media
 *.mp4
 *.pdf
+*.npz
 
 # thumbnails
 .thumbs/
@@ -161,6 +162,12 @@ export.log
 
 test*.ipynb
 *.sh
+!scripts/net_capture_sim.sh
+!scripts/crazyflie_sim.sh
+!scripts/crazyflie_evaluate.sh
+!scripts/crazyflie_contact.sh
+!scripts/record_crazyflie_isaac.sh
+!scripts/empty_net_bench.sh
 
 # sphinx docs output
 docs/html

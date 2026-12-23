@@ -1,5 +1,0 @@
-defaults:
-  - NetGateFormation
-  - _self_
-
-payload_mass: 0.04

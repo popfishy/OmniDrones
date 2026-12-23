@@ -1,5 +1,0 @@
-defaults:
-  - NetGateDouble
-  - _self_
-
-payload_mass: 0.04

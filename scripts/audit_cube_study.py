@@ -94,8 +94,17 @@ def physics(root, prefix, destination=None):
                     empty_net=max(empty_rms) <= gates['empty_shape_rms_m'])
     routes = read(root / f'{prefix}-2ms/routes.json')
     saved = read(root / f'{prefix}-2ms/sources.json')
-    sources = {name: saved[name] for name in SOURCES if name.startswith('omni_drones/') or name.startswith('cfg/task/')}
-    assert all(read(root / f'{prefix}-1ms/sources.json')[name] == checksum for name, checksum in sources.items())
+    inputs = {name for name in SOURCES if name.startswith(('omni_drones/', 'cfg/')) or name == 'scripts/net_runtime.py'}
+    if 'omni_drones/envs/transport/net_gate.py' in saved:
+        inputs.difference_update({'cfg/algo/mappo_net.yaml', 'cfg/net/bounded-course.json', 'scripts/net_runtime.py',
+                                  'omni_drones/envs/net_capture/config.py', 'omni_drones/envs/transport/net_base.py',
+                                  'omni_drones/envs/transport/net_trajectory.py'})
+        inputs.update({'cfg/task/NetGate.yaml', 'omni_drones/envs/transport/net_gate.py',
+                       'omni_drones/envs/transport/suspended_ball_trajectory.py'})
+    paired = read(root / f'{prefix}-1ms/sources.json')
+    assert saved.keys() == paired.keys()
+    sources = {name: saved[name] for name in sorted(inputs)}
+    assert all(paired[name] == checksum for name, checksum in sources.items())
     allowed_routes = [route for route in range(len(routes)) if all(
         row['max_depth_m'] <= gates['maximum_depth_m'] and row['force_balance_n'] <= gates['force_balance_n'] and
         row['moment_balance_nm'] <= gates['moment_balance_nm'] for row in all_measures if row['route'] == route)]

@@ -11,7 +11,9 @@ from omegaconf import OmegaConf
 
 from net_domains import SEED, sample
 from net_slip_feedback import SLIP, SlipFeedback
-from run_net_domains import ORIGINAL, OUT, ROOT, ROUTES, config, evaluate, init_simulation_app, load, save_csv, write
+from net_runtime import ROOT, ROUTES, config, save_csv, write
+from omni_drones import init_simulation_app
+from run_net_domains import ORIGINAL, OUT, evaluate, load
 
 
 RESULTS = ROOT / 'quality_reports/26-12-22-stage5_stability'

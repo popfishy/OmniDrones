@@ -1,21 +1,11 @@
-# Scripts Tests
+# 四机携网与 MARTS 回归测试
 
-NetCapture 测试脚本统一放在此目录。从项目根目录运行：
-
-```bash
-python scripts/test/test_netcapture_capture_contract.py
-python scripts/test/test_netcapture_learning_contract.py
-```
-
-GPU/Isaac Sim 场景测试：
+在仓库根目录、`sim` 环境下执行：
 
 ```bash
-python scripts/test/test_net_capture_scene.py --envs 1 --no-video
-python scripts/test/test_net_capture_cloth_scene.py \
-  --envs 1 --resets 2 --steps 20 --no-video --skip-log-check
+PYTHONPATH="$PWD/scripts:$PWD:${PYTHONPATH:-}" python -m unittest discover -s scripts/test -p 'test_*.py'
 ```
 
-- `test_netcapture_capture_contract.py`：捕获几何、代理力、速度奖励和性能门控。
-- `test_netcapture_learning_contract.py`：旧奖励契约和有界动作分布回归。
-- `test_net_capture_scene.py`：旧 NetCapture 刚体场景完整性。
-- `test_net_capture_cloth_scene.py`：NetCaptureCloth GPU 物理、reset 和 RTX 回归。
+覆盖开放绳网接触、承托计分、场景配置、MAPPO、时序残差、滑移反馈、三机 MARTS 与四机 INDI。未构建作者规划导出器时会跳过对应测试。Isaac Sim 四机直线回归见 [项目说明](../../README.md)。
+
+旧场景验证程序及其当时的调用方式见 `git show archive/before-cleanup-20261223:scripts/test/README.md`。

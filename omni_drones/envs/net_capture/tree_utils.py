@@ -17,7 +17,7 @@ from omni_drones.robots.drone import MultirotorBase
 from omni_drones.utils.torch import quat_rotate
 from omni_drones.views import ArticulationView, RigidPrimView
 
-from .utils import NetCaptureCfg
+from .config import NetCaptureCfg
 
 
 @dataclass

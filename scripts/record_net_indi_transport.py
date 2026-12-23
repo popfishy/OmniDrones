@@ -5,8 +5,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import torch
 
-from record_net_domains import outcome, verify
-from run_net_indi_transport import evaluate, write
+from net_results import outcome, verify
+from net_runtime import write
+from run_net_indi_transport import evaluate
 from net_transport_routes import OPEN_FIELD_M
 
 

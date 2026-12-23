@@ -18,7 +18,9 @@ For usage and more details, please refer to the [documentation](https://omnidron
 
 ## 四机柔性绳网研究
 
-[实验总结、回放与论文路线](docs/四机绳网实验总结与论文路线.md) · [环境、模型与故障排查](docs/NetCapture技术笔记.md)
+[当前实验与历史归档恢复](quality_reports/README.md) · [回归测试](scripts/test/README.md)
+
+当前四机运输使用 `NetCaptureCube` 的开放绳网、双环 INDI 与四角受限分配。旧版 `NetCapture`、`NetCaptureCloth`、过门、森林和单绳悬球实验见 Git 标签 `archive/before-cleanup-20261223`。
 
 ## 快速开始
 
@@ -62,38 +64,15 @@ python train.py algo=mappo headless=true task=Transport/TransportTrack \
   task.drone_model.name=DifferentialUAV \
   total_frames=40_000_000 wandb.mode=offline \
   algo.entropy_coef=0.01
+```
 
-# 多无人机绳网捕捉
-python train.py algo=mappo headless=true task=NetCapture/NetCapture \
-  total_frames=1000 wandb.mode=offline
+四机携网运输回归（在仓库根目录、已配置 Isaac Sim 4.1 的 `sim` 环境运行，不训练策略）：
 
-python train.py algo=mappo_netcapture headless=true task=NetCapture/NetCaptureCloth \
-  total_frames=94_000_000 wandb.mode=offline \
-  task.env.num_envs=32 \
-  save_interval=500 \
-  eval_interval=500 \
-  record_video=true
-
-python train.py \
-  algo=mappo_netcapture \
-  task=NetCapture/NetCaptureCloth \
-  task.guidance.enabled=true \
-  task.domain_randomization.enabled=false \
-  task.curriculum.manual_stage=-1 \
-  task.curriculum.promotion.mode=performance \
-  task.curriculum.export.enabled=true \
-  task.env.num_envs=32 \
-  total_frames=94_000_000 \
-  eval_interval=500 \
-  save_interval=500 \
-  headless=true \
-  record_video=true \
-  wandb.mode=offline \
-  +resume=/home/yjq/OmniDrones/scripts/wandb/offline-run-20260803_113310-w30kazuk/files/checkpoint_8192000.pt \
-  wandb.run_name=NetCaptureCloth-residual-static-target-v1
-
-
-
+```bash
+export PYTHONPATH="$PWD/scripts:$PWD:${PYTHONPATH:-}"
+python scripts/run_net_indi_transport.py straight --arena open --base 5101000 --count 3 \
+  --ms 2 --response .65 --relief 75 --net-tracking 1 --feedforward .18 \
+  --output "quality_reports/$(date +%y-%m-%d)-net_indi_smoke"
 ```
 
 更多训练命令见 [tasks.md](docs/source/demo/tasks.md)。

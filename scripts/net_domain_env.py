@@ -113,6 +113,6 @@ class _DomainNet(NetCaptureCube):
         now = self.progress_buf * self.control_dt + (self.physics_tick + 1) * self.dt
         self.loss_time.copy_(torch.where(active & ~self.segment.active & (self.loss_time == 0.), now, self.loss_time))
 
-    def _update_gate_progress(self):
-        super()._update_gate_progress()
+    def _update_payload_state(self):
+        super()._update_payload_state()
         self.max_virtual.copy_(torch.maximum(self.max_virtual, self.virtual_error))

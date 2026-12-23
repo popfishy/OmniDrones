@@ -17,11 +17,10 @@ from tensordict import TensorDict
 import torch
 from torchrl.envs.utils import ExplorationType, set_exploration_type
 
-from eval_net_gate import evaluation_config
+from net_runtime import ROOT, config, read, rows, setup, write
 from omni_drones import init_simulation_app
 
 
-ROOT = Path(__file__).resolve().parents[1]
 INTERVAL = 196608
 LOW = {}
 TRANSITION = {'trajectory': {'staged_speed_profile': True, 'mid_vx_m_s': 2., 'mid_height_m': 3.22,
@@ -29,23 +28,14 @@ TRANSITION = {'trajectory': {'staged_speed_profile': True, 'mid_vx_m_s': 2., 'mi
 HIGH = {'start_x': -10.8, 'finish_x': 10.8, 'trajectory': {'staged_speed_profile': True,
         'mid_time_s': 6.4, 'final_time_s': 13., 'mid_vx_m_s': 4.9, 'mid_height_m': 3.35,
         'mid_vz_m_s': .25, 'pitch_deg': 12., 'passage_half_time_s': .7, 'approach_accel_s': 2.9, 'exit_decel_s': 2.8}}
-SOURCES = ('PLAN.md', 'AGENTS.md', 'cfg/task/NetCaptureCube.yaml', 'cfg/task/NetGate.yaml',
+SOURCES = ('PLAN.md', 'AGENTS.md', 'cfg/task/NetCaptureCube.yaml', 'cfg/algo/mappo_net.yaml', 'cfg/net/bounded-course.json',
            'omni_drones/envs/transport/net_capture_cube.py', 'omni_drones/envs/transport/cube_grid_contact.py',
-           'omni_drones/envs/transport/cube_capture_contract.py', 'omni_drones/envs/transport/net_gate.py',
+           'omni_drones/envs/transport/cube_capture_contract.py', 'omni_drones/envs/transport/net_base.py',
            'omni_drones/envs/transport/rope_grid_contact.py', 'omni_drones/envs/net_capture/tree_utils.py',
-           'omni_drones/envs/transport/suspended_ball_trajectory.py', 'omni_drones/envs/transport/differential_airframe.py',
+           'omni_drones/envs/transport/net_trajectory.py', 'omni_drones/envs/transport/differential_airframe.py',
            'omni_drones/envs/transport/timed_trajectory.py', 'omni_drones/learning/ppo/mappo.py',
-           'omni_drones/controllers/lee_position_controller.py', 'scripts/cube_study.py')
-
-
-def read(path):
-    return json.loads(path.read_text())
-
-
-def write(path, data):
-    temp = path.with_suffix('.tmp')
-    temp.write_text(json.dumps(data, indent=2, allow_nan=False) + '\n')
-    temp.replace(path)
+           'omni_drones/controllers/lee_position_controller.py', 'scripts/cube_study.py',
+           'omni_drones/envs/net_capture/config.py', 'scripts/net_runtime.py')
 
 
 def digest(path):
@@ -80,21 +70,6 @@ def freeze(root, backup):
                     old_config_sha256=digest(source), held_out_goal=48, held_out_ideal=54)
     write(root / 'protocol.json', protocol)
     write(root / 'protocol-seal.json', {'sha256': digest(root / 'protocol.json')})
-
-
-def config(ms, count, seed, video=False, improved=False, retain_entry_normal=False, action_std=None):
-    cfg = evaluation_config(count, video, 'NetCaptureCube', task_overrides=[f'task.sim.dt={ms / 1000}'])
-    cfg.seed = seed
-    cfg.algo.gamma = .999
-    cfg.algo.gae_lambda = .985
-    cfg.algo.actor.lr = .00008
-    cfg.algo.action_std_init = action_std if action_std is not None else .14
-    OmegaConf.set_struct(cfg, False)
-    cfg.task.improved_reward = improved
-    cfg.task.retain_entry_normal = retain_entry_normal
-    if video:
-        cfg.viewer.resolution = [1920, 1080]
-    return cfg
 
 
 def validate_episode_budget(protocol, output):
@@ -143,25 +118,6 @@ def make_policy(cfg, env, protocol):
     policy = MAPPO(cfg.algo, env.observation_spec, env.action_spec, env.reward_spec, env.device)
     policy.value_norm = FixedValueScale(protocol['value_scale']).to(env.device)
     return policy
-
-
-def setup(env, assignments):
-    env.route[:] = env.route.new_tensor([row['route'] for row in assignments])
-    env.fixed_offsets = env.formation.new_tensor([row['offset'] for row in assignments])
-    env.fixed_targets = env.formation.new_tensor([row['target'] for row in assignments])
-    return env.reset()
-
-
-def rows(state, mask):
-    stats = state['stats']
-    fields = list(stats.keys())
-    columns = torch.cat([stats[key] for key in fields], dim=1)
-    ids = mask.nonzero().flatten()
-    for slot, values in zip(ids.tolist(), columns[ids].tolist()):
-        row = dict(zip(fields, values))
-        if not all(math.isfinite(value) for value in values):
-            raise RuntimeError(f'Invalid episode statistics at slot {slot}')
-        yield dict(slot=slot, **row)
 
 
 def collect_probe(env):

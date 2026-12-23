@@ -11,7 +11,9 @@ import sys
 import tempfile
 from zoneinfo import ZoneInfo
 
-from run_net_domains import OUT, ORIGINAL, ROOT, ROUTES, SEED, batch, read, write
+from net_domains import SEED, batch
+from net_runtime import ROOT, ROUTES, read, write
+from run_net_domains import OUT, ORIGINAL
 
 
 def log(root, *values):

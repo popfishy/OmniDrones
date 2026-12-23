@@ -4,17 +4,9 @@ import argparse
 from collections import Counter
 import csv
 import json
-from math import sqrt
 from pathlib import Path
 
-
-def interval(wins, count):
-    quantile = 1.95996398454
-    rate = wins / count
-    center = rate + quantile**2 / (2 * count)
-    radius = quantile * sqrt((rate * (1 - rate) + quantile**2 / (4 * count)) / count)
-    scale = 100 / (1 + quantile**2 / count)
-    return f'{wins}/{count} ({(center-radius)*scale:.1f}–{(center+radius)*scale:.1f}%)'
+from net_results import interval
 
 
 def read(path):

@@ -14,13 +14,13 @@ from omni_drones.views import RigidPrimView
 from .cube_capture_contract import SupportSegment, high_speed_success, release_update
 from .cube_grid_contact import cube_grid_contact
 from .differential_airframe import calibrate_airframe, disable_rotor_joint_drives
-from .net_gate import NetGate
+from .net_base import _NetBase
 from .rope_grid_contact import grid_clearance
-from .suspended_ball_trajectory import SuspendedBallTrajectory
+from .net_trajectory import NetTrajectory
 from .timed_trajectory import formation_profile
 
 
-class NetCaptureCube(NetGate):
+class NetCaptureCube(_NetBase):
     spheres = None
     control_dt = .008
     _observation_size = 73
@@ -153,7 +153,7 @@ class NetCaptureCube(NetGate):
 
     def set_routes(self, tasks):
         times = np.arange(self.max_episode_length + 1) * self.control_dt
-        curves = [SuspendedBallTrajectory(task) for task in tasks]
+        curves = [NetTrajectory(task) for task in tasks]
         if any(curve.times[-1] >= times[-1] for curve in curves):
             raise ValueError('Each route must leave time for recovery')
         self.route_tables = self.formation.new_tensor(np.stack([curve.sample(times) for curve in curves]))
@@ -330,7 +330,7 @@ class NetCaptureCube(NetGate):
         self.failures[:, 1] |= detached & outside & (high[:, 2] < maximum[:, 2] - radius)
         self.failures[:, 2] |= self.released & (low[:, 2] <= .001)
 
-    def _update_gate_progress(self):
+    def _update_payload_state(self):
         center, self.cube_rotation = self.cube.get_world_poses(clone=False)
         self.cube_position = center - self.envs_positions
         self.cube_velocity, self.cube_omega = self.cube.get_velocities(clone=False).split(3, dim=-1)

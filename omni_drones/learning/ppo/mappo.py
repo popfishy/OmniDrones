@@ -207,13 +207,6 @@ class MAPPO:
         self.minimum_action_std = float(
             OmegaConf.select(cfg, "action_std_min", default=1.0e-4)
         )
-        self.curriculum_action_std_reset = float(
-            OmegaConf.select(
-                cfg,
-                "curriculum_action_std_reset",
-                default=initial_action_std,
-            )
-        )
         if not 0.0 < initial_action_std:
             raise ValueError("action_std_init must be positive")
         if not 0.0 < self.minimum_action_std:
@@ -284,25 +277,6 @@ class MAPPO:
         self.actor_opt = torch.optim.Adam(self.actor.parameters(), lr=actor_lr)
         self.critic_opt = torch.optim.Adam(self.critic.parameters(), lr=critic_lr)
         self.value_norm = ValueNorm1(input_shape=1).to(self.device)
-
-    @torch.no_grad()
-    def on_curriculum_stage_change(self):
-        """Keep policy weights while restoring exploration and critic scaling."""
-        reset_std = max(
-            self.curriculum_action_std_reset, self.minimum_action_std
-        )
-        reset_parameters = []
-        for name, parameter in self.actor.named_parameters():
-            if name.endswith("actor_std"):
-                parameter.fill_(math.log(reset_std))
-                reset_parameters.append(parameter)
-        for parameter in reset_parameters:
-            self.actor_opt.state.pop(parameter, None)
-        self.value_norm.reset_parameters()
-        return {
-            "action_std": reset_std,
-            "parameters_reset": len(reset_parameters),
-        }
 
     def __call__(self, tensordict: TensorDict):
         tensordict.update(self.actor(tensordict))

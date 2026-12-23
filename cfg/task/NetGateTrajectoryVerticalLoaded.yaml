@@ -1,5 +1,0 @@
-defaults:
-  - NetGateTrajectoryVertical
-  - _self_
-
-payload_mass: 0.04

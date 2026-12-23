@@ -7,8 +7,8 @@ import traceback
 import numpy as np
 import torch
 
-from eval_net_gate import evaluation_config, init_simulation_app
-from run_net_domains import write
+from net_runtime import evaluation_config, write
+from omni_drones import init_simulation_app
 
 
 def check(cfg):

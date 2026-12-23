@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from statistics import median, quantiles
 
-from summarize_net_adaptive import interval
+from net_results import interval
 
 
 def load(path):

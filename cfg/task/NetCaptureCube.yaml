@@ -1,14 +1,17 @@
 defaults:
-  - NetGate
+  - /base/env_base@_here_
+  - /base/sim_base@_here_
   - _self_
 
 name: NetCaptureCube
 drone_model:
   name: DifferentialUAV
+  controller: LeePositionController
 sim:
   dt: 0.002
   enable_scene_query_support: false
 env:
+  num_envs: 16
   env_spacing: 32
   max_episode_length: 1850
 start_x: -4.0
@@ -18,6 +21,9 @@ start_y_jitter: 0.08
 centered_frames: 0
 field_size: [26.0, 13.0]
 ceiling_m: 6.5
+forward_speed: 1.15
+residual_speed: [0.40, 0.65, 0.35]
+max_virtual_edge_error: 0.40
 max_attachment_error: 0.12
 tether_visual_radius_m: 0.020
 suspended_differential:

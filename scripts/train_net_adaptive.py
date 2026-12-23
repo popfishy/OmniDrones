@@ -13,10 +13,12 @@ from tensordict import TensorDict
 from torchrl.envs.utils import ExplorationType, set_exploration_type
 
 from net_domains import sample
-from run_net_domains import ORIGINAL, result, rows, save_csv, start, write
+from net_runtime import config, rows, save_csv, start, write
+from omni_drones import init_simulation_app
+from run_net_domains import ORIGINAL, result
 from summarize_net_adaptive import read as read_scores
 from run_net_preshape import prepare
-from stage5_stability import SLIP, WEIGHT, SEED, config, init_simulation_app, initialize, load
+from stage5_stability import SLIP, WEIGHT, SEED, initialize, load
 
 
 AMPLITUDES = (-1., 0., 1., 8., 32.)

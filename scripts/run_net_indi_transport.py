@@ -13,7 +13,8 @@ import torch
 from net_domains import SEED, sample
 from net_transport_control import TransportControl
 from net_transport_routes import LEVELS, OPEN_CEILING_M, OPEN_CLEARANCE_M, OPEN_FIELD_M, audit, bend
-from run_net_domains import config, init_simulation_app, initialize, rows, save_csv, start, write
+from net_runtime import config, initialize, rows, save_csv, start, write
+from omni_drones import init_simulation_app
 from run_net_transfer import configure
 
 

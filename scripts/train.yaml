@@ -5,8 +5,6 @@ hydra:
     - file://../cfg
 
 headless: true
-# Keep high-throughput training numeric-only by default. NetCaptureCloth can
-# opt into native in-process Isaac RTX evaluation with record_video=true.
 record_video: true
 eval_only: false
 resume:
