@@ -16,6 +16,33 @@ def lateral_tether_offset(velocity, acceleration, gravity, length):
     return length * direction[..., :2]
 
 
+def share_extension(relative, velocity, direction, taut):
+    rate = (normalize(relative,dim=-1)*velocity).sum(-1).clamp(0.,.3)
+    forecast = relative.norm(dim=-1)+.16*rate
+    demand = (32.*(forecast-.098)).clamp(0.,.8)*taut
+    margin = (32.*(.096-forecast)).clamp(0.,.6)*taut
+    total = demand.sum(1,keepdim=True)
+    capacity = margin.sum(1,keepdim=True)
+    transfer = torch.minimum(total,capacity)
+    share = margin/capacity.clamp_min(1e-6)-demand/total.clamp_min(1e-6)
+    axis = normalize(direction.mean(1,keepdim=True),dim=-1)
+    return (transfer*share)[...,None]*axis
+
+
+def stretch_damping(relative, velocity, direction):
+    rate = (normalize(relative,dim=-1)*velocity).sum(-1,keepdim=True)
+    return (-4.*rate).clamp(-1.2,1.2)*direction
+
+
+def separation_feedback(position, velocity):
+    delta = position[:,:,None]-position[:,None,:]
+    distance = delta.norm(dim=-1,keepdim=True)
+    direction = delta/distance.clamp_min(1e-6)
+    approach = ((velocity[:,:,None]-velocity[:,None,:])*direction).sum(-1,keepdim=True)
+    forecast = distance+.22*approach.clamp(-.8,0.)
+    return (direction*(12.*(.70-forecast)).clamp(0.,1.2)).sum(2)
+
+
 class DualLoopINDI:
     def __init__(self, template, mass, inertia, allocation, maximum, gravity, period, nominal_load,
                  position_gain, velocity_gain, attitude_gain, rate_gain, response=1.):
@@ -107,7 +134,7 @@ class CornerAllocator:
     def reset(self, slots):
         self.previous[slots] = 0.
 
-    def solve(self, arms, direction, force, moment, available, taut):
+    def solve(self, arms, direction, force, moment, available, taut, prior=None):
         matrix = torch.cat((direction, torch.linalg.cross(arms, direction)), dim=-1).transpose(-1, -2)
         weight = arms.new_tensor([.7, .7, 3., 1.4, 1.4, .25])
         weighted = matrix * weight[:, None]
@@ -116,6 +143,8 @@ class CornerAllocator:
         gram = transpose @ weighted
         gram.diagonal(dim1=-1, dim2=-2).add_(self.regularization)
         balanced = (force[..., 2:3] / direction[..., 2].sum(-1, keepdim=True).clamp_min(.5)).clamp_min(0.)
+        if prior is not None:
+            balanced = prior
         rhs = (transpose @ target[..., None])[..., 0] + self.regularization * balanced
         upper = torch.minimum((self.previous + self.step), available.clamp(0., self.limit)) * taut
         lower = torch.minimum((self.previous - self.step).clamp_min(0.), upper)
@@ -131,3 +160,20 @@ class CornerAllocator:
         residual = (achieved[..., :3] - force).norm(dim=-1)
         unavailable = (available < 0).any(-1) | ~taut.any(-1) | (residual > .65 * force.norm(dim=-1).clamp_min(.5))
         return result, residual, unavailable
+
+
+class PredictiveAllocator(CornerAllocator):
+    def forecast(self, arms, direction, force, moment, available, taut, prior, relative, velocity):
+        length = relative.norm(dim=-1)
+        rate = (normalize(relative,dim=-1)*velocity).sum(-1)
+        predicted = length+.08*rate.clamp_min(0.)
+        upper = torch.minimum(available, (self.limit-20.*(predicted-.09).clamp_min(0.)).clamp_min(0.))
+        conflict = (self.previous-self.step > upper) | (~taut & (self.previous > self.step))
+        reference = .75*prior+.25*self.previous
+        target, residual, fallback = self.solve(arms,direction,force,moment,upper,taut,reference)
+        mapping = torch.cat((direction,torch.linalg.cross(arms,direction)),dim=-1)*taut[...,None]
+        singular = torch.linalg.svdvals(mapping)
+        rank = (singular > .01*singular[:,:1].clamp_min(1e-6)).sum(-1)
+        moment_error = moment-(mapping[...,3:]*target[...,None]).sum(1)
+        degraded = fallback | conflict.any(1) | (rank < 3) | (moment_error.norm(dim=-1)>.1)
+        return target, residual, degraded, moment_error, predicted

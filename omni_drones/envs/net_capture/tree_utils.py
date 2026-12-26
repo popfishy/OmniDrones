@@ -52,6 +52,8 @@ class NetCaptureTreeGroup(RobotBase):
     without adding independent rigid bodies or authoring runtime USD changes.
     """
 
+    independent_nodes = False
+
     def __init__(
         self,
         name: str = "Group",
@@ -198,18 +200,20 @@ class NetCaptureTreeGroup(RobotBase):
         )
         self.drone.articulation = self
 
-        self.net_articulation_view = ArticulationView(
-            f"{prim_paths_expr}/net/node_0_0",
-            name="net_capture_tree_articulation",
-            reset_xform_properties=False,
-            shape=(-1, 1),
-        )
-        self.net_articulation_view.initialize()
-        self.net_articulation_view.post_reset()
+        if not self.independent_nodes:
+            self.net_articulation_view = ArticulationView(
+                f"{prim_paths_expr}/net/node_0_0",
+                name="net_capture_tree_articulation",
+                reset_xform_properties=False,
+                shape=(-1, 1),
+            )
+            self.net_articulation_view.initialize()
+            self.net_articulation_view.post_reset()
 
         self.net_nodes_view = RigidPrimView(
             f"{prim_paths_expr}/net/node_*",
             reset_xform_properties=False,
+            prepare_contact_sensors=not getattr(self,'sensors_prepared',False),
             track_contact_forces=track_contact_forces,
             shape=(-1, self.n_nodes),
         )
@@ -217,12 +221,14 @@ class NetCaptureTreeGroup(RobotBase):
         self.rope_segs_view = RigidPrimView(
             f"{prim_paths_expr}/tether_*/rope/seg_*",
             reset_xform_properties=False,
+            prepare_contact_sensors=not getattr(self,'sensors_prepared',False),
             shape=(-1, self.num_drones, self.rope_links),
         )
         self.rope_segs_view.initialize()
         self.rope_ends_view = RigidPrimView(
             f"{prim_paths_expr}/tether_*/rope/seg_{self.rope_links - 1}",
             reset_xform_properties=False,
+            prepare_contact_sensors=not getattr(self,'sensors_prepared',False),
             shape=(-1, self.num_drones),
         )
         self.rope_ends_view.initialize()
@@ -266,6 +272,12 @@ class NetCaptureTreeGroup(RobotBase):
     def apply_action(self, actions: torch.Tensor) -> torch.Tensor:
         return self.drone.apply_action(actions)
 
+    def edge_force(self, distance, relative_speed):
+        return (
+            self.virtual_edge_stiffness * (distance - self.net_spacing)
+            + self.virtual_edge_damping * relative_speed
+        ).clamp(-self.virtual_edge_max_force, self.virtual_edge_max_force)
+
     def apply_net_forces(
         self,
         include_virtual_edges: bool = True,
@@ -294,10 +306,7 @@ class NetCaptureTreeGroup(RobotBase):
                 )
                 * direction
             ).sum(dim=-1)
-            magnitude = (
-                self.virtual_edge_stiffness * (distance - self.net_spacing)
-                + self.virtual_edge_damping * relative_speed
-            ).clamp(-self.virtual_edge_max_force, self.virtual_edge_max_force)
+            magnitude = self.edge_force(distance, relative_speed)
             pair_forces = magnitude.unsqueeze(-1) * direction
             if getattr(self, 'record_dynamics', False):
                 self.virtual_force = magnitude
@@ -339,6 +348,9 @@ class NetCaptureTreeGroup(RobotBase):
             + self.attachment_damping * (corner_vel - rope_vel)
         )
         coupling_norm = coupling_force.norm(dim=-1, keepdim=True).clamp_min(1.0e-6)
+        if getattr(self, 'record_peak_load', False):
+            self.raw_corner_force = coupling_norm[..., 0]
+            self.edge_error = (distance - self.net_spacing).abs().amax(1)
         if getattr(self, 'collect_coupling_load', False):
             self.last_coupling_saturated = (coupling_norm[..., 0] >= self.attachment_max_force) & valid_env[:, None]
             self.last_coupling_magnitude = coupling_force.norm(dim=-1).clamp(max=self.attachment_max_force)
@@ -464,6 +476,8 @@ class NetCaptureTreeGroup(RobotBase):
                 node_row.append(prim)
             nodes.append(node_row)
 
+        if self.independent_nodes:
+            return
         half = self.net_spacing / 2.0
         for row in range(self.net_rows):
             for col in range(self.net_cols - 1):

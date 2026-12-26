@@ -9,6 +9,24 @@ from cube_grid_contact import closest_segment_box, cube_grid_contact
 
 
 class CubeGridContactTest(unittest.TestCase):
+    def test_joint_contact_counts_once_and_preserves_reaction(self):
+        nodes = torch.tensor([[[.05,.07,-.208],[.25,.07,-.33],[-.16,.07,-.33],[.05,.25,-.33]]],dtype=torch.float64)
+        zero = nodes.new_zeros(1,3)
+        velocity = torch.zeros_like(nodes)
+        velocity[:,0,2] = .6
+        def contact(edges,shared):
+            return cube_grid_contact(zero,torch.eye(3,dtype=nodes.dtype)[None],zero,zero,nodes,velocity,
+                                     torch.tensor(edges),.2,.012,110.,2.2,.55,6.,shared_nodes=shared)
+        edges = [[1,0],[0,2],[3,0]]
+        single = contact(edges[:1],False)
+        corrected = contact(edges,True)
+        for actual,expected in zip(corrected,single):
+            torch.testing.assert_close(actual,expected)
+        force,torque,reaction,_,_ = corrected
+        torch.testing.assert_close(contact(edges,False)[0],3.*force)
+        torch.testing.assert_close(force,-reaction.sum(1))
+        torch.testing.assert_close(torque,-torch.linalg.cross(nodes,reaction).sum(1))
+
     def test_mixed_solids_and_open_gaps(self):
         nodes = torch.tensor([[[-.3, .08, -.18], [.3, .08, -.18]]], dtype=torch.float64).repeat(3, 1, 1)
         half = nodes.new_tensor([[[.2, .2, .175]], [[.2, .2, .2]], [[.175, .175, .175]]])

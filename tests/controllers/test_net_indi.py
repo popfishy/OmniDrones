@@ -3,11 +3,74 @@ import unittest
 import numpy as np
 import torch
 
-from omni_drones.controllers.net_indi import CornerAllocator, DualLoopINDI, lateral_tether_offset
+from omni_drones.controllers.net_indi import CornerAllocator, DualLoopINDI, PredictiveAllocator, lateral_tether_offset
 from omni_drones.planning.net_routes import LEVELS, OPEN_CEILING_M, OPEN_CLEARANCE_M, OPEN_FIELD_M, audit, bend
 
 
 class NetIndiTest(unittest.TestCase):
+    def test_extension_transfer_requires_taut_receivers_with_margin(self):
+        from omni_drones.controllers.net_indi import share_extension
+        direction = torch.tensor([.6,0.,.8]).expand(1,4,3)
+        relative = -direction*torch.tensor([.095,.074,.071,.099])[None,:,None]
+        velocity = -direction*torch.tensor([.19,0.,0.,0.])[None,:,None]
+        taut = torch.tensor([[True,True,False,True]])
+        feedback = share_extension(relative,velocity,direction,taut)
+        self.assertLess(feedback[0,0,2],0.)
+        self.assertGreater(feedback[0,1,2],0.)
+        self.assertFalse(feedback[0,2].any())
+        torch.testing.assert_close(feedback.sum(1),torch.zeros(1,3))
+        frame = torch.tensor([[0.,1.,0.],[-1.,0.,0.],[0.,0.,1.]])
+        torch.testing.assert_close(share_extension(relative@frame,velocity@frame,direction@frame,taut),feedback@frame)
+        taut[0,1] = False
+        self.assertFalse(share_extension(relative,velocity,direction,taut).any())
+
+    def test_damping_opposes_extension_and_ignores_tangent(self):
+        from omni_drones.controllers.net_indi import stretch_damping
+        direction = torch.tensor([[0.,0.,1.]]).expand(4,3)
+        velocity = torch.tensor([[0.,0.,-.2],[0.,0.,.1],[1.,0.,0.],[0.,0.,-1.]])
+        response = stretch_damping(-.08*direction,velocity,direction)
+        torch.testing.assert_close(response[:,2],torch.tensor([-.8,.4,0.,-1.2]))
+        self.assertFalse(response[:,:2].any())
+
+    def test_pairwise_braking_is_balanced_and_rotation_equivariant(self):
+        from omni_drones.controllers.net_indi import separation_feedback
+        position = torch.tensor([[[0.,0.,0.],[.74,0.,0.],[0.,1.,0.],[.74,1.,0.]]])
+        velocity = torch.zeros_like(position)
+        self.assertFalse(separation_feedback(position,velocity).any())
+        velocity[:,0,0] = .5
+        force = separation_feedback(position,velocity)
+        self.assertLess(force[0,0,0],0.)
+        torch.testing.assert_close(force.sum(1),torch.zeros(1,3))
+        torch.testing.assert_close(torch.linalg.cross(position,force).sum(1),torch.zeros(1,3))
+        frame = torch.tensor([[0.,1.,0.],[-1.,0.,0.],[0.,0.,1.]])
+        torch.testing.assert_close(separation_feedback(position@frame,velocity@frame),force@frame)
+
+    def test_predictive_unloading_and_rotation(self):
+        arms = torch.tensor([[[-.4,.4,0.],[.4,.4,0.],[-.4,-.4,0.],[.4,-.4,0.]]])
+        direction = torch.tensor([0.,0.,1.]).expand_as(arms)
+        relative = -.075*direction
+        rate = torch.zeros_like(arms)
+        rate[:,0,2] = -.5
+        force = torch.tensor([[0.,0.,5.8]])
+        moment = torch.tensor([[.03,.08,0.]])
+        upper = torch.full((1,4),1.8)
+        taut = torch.ones_like(upper,dtype=torch.bool)
+        rotation = torch.tensor([[0.,1.,0.],[-1.,0.,0.],[0.,0.,1.]])
+        results = []
+        for frame in (torch.eye(3),rotation):
+            solver = PredictiveAllocator(arms,.008,1.8)
+            solver.previous.fill_(1.45)
+            target,_,degraded,_,predicted = solver.forecast(arms@frame,direction@frame,force@frame,
+                moment@frame,upper,taut,upper-.35,relative@frame,rate@frame)
+            self.assertTrue(degraded.item())
+            self.assertAlmostEqual(float(predicted[0,0]),.115,places=6)
+            self.assertLessEqual(float(target[0,0]),1.30001)
+            self.assertTrue((target<=1.8).all())
+            results.append(target)
+            solver.reset([0])
+            self.assertEqual(float(solver.previous.sum()),0.)
+        torch.testing.assert_close(*results)
+
     def test_tether_reference_preserves_lateral_lean_only(self):
         velocities = torch.tensor([[3., 0., 0.], [3., 0., 0.], [3., 0., 0.], [0., 0., 0.]])
         accelerations = torch.tensor([[2., 3.5, 0.], [2., -3.5, 0.], [2., 0., 0.], [2., 3.5, 0.]])

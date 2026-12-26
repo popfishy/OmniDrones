@@ -35,7 +35,11 @@ class _NetBase(IsaacEnv):
             abs(cfg.sim.gravity[2]) * suspended_mass / (4 * self.controller.mass)
         )
         self.net_edges = self.group.visual_edge_indices.reshape(-1, 2)
-        self.reset_views = (self.group._view, self.group.net_articulation_view)
+        if self.group.independent_nodes:
+            self.reset_views = (self.group._view,)
+            self.node_template = self.group.net_nodes_view.get_world_poses(clone=True)
+        else:
+            self.reset_views = (self.group._view, self.group.net_articulation_view)
         # A bent D6 articulation can read back the same generalized coordinates
         # and still reconstruct a different set of link poses in PhysX 4.1.
         # Restore the authored, unloaded joint configuration and let it sag under load.
@@ -55,12 +59,16 @@ class _NetBase(IsaacEnv):
         self.contact = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
         self.reset_pending = torch.zeros_like(self.contact)
 
-    def _spawn_assembly(self, spawn_x=0.0):
+    def _spawn_assembly(self, spawn_x=0.0, spawn_y=0.0, spawn_z=3.0):
         task = self.cfg.task
         self.drone, self.controller = MultirotorBase.make(
             task.drone_model.name, task.drone_model.controller
         )
-        self.group = NetCaptureTreeGroup(
+        group_type = NetCaptureTreeGroup
+        if task.get('net') == 'msd':
+            from .net_msd import MassSpringNet
+            group_type = MassSpringNet
+        self.group = group_type(
             drone=self.drone,
             cfg=NetCaptureTreeCfg(
                 net_rows=6,
@@ -71,7 +79,10 @@ class _NetBase(IsaacEnv):
                 solver_velocity_iteration_count=self.cfg.task.get('net_velocity_iterations', 4),
             ),
         )
-        self.group.spawn(translations=[(spawn_x, 0.0, 3.0)])
+        if self.group.independent_nodes:
+            self.group.virtual_edge_stiffness = task.msd_stiffness
+            self.group.virtual_edge_damping = task.msd_damping
+        self.group.spawn(translations=[(spawn_x, spawn_y, spawn_z)])
 
     def _post_clone(self, spawn_x=0.0):
         # GridCloner does not preserve all five articulations of this assembly.
@@ -146,6 +157,11 @@ class _NetBase(IsaacEnv):
         starts = self._sample_starts(env_ids)
         self.start_xy[env_ids] = starts
         offset = self._reset_offset(env_ids, starts).unsqueeze(1)
+        if self.group.independent_nodes:
+            positions, rotations = self.node_template
+            nodes = self.group.net_nodes_view
+            nodes.set_world_poses(positions[env_ids] + offset, rotations[env_ids], env_ids)
+            nodes.set_velocities(positions.new_zeros(len(env_ids), self.group.n_nodes, 6), env_ids)
         for view, (pos, rot, joints, zero_vel, zero_joint_vel) in zip(
             self.reset_views, self.reset_templates
         ):

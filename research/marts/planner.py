@@ -36,7 +36,8 @@ def paper_config(mass, weight=2000.):
 
 class Plan:
     def __init__(self, rows, params, elapsed):
-        data = rows.reshape(4, -1, 25)
+        count = params['DroneNum']
+        data = rows.reshape(count + 1, -1, 25)
         durations = data[0, :, 0]
         if not (np.isfinite(data).all() and (durations > 0).all() and
                 np.allclose(data[:, :, 0], durations)):
@@ -44,8 +45,8 @@ class Plan:
         self.params = params
         self.elapsed = elapsed
         self.rows = rows
-        self.scale = params['MassL'] * params['GravAcc'] / (3 * np.cos(params['InifinAngT'][0] * np.pi))
-        coefficients = data[:, :, 1:].reshape(4, -1, 8, 3).transpose(2, 1, 0, 3)
+        self.scale = params['MassL'] * params['GravAcc'] / (count * np.cos(params['InifinAngT'][0] * np.pi))
+        coefficients = data[:, :, 1:].reshape(count + 1, -1, 8, 3).transpose(2, 1, 0, 3)
         self.curve = PPoly(coefficients, np.r_[0., durations.cumsum()])
         self.duration = self.curve.x[-1]
 
@@ -53,7 +54,7 @@ class Plan:
         times = np.clip(np.atleast_1d(seconds), 0., self.duration)
         states, rates, accelerations = (self.curve(times, order) for order in range(3))
         theta, phi, relative = states[:, 1:].transpose(2, 0, 1)
-        phi = phi + AZIMUTH
+        phi = phi + np.arange(phi.shape[1]) * 2 * np.pi / phi.shape[1]
         sine, cosine = np.sin(theta), np.cos(theta)
         radial = np.stack((np.cos(phi), np.sin(phi), np.zeros_like(phi)), axis=-1)
         tangent = np.stack((-np.sin(phi), np.cos(phi), np.zeros_like(phi)), axis=-1)
@@ -87,6 +88,7 @@ class Plan:
         knots = self.curve.x[1:-1]
         jump = max(np.abs(self.curve(knots, order) - self.curve(np.nextafter(knots, 0), order)).max(initial=0.)
                    for order in range(3))
+        first, second = np.triu_indices(self.params['DroneNum'], 1)
         stats = dict(seconds=self.duration, planner_ms=self.elapsed * 1000,
                      max_speed=norm(reference['load_vel']).max(), max_acc=norm(reference['load_acc']).max(),
                      max_drone_speed=norm(reference['vel']).max(), max_balance_N=norm(balance).max(),
@@ -94,7 +96,7 @@ class Plan:
                      min_tension=tension.min(), max_tension=tension.max(), max_theta=angles[..., 0].max(),
                      min_theta=angles[..., 0].min(), max_rate=body_rate.max(),
                      max_azimuth_deviation=np.abs(angles[..., 1]).max(), max_c2_jump=jump,
-                     min_distance=norm(reference['pos'] - np.roll(reference['pos'], 1, axis=1)).min())
+                     min_distance=norm(reference['pos'][:, first] - reference['pos'][:, second]).min())
         return {key: float(value) for key, value in stats.items()}
 
 
@@ -104,7 +106,7 @@ def plan(points=None, params=None, boundary=None):
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
         if boundary is not None:
-            np.savetxt(folder / 'boundary.txt', np.asarray(boundary).reshape(4, 12))
+            np.savetxt(folder / 'boundary.txt', np.asarray(boundary).reshape(4, 3 + 3 * params['DroneNum']))
         (folder / 'config.yaml').write_text(yaml.safe_dump(params))
         command = [CACHE / 'export']
         if points is None:

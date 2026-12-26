@@ -1,0 +1,51 @@
+defaults:
+  - /base/env_base@_here_
+  - /base/sim_base@_here_
+  - _self_
+
+name: NetTransport
+mode: empty
+net: hybrid
+attachment_profile: A
+attachment_profiles:
+  A: {stiffness: 20.0, damping: 0.50, max_force: 2.0, allocation_limit: 1.8}
+  B: {stiffness: 20.0, damping: 0.50, max_force: 3.0, allocation_limit: 1.8}
+  C: {stiffness: 30.0, damping: 0.61, max_force: 3.0, allocation_limit: 1.8}
+  D: {stiffness: 30.0, damping: 0.61, max_force: 3.0, allocation_limit: 2.5}
+msd_stiffness: 80.0
+msd_damping: 0.2
+origin: [0., 0., 3.]
+field_size: [70., 60.]
+ceiling_m: 14.
+drone_model:
+  name: DifferentialUAV
+  controller: LeePositionController
+sim:
+  dt: 0.002
+  enable_scene_query_support: false
+env:
+  num_envs: 16
+  env_spacing: 80
+  max_episode_length: 1850
+max_virtual_edge_error: 0.40
+max_attachment_error: 0.12
+tether_visual_radius_m: 0.020
+suspended_differential:
+  envelope_radius_m: 0.26
+  altitude_ramp_s: 1.8
+  position_gain_scale: [0.85, 0.85, 0.82]
+target:
+  position_m: [0.0, 0.0, 3.212]
+  mass_kg: 0.20
+  side_m: 0.40
+  net_line_radius_m: 0.012
+  support_threshold_n: 0.10
+  contact_stiffness_n_m: 110.0
+  contact_damping_n_s_m: 2.2
+  contact_max_force_n: 6.0
+  friction: 0.55
+carrier:
+  anti_sway: true
+  anti_sway_position_gain: 6.0
+  anti_sway_velocity_gain: 5.0
+  horizontal_feedforward: 0.2

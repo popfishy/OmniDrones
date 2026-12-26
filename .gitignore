@@ -164,6 +164,7 @@ export.log
 
 test*.ipynb
 *.sh
+!research/transport/connector_probes.sh
 !scripts/net_capture_sim.sh
 !scripts/crazyflie_sim.sh
 !scripts/crazyflie_evaluate.sh

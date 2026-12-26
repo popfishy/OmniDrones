@@ -42,6 +42,11 @@ def build(source, binary):
             raise ValueError('Review upstream MINCO output allocation before building')
         (headers / 'minco.hpp').write_text(minco.replace('trajs.reserve(dN + 1);', 'trajs.resize(dN + 1);'))
         optimizer = (source / 'include/gcopter/gcopter.hpp').read_text()
+        step = 'step = T(i) * integralFrac;'
+        if optimizer.count(step) != 1 or optimizer.count('s1 = j * step;') != 1:
+            raise ValueError('Review upstream quadrature step initialization')
+        optimizer = optimizer.replace(step, '').replace('s1 = j * step;', step + '\n                    s1 = j * step;')
+        optimizer = optimizer.replace('violaDisQ = clearence - dist;', '')
         marker = 'smoothFactor = smoothingFactor;'
         if optimizer.count(marker) != 1:
             raise ValueError('Review upstream initial state setup')

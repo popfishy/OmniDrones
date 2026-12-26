@@ -70,7 +70,8 @@ def closest_segment_box(first, second, half):
 
 
 def cube_grid_contact(center, rotation, velocity, omega, nodes, node_velocity, edges,
-                      half, rope_radius, stiffness, damping, friction, max_force, entry_normal=None, spheres=None):
+                      half, rope_radius, stiffness, damping, friction, max_force, entry_normal=None, spheres=None,
+                      shared_nodes=False):
     first, second = (nodes[:, edges] - center[:, None, None]).unbind(2)
     fraction, local_normal, distance = closest_segment_box(first @ rotation, second @ rotation, half)
     if entry_normal is not None:
@@ -93,6 +94,11 @@ def cube_grid_contact(center, rotation, velocity, omega, nodes, node_velocity, e
     approach = (slip * normal).sum(dim=-1)
     depth = (rope_radius - distance).clamp_min(0)
     magnitude = (stiffness * depth + damping * approach).clamp(0., max_force) * (depth > 0.)
+    if shared_nodes:
+        endpoint = ((fraction <= 1e-6) | (fraction >= 1.-1e-6)) & (depth > 0.)
+        index = torch.where(fraction < .5, edges[:,0], edges[:,1])
+        counts = torch.zeros_like(nodes[...,0]).scatter_add_(1,index,endpoint.to(depth.dtype))
+        magnitude = magnitude / torch.where(endpoint,counts.gather(1,index),1.)
     tangent = slip - approach[..., None] * normal
     force = magnitude[..., None] * (normal + friction * tangent / tangent.norm(dim=-1, keepdim=True).clamp_min(.12))
     reaction = torch.zeros_like(nodes)

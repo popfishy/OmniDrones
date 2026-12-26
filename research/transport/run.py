@@ -150,6 +150,12 @@ def parse_args(argv=None):
 
 
 def main():
+    if any(arg == '--suite' or arg.startswith('--suite=') for arg in sys.argv[1:]):
+        from research.transport.gates import main as gate_main
+        return gate_main()
+    if any(arg == '--mode' or arg.startswith('--mode=') for arg in sys.argv[1:]):
+        from research.transport.pure import main as pure_main
+        return pure_main()
     args = parse_args()
     args.output.mkdir(exist_ok=True, parents=True)
     if shutil.disk_usage(args.output).free < 30 * 1024**3:
