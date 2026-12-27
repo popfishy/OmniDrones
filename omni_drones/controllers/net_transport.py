@@ -29,8 +29,12 @@ class TransportControl:
                                    -typed(env.cfg.sim.gravity), env.control_dt, env.load_acceleration,
                                    env.controller.pos_gain, env.controller.vel_gain, typed([70., 70., 18.]),
                                    typed([16., 16., 7.]), response=response)
-        self.predictive = method in ('predictive','separated','damped','sharing')
+        self.predictive = method in ('predictive','separated','damped','sharing','wrench')
         allocator = PredictiveAllocator if self.predictive else CornerAllocator
+        self.wrench = method == 'wrench' and getattr(env, 'loaded', False)
+        if self.wrench:
+            from omni_drones.controllers.net_indi import WrenchAllocator
+            allocator = WrenchAllocator
         limit = getattr(env,'allocation_limit',env.group.attachment_max_force * .90)
         self.allocator = allocator(env.formation, env.control_dt, limit)
         if method in ('coordinated','inverse','balanced') and hasattr(env,'transport_reference'):
@@ -75,6 +79,20 @@ class TransportControl:
         self.unsafe_attitude = torch.zeros_like(self.fallback)
         self.maximum_rate = self.residual.clone()
         self.minimum_vertical_axis = self.residual.clone().fill_(1.)
+        self.observer = None
+        mode = getattr(env.cfg.task, 'observer', 'none')
+        if mode != 'none':
+            from omni_drones.controllers.payload_observer import PayloadObserver
+            if method not in ('allocated', 'sharing', 'wrench') or not env.loaded:
+                raise ValueError('Payload observers require a loaded, allocated transport loop')
+            known = (env.payload_mass, env.half_payload, env.spheres) if mode == 'S1' else None
+            self.observer = PayloadObserver(mode, [case['id'] for case in env.payload_scenarios], self.flight,
+                                            env.group, env.max_episode_length, env.substeps,
+                                            getattr(env.cfg.task, 'sensor_stress', 'none'), known)
+            self.last_imu = torch.zeros_like(env.formation)
+            self.markers = torch.tensor([0, 5, 30, 35, 14, 15, 20, 21], device=env.device)
+            self.endpoint_offset = torch.zeros_like(env.formation)
+            self.endpoint_offset[..., 0] = env.group.rope_link_length * .25 + env.group.rope_link_radius
         self.reset = env._reset_idx
         env._reset_idx = self.reset_slots
         if method != 'lee':
@@ -102,6 +120,12 @@ class TransportControl:
         self.tether_reference = torch.stack((position, velocity, acceleration), dim=2)
 
     def reset_slots(self, slots):
+        if self.observer is not None:
+            if len(slots) != self.env.num_envs:
+                raise ValueError('Preloaded transport requires a synchronous reset')
+            self.observer.reset()
+            self.last_imu.zero_()
+            self.flight.nominal.copy_(self.env.load_acceleration)
         self.flight.reset(slots)
         self.allocator.reset(slots)
         for value in (self.corner_force, self.corner_estimate, self.residual, self.fallback, self.observed_mass,
@@ -117,8 +141,9 @@ class TransportControl:
         env = self.env
         if getattr(env, 'physics_tick', 0):
             self.check_attitude(env.drone.up, env.drone.vel_w[..., 3:])
-        thrust = env.drone.thrusts[..., 2]
         if self.method != 'lee':
+            thrust = (self.observer.rotor_force(env.motor_commands) if self.observer is not None
+                      else env.drone.thrusts[..., 2])
             self.flight.record(env.drone.up * thrust.sum(-1, keepdim=True), thrust @ self.flight.allocation[:3].T)
         else:
             self.flight.saturated.copy_(((env.motor_commands <= -1.) | (env.motor_commands >= 1.)).any(-1))
@@ -137,16 +162,36 @@ class TransportControl:
             drone = self.env.drone
             self.check_attitude(drone.up, drone.vel_w[..., 3:])
 
+    def sample_markers(self, position, velocity):
+        env = self.env
+        rope, rotation = env.group.rope_ends_view.get_world_poses(clone=False)
+        endpoint = rope + self.rotate(rotation, self.endpoint_offset)
+        nodes = env.group.net_nodes_view.get_world_poses(clone=False)[0][:, self.markers]
+        markers = torch.cat((position, torch.cat((endpoint, nodes), 1) - env.envs_positions[:, None]), 1)
+        acceleration = (velocity - self.last_imu) / env.control_dt
+        self.last_imu.copy_(velocity)
+        return self.observer.sample(markers, acceleration, env.command_position, env.conditioning)
+
     def command(self):
         env = self.env
         if env.resetting:
             return
         position, rotation, velocity, omega = env.drone.get_state()[..., :13].split((3, 4, 3, 3), -1)
         velocity = velocity - torch.linalg.cross(omega, self.rotate(rotation, env.carrier_com))
-        matrix = self.flight.observe(rotation, velocity, omega)
+        if self.observer is not None:
+            ready = self.sample_markers(position, velocity)
+            position, velocity = self.observer.position, self.observer.imu_velocity
+            matrix = self.flight.observe(rotation, velocity, omega)
+            self.observer.weigh(self.flight, env.conditioning, omega)
+            self.observer.compensate(self.flight, env.conditioning)
+            corners = self.observer.corners if ready else position
+            corner_vel = self.observer.corner_velocity if ready else velocity
+        else:
+            matrix = self.flight.observe(rotation, velocity, omega)
+            ready = hasattr(env.group, 'tip_state')
+            corners = env.group.net_nodes_view.get_world_poses(clone=False)[0][:, env.group.corner_indices] - env.envs_positions[:, None]
+            corner_vel = env.group.net_nodes_view.get_velocities(clone=False)[:, env.group.corner_indices, :3]
         self.check_attitude(matrix[..., 2], omega)
-        corners = env.group.net_nodes_view.get_world_poses(clone=False)[0][:, env.group.corner_indices] - env.envs_positions[:, None]
-        corner_vel = env.group.net_nodes_view.get_velocities(clone=False)[:, env.group.corner_indices, :3]
         carrier = env.cfg.task.carrier
         sway = (carrier.anti_sway_position_gain * (corners - position)
                 + carrier.anti_sway_velocity_gain * (corner_vel - velocity)
@@ -177,12 +222,20 @@ class TransportControl:
                     deviation -= deviation.mean(1,keepdim=True)
                     acceleration += (42*deviation[...,None]*normalize(extension,dim=-1)).clamp(-2.,2.)
                     acceleration[...,2] -= 55*(axial+.06*rate-.083).clamp(0.,.05)
-            if self.method in ('separated','damped','sharing'):
+            if self.method in ('separated','damped','sharing','wrench'):
                 from omni_drones.controllers.net_indi import separation_feedback
                 acceleration += separation_feedback(position,velocity)
-            if (self.predictive or self.method in ('allocated','coordinated','inverse','balanced')) and hasattr(env.group, 'tip_state'):
+            if (self.predictive or self.method in ('allocated','coordinated','inverse','balanced')) and ready:
                 acceleration += self.distribute(position, rotation, corners, acceleration)
                 desired_position = desired_position + self.corner_trim
+                if self.observer is not None and not env.conditioning:
+                    payload = env.payload if self.observer.mode == 'S3' else None
+                    height = self.observer.trim(self.previous_normal, env.transport_reference, payload)
+                    desired_position[..., 2] += height
+                    if getattr(env,'pickup',False) and self.observer.variant>=2:
+                        desired_velocity = desired_velocity.clone()
+                        desired_velocity[...,2] += self.observer.vertical_rate
+                        acceleration[...,2] += self.observer.vertical_acc
             env.motor_commands = self.flight.command(matrix, desired_position - position,
                                                      desired_velocity - velocity, acceleration, env.yaw)
             return
@@ -266,7 +319,15 @@ class TransportControl:
 
     def distribute(self, position, rotation, corners, acceleration):
         env = self.env
-        endpoint = env.group.tip_state[..., :3] - env.envs_positions[:, None]
+        if self.observer is not None:
+            endpoint = self.observer.endpoint
+            center, speed = self.observer.center, self.observer.velocity
+            relative, velocity = self.observer.extension, self.observer.extension_rate
+        else:
+            endpoint = env.group.tip_state[..., :3] - env.envs_positions[:, None]
+            center, speed = env.net_center, env.net_velocity
+            relative = env.group.relative_tip
+            velocity = env.group.tip_state[..., 9:12] - env.group.tip_state[..., 6:9]
         chord = position + self.rotate(rotation, self.tether_offset) - endpoint
         extension = chord.norm(dim=-1)
         direction = chord / extension.clamp_min(1e-5)[..., None]
@@ -277,11 +338,13 @@ class TransportControl:
         payload = (self.flight.force_bias[..., 2].sum(-1) * self.flight.mass / gravity[2]
                    - self.net_mass - 4 * self.rope_mass).clamp(0., .35)
         transport = hasattr(env, 'transport_reference')
-        if transport:
+        if self.observer is not None:
+            self.observed_mass.copy_(self.observer.mass)
+        elif transport:
             self.observed_mass.fill_(env.cfg.task.target.mass_kg if env.loaded else 0.)
         else:
             self.observed_mass.lerp_(torch.where(env.released, payload, 0.), .035)
-        arms = corners - env.net_center[:, None]
+        arms = corners - center[:, None]
         along = corners[:, 2] + corners[:, 3] - corners[:, 0] - corners[:, 1]
         across = corners[:, 1] + corners[:, 3] - corners[:, 0] - corners[:, 2]
         normal = normalize(torch.linalg.cross(along, across), dim=-1)
@@ -291,8 +354,8 @@ class TransportControl:
         self.previous_normal.copy_(normal)
         step = (env.progress_buf.long() + 1).clamp_max(env.max_episode_length)
         reference_position, reference_velocity, reference_acc = (env.transport_reference if transport else env._reference(step)).unbind(1)
-        tracking_acc = (1.5 * (reference_position - env.net_center)
-                        + 1.1 * (reference_velocity - env.net_velocity)).clamp(-1.2, 1.2)
+        tracking_acc = (1.5 * (reference_position - center)
+                        + 1.1 * (reference_velocity - speed)).clamp(-1.2, 1.2)
         desired = (gravity + reference_acc + tracking_acc) * (self.net_mass + self.observed_mass[:, None])
         bank = reference_acc.clone()
         bank[..., 2] = 0.
@@ -312,17 +375,18 @@ class TransportControl:
                 torch.cuda.synchronize(device)
             begin = time.perf_counter()
         planned = getattr(env, 'planned_force', None)
+        if self.observer is not None and planned is not None:
+            planned = planned * ((self.net_mass + self.observed_mass) / (self.net_mass + .2))[:, None, None]
         prior = planned.norm(dim=-1) if planned is not None else None
         if self.predictive and planned is not None:
             tangent = normalize(reference_velocity,dim=-1)
             braking = (reference_acc*tangent).sum(-1,keepdim=True)<0.
-            excess = ((env.net_velocity-reference_velocity)*tangent).sum(-1,keepdim=True).clamp_min(0.)
+            excess = ((speed-reference_velocity)*tangent).sum(-1,keepdim=True).clamp_min(0.)
             correction = tracking_acc - braking * tangent * excess.clamp_max(.6)
             desired = planned.sum(1)+correction*(self.net_mass+self.observed_mass[:,None])
             moment = torch.linalg.cross(arms,planned).sum(1) + self.attitude_feedback*torch.linalg.cross(normal,env.planned_normal)-.12*self.normal_rate
-            velocity = env.group.tip_state[...,9:12]-env.group.tip_state[...,6:9]
             target,residual,fallback,self.moment_error,self.prediction = self.allocator.forecast(
-                arms,direction,desired,moment,available,taut,prior,env.group.relative_tip,velocity)
+                arms,direction,desired,moment,available,taut,prior,relative,velocity)
         else:
             target, residual, fallback = self.allocator.solve(arms, direction, desired, moment, available, taut, prior)
         if self.profile:
@@ -340,24 +404,26 @@ class TransportControl:
         self.corner_force.copy_(target)
         self.residual.copy_(residual)
         self.fallback.copy_(fallback)
-        measured = (-env.group.coupling_force * direction).sum(-1)
+        measured = (-env.group.coupling_force * direction).sum(-1) if self.observer is None else (
+            (-self.observer.stiffness * relative - self.observer.damping * velocity) * direction).sum(-1)
         self.maximum_error.copy_((inferred - measured).abs().amax(-1))
         if transport:
             gain = (env.progress_buf * env.control_dt / .8).clamp_max(1.)
         else:
             gain = env.released * ((env.progress_buf * env.control_dt - env.first_contact) / .45).clamp(0., 1.)
         deviation = target - inferred
-        deviation -= deviation.mean(-1, keepdim=True)
-        margin = self.max_tip - .02 - env.group.relative_tip.norm(dim=-1)
+        common = deviation.mean(-1, keepdim=True)
+        deviation -= common
+        if self.wrench and planned is not None:
+            deviation += .25 * common.clamp(-.4, .4)
+        margin = self.max_tip - .02 - relative.norm(dim=-1)
         bounded = torch.minimum(deviation.clamp(-.8, .8), (margin * 12).clamp_min(-.8))
         adjust = self.share * bounded[..., None] * direction / self.flight.mass
         trim = .025 * max(0., self.share - 1.) * bounded[..., None] * direction * gain[:, None, None]
         self.corner_trim.lerp_(torch.where(fallback[:, None, None], 0., trim), .12)
         if self.tip_feedback:
-            relative = env.group.relative_tip
-            relative_velocity = env.group.tip_state[..., 9:12] - env.group.tip_state[..., 6:9]
             axial = -(relative * direction).sum(-1)
-            rate = -(relative_velocity * direction).sum(-1)
+            rate = -(velocity * direction).sum(-1)
             wanted = target / env.group.attachment_stiffness
             axial_error = (axial + .09 * rate - wanted).clamp(-.030, .055)
             lateral_error = relative + axial[..., None] * direction
@@ -371,9 +437,9 @@ class TransportControl:
             unload = 45.*excess[...,None]*direction
             if self.method=='damped':
                 from omni_drones.controllers.net_indi import stretch_damping
-                adjust += stretch_damping(env.group.relative_tip,velocity,direction)
-            if self.method=='sharing':
+                adjust += stretch_damping(relative,velocity,direction)
+            if self.method in ('sharing','wrench'):
                 from omni_drones.controllers.net_indi import share_extension
-                adjust += share_extension(env.group.relative_tip,velocity,direction,taut)
+                adjust += share_extension(relative,velocity,direction,taut)
             return (adjust-unload)*gain[:,None,None]
         return torch.where(fallback[:, None, None], 0., adjust * gain[:, None, None])

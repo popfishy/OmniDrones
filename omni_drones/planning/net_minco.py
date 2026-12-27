@@ -181,6 +181,7 @@ def turn_window_speeds(coeff, duration, centers=None):
         mid = (bounds[1:]+bounds[:-1])/2
         left = mid[[center-1 for center in centers]]+.2
         right = mid[list(centers)]-.2
+    right = torch.maximum(left,right)
     fractions = torch.linspace(0.,1.,21,dtype=duration.dtype)
     clock = torch.lerp(left[:,None],right[:,None],fractions)[...,None]
     clock = clock+torch.arange(-25,26,dtype=duration.dtype)*.008

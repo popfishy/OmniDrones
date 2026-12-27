@@ -1,14 +1,16 @@
-"""Free transport with an optional gravity-driven payload, without a pickup phase."""
+"""Empty, preloaded and continuous pickup flights with the open net."""
 
 import omni.usd
-from pxr import PhysxSchema, UsdGeom, UsdPhysics
+from pxr import Gf, PhysxSchema, UsdGeom, UsdPhysics
 import torch
 from tensordict import TensorDict
 
-from omni_drones.utils.torch import quaternion_to_rotation_matrix, quat_rotate
+from omni_drones.utils.torch import euler_to_quaternion, quaternion_to_rotation_matrix, quat_rotate
 from omni_drones.views import RigidPrimView
-from .cube_grid_contact import cube_grid_contact, closest_segment_box
+from .cube_grid_contact import (carrier_clearance, closest_segment_box, cube_grid_contact, payload_escape,
+                                payload_extent, payload_inertia, seat_on_segments)
 from .differential_airframe import calibrate_airframe, disable_rotor_joint_drives
+from .cube_capture_contract import release_update
 from .net_base import _NetBase
 
 
@@ -19,6 +21,10 @@ class NetTransport(_NetBase):
 
     def _design_scene(self):
         self.loaded = self.cfg.task.mode == 'loaded'
+        self.pickup = self.cfg.task.get('pickup',False)
+        self.payload_scenarios = self.cfg.task.get('payload_scenarios')
+        if self.payload_scenarios is not None and (not self.loaded or len(self.payload_scenarios) != self.num_envs):
+            raise ValueError('Expected one payload scenario per loaded environment')
         self._spawn_assembly(*self.cfg.task.origin)
         connector = self.cfg.task.attachment_profiles[self.cfg.task.attachment_profile]
         self.group.attachment_stiffness = connector.stiffness
@@ -36,6 +42,9 @@ class NetTransport(_NetBase):
             cube = UsdGeom.Cube.Define(stage, self.template_env_ns + '/Payload')
             cube.CreateSizeAttr(target.side_m)
             cube.AddTranslateOp().Set(tuple(target.position_m))
+            if self.payload_scenarios is not None:
+                cube.AddOrientOp().Set(Gf.Quatf(1.))
+                cube.AddScaleOp().Set(Gf.Vec3f(1.))
             cube.CreateDisplayColorAttr([(1., .45, .08)])
             prim = cube.GetPrim()
             UsdPhysics.CollisionAPI.Apply(prim)
@@ -48,6 +57,8 @@ class NetTransport(_NetBase):
             body.CreateSleepThresholdAttr(0.)
             body.CreateLinearDampingAttr(0.)
             body.CreateAngularDampingAttr(0.)
+            if self.payload_scenarios is not None:
+                body.CreateEnableGyroscopicForcesAttr().Set(True)
 
     def _post_clone(self):
         super()._post_clone()
@@ -66,6 +77,22 @@ class NetTransport(_NetBase):
             payload = stage.GetPrimAtPath(path + '/Payload')
             assert bool(payload) == self.loaded
             if self.loaded:
+                if self.payload_scenarios is not None:
+                    case = self.payload_scenarios[index]
+                    dimensions = case['dimensions']
+                    diagonal = payload_inertia(case)
+                    if case['shape'] == 'sphere':
+                        payload.SetTypeName('Sphere')
+                        UsdGeom.Sphere(payload).CreateRadiusAttr(dimensions[0] / 2)
+                        scale = Gf.Vec3f(1.)
+                    else:
+                        payload.SetTypeName('Cube')
+                        UsdGeom.Cube(payload).CreateSizeAttr(1.)
+                        scale = Gf.Vec3f(*dimensions)
+                    payload.GetAttribute('xformOp:scale').Set(scale)
+                    properties = UsdPhysics.MassAPI(payload)
+                    properties.CreateMassAttr(case['mass_kg'])
+                    properties.CreateDiagonalInertiaAttr(Gf.Vec3f(*diagonal))
                 pairs = UsdPhysics.FilteredPairsAPI.Apply(payload).CreateFilteredPairsRel()
                 net = stage.GetPrimAtPath(f'{path}/{self.group.name}_{int(index > 0)}/net')
                 for child in net.GetChildren():
@@ -74,6 +101,7 @@ class NetTransport(_NetBase):
 
     def __init__(self, cfg):
         self.shared_nodes = False
+        self.contact_model = 'legacy'
         self.drone_envelope_radius_m = cfg.task.suspended_differential.envelope_radius_m
         super().__init__(cfg, headless=True)
         self.substeps = round(self.control_dt / self.dt)
@@ -97,6 +125,8 @@ class NetTransport(_NetBase):
         self.transport_reference[:, 0] = self.start
         self.ready_tick = 500
         self.payload_offset = torch.zeros_like(self.start)
+        self.payload_escape = self.contact.new_zeros((self.num_envs, 2))
+        self.payload_clearance = self.start.new_zeros(self.num_envs)
         self.force = torch.zeros_like(self.start)
         self.depth = self.force[:, 0].clone()
         self.support = self.contact.clone()
@@ -110,8 +140,28 @@ class NetTransport(_NetBase):
             self.cube.initialize()
             self.rotation = self.cube.get_world_poses(clone=True)[1]
             mass = cfg.task.target.mass_kg
-            torch.testing.assert_close(self.cube.get_masses(), torch.full_like(self.cube.get_masses(), mass))
-            self.load_acceleration[..., 2] += mass * abs(cfg.sim.gravity[2]) / (4 * self.controller.mass)
+            self.payload_mass = self.start.new_full((self.num_envs,), mass)
+            self.half_payload = cfg.task.target.side_m / 2
+            self.spheres = None
+            if self.payload_scenarios is not None:
+                tensor = self.start.new_tensor
+                cases = self.payload_scenarios
+                self.payload_mass = tensor([case['mass_kg'] for case in cases])
+                self.half_payload = tensor([list(case['dimensions']) for case in cases])[:, None] / 2
+                self.spheres = tensor([case['shape'] == 'sphere' for case in cases]).bool()[:, None]
+                self.payload_offset[:, :2] = tensor([list(case['offset']) for case in cases])
+                self.rotation = euler_to_quaternion(tensor([list(case['rpy']) for case in cases]))
+                diagonal = tensor([payload_inertia(case) for case in cases])
+                torch.testing.assert_close(self.cube.get_inertias().reshape(-1, 3, 3), diagonal.diag_embed(), atol=1e-7, rtol=0.)
+                mass = .2
+            torch.testing.assert_close(self.cube.get_masses().flatten(), self.payload_mass, atol=1e-6, rtol=0.)
+            if self.pickup:
+                self.target_center = tensor([list(case['center']) for case in cases])
+                self.released = self.support.clone()
+                self.hard_stop = self.support.clone()
+                self.compensation = -self.payload_mass[:,None]*tensor(cfg.sim.gravity)
+            else:
+                self.load_acceleration[..., 2] += mass * abs(cfg.sim.gravity[2]) / (4 * self.controller.mass)
 
     def _sample_starts(self, ids):
         return self.start[ids, :2]
@@ -129,19 +179,45 @@ class NetTransport(_NetBase):
         if hasattr(self,'planned_force'):
             self.planned_force[ids] = 0.
         for value in (self.progress_buf, self.fail, self.force, self.depth, self.normal_memory, self.support, self.peaks,
-                      self.feedforward, self.motor_commands):
+                      self.feedforward, self.motor_commands, self.payload_escape, self.payload_clearance):
             value[ids] = 0
         if self.loaded:
             pos = self.envs_positions[ids] + self.start.new_tensor([0., 0., .2])
+            if self.spheres is not None:
+                rotation = quaternion_to_rotation_matrix(self.rotation[ids])
+                pos[:, 2] = payload_extent(rotation, self.half_payload[ids], self.spheres[ids])[:, 2] + .005
+            if self.pickup:
+                self.released[ids] = self.hard_stop[ids] = False
+                pos = self.envs_positions[ids] + self.target_center[ids]
             self.cube.set_world_poses(pos, self.rotation[ids], ids)
             self.cube.set_velocities(pos.new_zeros((len(ids), 6)), ids)
         super()._reset_idx(ids)
         self.resetting = False
 
     def seat_payload(self):
+        if self.pickup:
+            raise RuntimeError('Pickup must not reposition the suspended object')
         nodes = self.group.net_nodes_view.get_world_poses(clone=True)[0]
-        pos = nodes.mean(1) + self.payload_offset
         rotation = quaternion_to_rotation_matrix(self.rotation)
+        if self.spheres is None:
+            pos, clearance = self._seat_cube(nodes, rotation)
+        else:
+            pos, clearance = seat_on_segments(nodes, self.net_edges, self.payload_offset, rotation,
+                                              self.half_payload, self.spheres, self.cfg.task.target.net_line_radius_m)
+        if not torch.isfinite(clearance).all() or clearance.abs().max() > .0002:
+            raise RuntimeError(f'Invalid initial payload clearance: {clearance.tolist()}')
+        self.payload_clearance.copy_(clearance)
+        self.cube.set_world_poses(pos, self.rotation)
+        self.cube.set_velocities(pos.new_zeros((self.num_envs, 6)))
+        self.normal_memory.zero_()
+        self.progress_buf.zero_()
+        self.conditioning = False
+        torch.testing.assert_close(self.cube.get_world_poses()[0], pos, rtol=0., atol=.0002)
+        torch.testing.assert_close(quaternion_to_rotation_matrix(self.cube.get_world_poses()[1]),rotation,rtol=0.,atol=.0002)
+        return self._compute_state_and_obs()
+
+    def _seat_cube(self, nodes, rotation):
+        pos = nodes.mean(1) + self.payload_offset
         def distance_to_box():
             first, second = (nodes[:, self.net_edges] - pos[:, None, None]).unbind(2)
             return closest_segment_box(first @ rotation, second @ rotation, .2)[2].amin(1)
@@ -154,17 +230,7 @@ class NetTransport(_NetBase):
             high = torch.where(clear, pos[:, 2], high)
             low = torch.where(clear, low, pos[:, 2])
         pos[:, 2] = high
-        clearance = distance_to_box()-self.cfg.task.target.net_line_radius_m
-        if clearance.abs().max()>.0002:
-            raise RuntimeError(f'Invalid initial payload clearance: {clearance.tolist()}')
-        self.cube.set_world_poses(pos, self.rotation)
-        self.cube.set_velocities(pos.new_zeros((self.num_envs, 6)))
-        self.normal_memory.zero_()
-        self.progress_buf.zero_()
-        self.conditioning = False
-        torch.testing.assert_close(self.cube.get_world_poses()[0], pos, rtol=0., atol=.0002)
-        torch.testing.assert_close(quaternion_to_rotation_matrix(self.cube.get_world_poses()[1]),rotation,rtol=0.,atol=.0002)
-        return self._compute_state_and_obs()
+        return pos, distance_to_box()-self.cfg.task.target.net_line_radius_m
 
     def _reset(self, tensordict=None, **kwargs):
         ids = torch.arange(self.num_envs, device=self.device) if tensordict is None else tensordict['_reset'].flatten().nonzero().flatten()
@@ -182,23 +248,52 @@ class NetTransport(_NetBase):
 
     def _apply_payload_forces(self):
         reaction = None
-        if self.loaded and not self.conditioning:
+        if self.loaded and (self.pickup or not self.conditioning):
             cfg = self.cfg.task.target
             center, quat = self.cube.get_world_poses(clone=False)
             velocity, omega = self.cube.get_velocities(clone=False).split(3, -1)
             nodes = self.group.net_nodes_view.get_world_poses(clone=False)[0]
             speeds = self.group.net_nodes_view.get_velocities(clone=False)[..., :3]
+            rotation = quaternion_to_rotation_matrix(quat)
             self.force, torque, reaction, depth, upward = cube_grid_contact(
-                center, quaternion_to_rotation_matrix(quat), velocity, omega, nodes, speeds, self.net_edges,
-                cfg.side_m / 2, cfg.net_line_radius_m, cfg.contact_stiffness_n_m, cfg.contact_damping_n_s_m,
-                cfg.friction, cfg.contact_max_force_n, self.normal_memory,shared_nodes=self.shared_nodes)
+                center, rotation, velocity, omega, nodes, speeds, self.net_edges,
+                self.half_payload, cfg.net_line_radius_m, cfg.contact_stiffness_n_m, cfg.contact_damping_n_s_m,
+                cfg.friction, cfg.contact_max_force_n, self.normal_memory, self.spheres, shared_nodes=self.shared_nodes,
+                contact_model=self.contact_model)
+            if self.pickup:
+                depth = torch.where(self.hard_stop,0.,depth)
             self.depth = torch.maximum(self.depth, depth)
-            if not (torch.isfinite(self.force).all() & torch.isfinite(depth).all() & (depth <= .045).all()):
+            if not (torch.isfinite(self.force).all() & torch.isfinite(depth).all()):
+                raise RuntimeError('Non-finite contact')
+            if self.pickup:
+                self.hard_stop |= depth > .045
+                if self.enable_viewport and self.hard_stop.any():
+                    raise RuntimeError('Contact hard stop during recording')
+                first = release_update(self.released,self.force,~self.hard_stop,.04)
+                applied = self.released & ~self.hard_stop
+                self.force = torch.where(applied[:,None],self.force,0.)
+                torque = torch.where(applied[:,None],torque,0.)
+                reaction = torch.where(applied[:,None,None],reaction,0.)
+                self.fail[:,6] |= self.hard_stop
+            elif (depth > .045).any():
                 raise RuntimeError(f'Contact hard stop: {depth.tolist()} at {self.progress_buf.tolist()}')
             self.support = upward & (self.force[:, 2] >= cfg.support_threshold_n)
-            self.contact_samples.append(torch.stack((self.force[:,2],upward,self.spacing,depth),dim=-1))
-            self.fail[:, 7] |= (self.progress_buf >= self.ready_tick) & ~self.support
-            self.cube.apply_forces_and_torques_at_pos(forces=self.force, torques=torque, is_global=True)
+            if self.spheres is not None:
+                extent = payload_extent(rotation, self.half_payload, self.spheres)
+                escaped = payload_escape(center, extent, nodes, depth, cfg.net_line_radius_m)
+                self.payload_escape |= escaped & self.released[:,None] if self.pickup else escaped
+                self.fail[:, 7] |= self.payload_escape.any(1)
+            applied_force = self.force
+            if self.pickup:
+                compensation = self.compensation*(~self.released[:,None])
+                applied_force = self.force + compensation
+                self.contact_samples.append(torch.cat((self.force,depth[:,None],self.support[:,None],first[:,None],
+                    speeds.mean(1),nodes.mean(1)-self.envs_positions,center-self.envs_positions,velocity,
+                    compensation[:,2:],self.hard_stop[:,None],self.payload_escape,torque),dim=1))
+            else:
+                self.contact_samples.append(torch.stack((self.force[:,2],upward,self.spacing,depth),dim=-1))
+                self.fail[:, 7] |= (self.progress_buf >= self.ready_tick) & ~self.support
+            self.cube.apply_forces_and_torques_at_pos(forces=applied_force, torques=torque, is_global=True)
         self.group.apply_net_forces(external_node_forces=reaction)
 
     def _pre_sim_step(self, tensordict):
@@ -240,16 +335,21 @@ class NetTransport(_NetBase):
         self.spacing = (self.drone.pos[:, (0, 0, 0, 1, 1, 2)] - self.drone.pos[:, (1, 2, 3, 2, 3, 3)]).norm(dim=-1).amin(1)
         bounds = ((minimum[..., 2].amin(1) < .12) | (maximum[..., 2].amax(1) > self.cfg.task.ceiling_m)
                   | (minimum[..., :2] < -self.field).any((1, 2)) | (maximum[..., :2] > self.field).any((1, 2)))
-        if self.loaded and not self.conditioning:
+        if self.loaded and (self.pickup or not self.conditioning):
             center, quat = self.cube.get_world_poses(clone=False)
             self.payload = center - self.envs_positions
             self.velocity = self.cube.get_velocities(clone=False)[:, :3]
             matrix = quaternion_to_rotation_matrix(quat)
-            extent = matrix.abs().sum(-1) * .2
+            local = (self.drone.pos - self.payload[:, None]) @ matrix
+            if self.spheres is None:
+                extent = matrix.abs().sum(-1) * self.half_payload
+                clearance = (local.abs() - self.half_payload).clamp_min(0.).norm(dim=-1)
+            else:
+                extent = payload_extent(matrix, self.half_payload, self.spheres)
+                clearance = carrier_clearance(local, self.half_payload, self.spheres)
             bounds |= ((self.payload[:, 2] <= extent[:, 2]) | (self.payload[:, 2] + extent[:, 2] >= self.cfg.task.ceiling_m)
                        | ((self.payload[:, :2].abs() + extent[:, :2]) >= self.field).any(-1))
-            local = (self.drone.pos - self.payload[:, None]) @ matrix
-            self.fail[:, 5] |= (local.abs() - .2).clamp_min(0.).norm(dim=-1).amin(1) < self.drone_envelope_radius_m
+            self.fail[:, 5] |= clearance.amin(1) < self.drone_envelope_radius_m
         else:
             self.payload, self.velocity = self.net_center, self.net_velocity
         self.fail[:, 2:5] |= torch.stack((self.spacing < .6, bounds, (net_speed > 12.) | (drone_speed > 8.)),dim=1)

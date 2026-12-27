@@ -69,11 +69,70 @@ def closest_segment_box(first, second, half):
     return fraction, normal, signed_distance
 
 
+CONTACT_MERGE_SIGMA = .006
+CONTACT_ACTIVATION_DEPTH = .0015
+
+
+def closest_box_exact(first, second, half):
+    half = torch.as_tensor(half, dtype=first.dtype, device=first.device).expand_as(first)
+    span = second - first
+    span = torch.where(span.abs() < 1.e-14, 0., span)
+    safe = torch.where(span == 0., 1., span)
+    ends = torch.zeros_like(first[..., :1])
+    knots = torch.cat((ends, 1. + ends, (-half-first)/safe, (half-first)/safe), -1).clamp(0., 1.).sort(-1).values
+    lo, hi = knots[..., :-1], knots[..., 1:]
+    pm = first[..., None, :] + span[..., None, :] * ((.5 * (lo + hi))[..., None])
+    sgn = torch.where(pm > 0., 1., -1.).to(first.dtype)
+    limits = half.unsqueeze(-2)
+    is_out = (pm.abs() > limits).to(first.dtype)
+    offset = (first[..., None, :] - sgn * limits) * is_out
+    slope = span[..., None, :] * is_out
+    denom = slope.square().sum(-1)
+    t_opt = torch.where(denom > 1e-20,
+                        (-(offset * slope).sum(-1) / denom.clamp_min(1e-20)).clamp(lo, hi), lo)
+    left, right = (0, 0, 1), (1, 2, 2)
+    shift = half[..., left] - half[..., right]
+    diff = first[..., right] - first[..., left]
+    total = -first[..., right] - first[..., left]
+    delta = span[..., left] - span[..., right]
+    summed = span[..., left] + span[..., right]
+    numerator = torch.cat((diff+shift, total+shift, diff-shift, total-shift, -first), -1)
+    denominator = torch.cat((delta, summed, delta, summed, span), -1)
+    switches = numerator / torch.where(denominator.abs() < 1e-20, 1., denominator)
+    cands = torch.cat((knots, t_opt, switches.clamp(0., 1.)), -1)
+    points = first[..., None, :] + span[..., None, :] * cands[..., None]
+    excess = points.abs() - limits
+    sd = excess.clamp_min(0.).norm(dim=-1) + excess.amax(-1).clamp_max(0.)
+    best = sd.argmin(dim=-1, keepdim=True)
+    fraction = cands.gather(-1, best).squeeze(-1)
+    point = first + span * fraction[..., None]
+    nearest = point.clamp(-half, half)
+    difference = point - nearest
+    distance = difference.norm(dim=-1, keepdim=True)
+    excess = point.abs() - half
+    axis = (excess >= excess.amax(-1, keepdim=True) - 1e-7).to(torch.int64).argmax(-1, keepdim=True)
+    one = torch.ones_like(point[..., :1])
+    face = torch.zeros_like(point).scatter(-1, axis, torch.where(point.gather(-1, axis) < 0., -one, one))
+    normal = torch.where(distance > 1e-12, difference / distance.clamp_min(1e-12), face)
+    return fraction, normal, excess.clamp_min(0.).norm(dim=-1) + excess.amax(-1).clamp_max(0.)
+
+
+def sphere_distance(first, second, radius):
+    span = second - first
+    fraction = (-(span * first).sum(-1) / span.square().sum(-1).clamp_min(1e-20)).clamp(0., 1.)
+    radial = first.lerp(second, fraction[..., None])
+    length = radial.norm(dim=-1)
+    return fraction, -radial / length[..., None].clamp_min(1e-12), length - radius
+
+
 def cube_grid_contact(center, rotation, velocity, omega, nodes, node_velocity, edges,
                       half, rope_radius, stiffness, damping, friction, max_force, entry_normal=None, spheres=None,
-                      shared_nodes=False):
+                      shared_nodes=False, contact_model='legacy'):
     first, second = (nodes[:, edges] - center[:, None, None]).unbind(2)
-    fraction, local_normal, distance = closest_segment_box(first @ rotation, second @ rotation, half)
+    if contact_model == 'smooth':
+        fraction, local_normal, distance = closest_box_exact(first @ rotation, second @ rotation, half)
+    else:
+        fraction, local_normal, distance = closest_segment_box(first @ rotation, second @ rotation, half)
     if entry_normal is not None:
         tangent_contact = (distance >= 0.) & (distance < rope_radius)
         retained = (distance < 0.) & entry_normal.any(dim=-1)
@@ -81,28 +140,90 @@ def cube_grid_contact(center, rotation, velocity, omega, nodes, node_velocity, e
         entry_normal.copy_(torch.where((tangent_contact | retained | (distance < 0.))[..., None], local_normal, 0.))
     normal = -local_normal @ rotation.transpose(-1, -2)
     if spheres is not None:
-        span = second - first
-        radial_fraction = (-(span * first).sum(-1) / span.square().sum(-1).clamp_min(1e-20)).clamp(0., 1.)
-        radial = first.lerp(second, radial_fraction[..., None])
-        length = radial.norm(dim=-1)
+        radial_fraction, radial_normal, radial_distance = sphere_distance(first, second, half[..., 0])
         fraction = torch.where(spheres, radial_fraction, fraction)
-        normal = torch.where(spheres[..., None], -radial / length[..., None].clamp_min(1e-12), normal)
-        distance = torch.where(spheres, length - half[..., 0], distance)
+        normal = torch.where(spheres[..., None], radial_normal, normal)
+        distance = torch.where(spheres, radial_distance, distance)
+        if entry_normal is not None:
+            entry_normal.masked_fill_(spheres[..., None], 0.)
     arm = first.lerp(second, fraction[..., None])
     speed_first, speed_second = node_velocity[:, edges].unbind(2)
     slip = speed_first.lerp(speed_second, fraction[..., None]) - velocity[:, None] - torch.linalg.cross(omega[:, None], arm)
     approach = (slip * normal).sum(dim=-1)
     depth = (rope_radius - distance).clamp_min(0)
     magnitude = (stiffness * depth + damping * approach).clamp(0., max_force) * (depth > 0.)
-    if shared_nodes:
+    tangent = slip - approach[..., None] * normal
+    direction = normal + friction * tangent / tangent.norm(dim=-1, keepdim=True).clamp_min(.12)
+    activation = (depth > 0.).to(depth.dtype)
+    if contact_model == 'smooth':
+        phase = (depth / CONTACT_ACTIVATION_DEPTH).clamp(0., 1.)
+        activation = phase * phase * (3. - 2. * phase)
+        magnitude = (stiffness * depth + damping * activation * approach).clamp(0., max_force)
+        pairwise = (arm[:, :, None] - arm[:, None, :]).square().sum(-1)
+        kernel = torch.exp(-pairwise / (2. * CONTACT_MERGE_SIGMA**2))
+        weight = activation / (kernel * activation[:, None, :]).sum(-1).clamp_min(1.)
+        magnitude = magnitude * weight
+    elif shared_nodes:
         endpoint = ((fraction <= 1e-6) | (fraction >= 1.-1e-6)) & (depth > 0.)
         index = torch.where(fraction < .5, edges[:,0], edges[:,1])
         counts = torch.zeros_like(nodes[...,0]).scatter_add_(1,index,endpoint.to(depth.dtype))
         magnitude = magnitude / torch.where(endpoint,counts.gather(1,index),1.)
-    tangent = slip - approach[..., None] * normal
-    force = magnitude[..., None] * (normal + friction * tangent / tangent.norm(dim=-1, keepdim=True).clamp_min(.12))
+    force = magnitude[..., None] * direction
     reaction = torch.zeros_like(nodes)
     reaction.index_add_(1, edges[:, 0], -force * (1 - fraction[..., None]))
     reaction.index_add_(1, edges[:, 1], -force * fraction[..., None])
-    upward = ((normal[..., 2] > .2) & (arm[..., 2] < 0.) & (magnitude > 0.)).any(dim=1)
+    active = (magnitude > 0.) & (activation > 1e-3)
+    upward = ((normal[..., 2] > .2) & (arm[..., 2] < 0.) & active).any(dim=1)
     return force.sum(1), torch.linalg.cross(arm, force).sum(1), reaction, depth.amax(1), upward
+
+
+def payload_inertia(case):
+    dimensions = case['dimensions']
+    shape = case['shape']
+    mass = case['mass_kg']
+    if (shape not in ('cube', 'box', 'sphere') or len(dimensions) != 3 or min(dimensions) <= 0.
+            or mass <= 0. or (shape != 'box' and max(dimensions) != min(dimensions))):
+        raise ValueError('Invalid solid payload')
+    if shape == 'sphere':
+        return (mass * dimensions[0]**2 / 10.,) * 3
+    squares = [side**2 for side in dimensions]
+    return tuple(mass * (sum(squares) - square) / 12. for square in squares)
+
+
+def payload_extent(rotation, half, spheres):
+    return torch.where(spheres, half[:, 0], (rotation.abs() * half).sum(-1))
+
+
+def carrier_clearance(local, half, spheres):
+    boxes = (local.abs() - half).clamp_min(0.).norm(dim=-1)
+    return torch.where(spheres, local.norm(dim=-1) - half[..., 0], boxes)
+
+
+def payload_escape(center, extent, nodes, depth, radius):
+    low, high = center - extent, center + extent
+    lower, upper = nodes.amin(1), nodes.amax(1)
+    outside = ((low[:, :2] > upper[:, :2] + radius) | (high[:, :2] < lower[:, :2] - radius)).any(1)
+    below = high[:, 2] < lower[:, 2] - radius
+    side = outside & (high[:, 2] < upper[:, 2] - radius)
+    return (depth <= 0.)[:, None] & torch.stack((below, side), -1)
+
+
+def seat_on_segments(nodes, edges, offset, rotation, half, spheres, radius):
+    position = nodes.mean(1) + offset
+    ends = nodes[:, edges]
+
+    def clearance():
+        first, second = (ends - position[:, None, None]).unbind(2)
+        boxes = closest_box_exact(first @ rotation, second @ rotation, half)[2]
+        balls = sphere_distance(first, second, half[..., 0])[2]
+        return torch.where(spheres, balls, boxes).amin(1) - radius
+
+    low = nodes[..., 2].amin(1)
+    high = nodes[..., 2].amax(1) + payload_extent(rotation, half, spheres)[:, 2] + radius
+    for _ in range(20):
+        position[:, 2] = (low + high) / 2
+        clear = clearance() > 0.
+        high = torch.where(clear, position[:, 2], high)
+        low = torch.where(clear, low, position[:, 2])
+    position[:, 2] = high
+    return position, clearance()

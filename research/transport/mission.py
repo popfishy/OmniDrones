@@ -174,11 +174,18 @@ def tables(plan,args,seconds):
     return commands,path,forces
 
 
-def score(trace,plan,args,slot=0):
+def score(trace,plan,args,slot=0,support=None):
     duration = plan['durations'].sum()
     end = 625+int(np.ceil(duration/.008))
     failed = np.flatnonzero(trace[:,30:39].any(1))
     valid_until = failed[0] if len(failed) else len(trace)
+    extra = {}
+    if getattr(args,'rate_limited',False):
+        slew = abs(np.diff(trace[:,216:220],axis=0)).max(axis=1)/.008
+        excess = np.flatnonzero(slew>18.001)
+        extra.update(peak_slew_n_s=float(slew.max()),first_slew=int(excess[0]+2) if len(excess) else 0)
+        if len(excess):
+            valid_until = min(valid_until,excess[0]+1)
     motion = trace[624:min(end,valid_until)]
     seconds = np.arange(end-624)*.008
     states = sample(plan['coeff'],plan['durations'],seconds)[:,:,:3]
@@ -213,7 +220,8 @@ def score(trace,plan,args,slot=0):
             windows.append([int(start),float(speed[start:start+51].mean()),float(normal[start:start+51].mean())])
         else:
             windows.append([int(start),None,None])
-    goal_speed,goal_acc = LEVELS[args.level]
+    diagnostic = getattr(args,'diagnostic_level',None)
+    goal_speed,goal_acc = LEVELS[args.level if diagnostic is None else diagnostic]
     difficulty = all(vel is not None and vel>=.9*goal_speed and acc>=.9*goal_acc for _,vel,acc in windows)
     if args.route=='brake-line':
         middle = len(reference)//2
@@ -224,26 +232,39 @@ def score(trace,plan,args,slot=0):
     checkpoints = reference[np.searchsorted(arc,np.r_[np.arange(.2,arc[-1],.2),arc[-1]])]
     reached = progress(trace[624:valid_until],checkpoints,loaded)
     ready = trace[500:625]
+    mass = getattr(args,'payload_mass',.2)
+    if getattr(args,'payload_scenarios',None):
+        mass = args.payload_scenarios[slot]['mass_kg']
     stable = (valid_until>=625 and np.mean(norm(ready[:,:3]-ready[:,39:42])**2)<=.01 and np.mean(norm(ready[:,3:6])**2)<=.15**2
-              and (not loaded or (norm(ready[:,6:8]-ready[:,:2]).max()<=.10 and abs(ready[:,17].mean()/(9.81*getattr(args,'payload_mass',.2))-1)<=.05)))
+              and (not loaded or (norm(ready[:,6:8]-ready[:,:2]).max()<=.10 and abs(ready[:,17].mean()/(9.81*mass)-1)<=.05)))
     tail = trace[-64:]
     settled = (len(trace)>=end+250 and norm(tail[:,:3]-tail[:,39:42]).max()<=.30 and norm(tail[:,3:6]).max()<=.30
                and tail[:,14].min()>=np.cos(np.deg2rad(12)) and norm(tail[:,9:12]-tail[:,3:6]).max()<=.35)
     recovery = valid_until>=end+250 and settled
     delivered = settled and (not loaded or (not trace[:,37].any() and
                 norm(tail[:,6:9]-tail[:,39:42]+[0.,0.,.187]).max()<=.30))
+    tail_supported = not loaded or (tail[:,17]>=.10).all()
+    if loaded and support is not None:
+        tail_samples = support[-64*(8//args.ms):]
+        tail_supported = (tail_samples[:,0]>=.10).all() and tail_samples[:,1].all()
+    arrived = settled and tail_supported and (not loaded or norm(tail[:,6:9]-tail[:,39:42]+[0.,0.,.187]).max()<=.30)
+    full_reached = progress(trace[624:],checkpoints,loaded)
+    arrived = arrived and full_reached==len(checkpoints)
     passed = stable and recovery and reached==len(checkpoints) and difficulty and not trace[:,30:39].any()
-    extra = {}
+    passed = passed and not extra.get('first_slew')
     if 'corridor' in plan:
         common = plan['corridor'].copy()
         if (args.base+slot)%2:
             common[:,1] *= -1
         common = common@rotation(args,slot)+trace[0,39:42]
         count = progress(trace[624:valid_until],common,loaded)
-        extra = dict(original_passed=int(passed),common_reached=count,common_required=len(common))
+        full_common = progress(trace[624:],common,loaded)
+        arrived = arrived and full_common==len(common)
+        extra.update(original_passed=int(passed),common_reached=count,common_required=len(common),full_common=full_common)
         passed = passed and count==len(common)
     rms = float(np.sqrt(np.mean(error**2))) if len(error) else None
-    return dict(passed=int(passed),delivered=int(delivered),rms=rms if valid_until>=end else None,ready=int(stable),recovered=int(recovery),
+    return dict(passed=int(passed),delivered=int(delivered),arrived=int(arrived),full_reached=full_reached,
+                rms=rms if valid_until>=end else None,ready=int(stable),recovered=int(recovery),
                 prefix_rms=rms,valid_check_seconds=len(error)*.008,
                 reached=reached,required=len(checkpoints),difficulty=int(difficulty),windows=windows,
                 peak_speed=float(speed.max(initial=0.)),peak_acc=float(norm(acceleration).max(initial=0.)),

@@ -1,6 +1,7 @@
 #include <Eigen/Dense>
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <cmath>
 
 using Vec = Eigen::Vector3d;
@@ -17,6 +18,9 @@ struct Box {
     Vec center, velocity, spin, force, moment;
     Mat rotation;
     double depth;
+    std::array<Vec, 60> entry;
+    Vec half = Vec::Constant(.2);
+    bool sphere = false, upward = false;
 
     void contact(int first, int second, const Field &nodes, const Field &speeds, Field &forces,
                  std::array<bool,36> *shared) {
@@ -88,6 +92,180 @@ struct Box {
     }
 };
 
+
+constexpr double mergeSigma = .006, activationDepth = .0015;
+
+struct ContactItem {
+    bool active = false;
+    double fraction = 0., activation = 0., depth = 0.;
+    Vec arm = Vec::Zero(), load = Vec::Zero();
+};
+
+static double closestBox(const Vec &origin, const Vec &span, const Vec &half, double &fraction) {
+    std::array<double, 8> knots{0., 1.};
+    for (int axis = 0; axis < 3; ++axis) {
+        double divisor = span[axis] == 0. ? 1. : span[axis];
+        knots[2 + 2 * axis] = std::clamp((-half[axis] - origin[axis]) / divisor, 0., 1.);
+        knots[3 + 2 * axis] = std::clamp((half[axis] - origin[axis]) / divisor, 0., 1.);
+    }
+    std::sort(knots.begin(), knots.end());
+    double best = 1e18;
+    auto test = [&](double candidate) {
+        Vec excess = (origin + candidate * span).cwiseAbs() - half;
+        double distance = excess.cwiseMax(0.).norm() + std::min(0., excess.maxCoeff());
+        if (distance < best) {
+            best = distance;
+            fraction = candidate;
+        }
+    };
+    for (double time : knots) test(time);
+    for (int index = 1; index < 8; ++index) {
+        double lower = knots[index - 1], upper = knots[index];
+        if (lower == upper) continue;
+        Vec point = origin + span * (.5 * (lower + upper));
+        Vec nearest = point.cwiseMax(-half).cwiseMin(half);
+        Vec slope = (point.cwiseAbs().array() > half.array()).select(span, Vec::Zero());
+        if (slope.squaredNorm() > 1e-20)
+            test(std::clamp(slope.dot(nearest - origin) / slope.squaredNorm(), lower, upper));
+    }
+    if (best > 0.) return best;
+    for (double side : {1., -1.}) {
+        for (double sign : {1., -1.}) {
+            for (int axis = 0; axis < 3; ++axis) {
+                for (int other = axis + 1; other < 3; ++other) {
+                    double rate = span[axis] - sign * span[other];
+                    double offset = sign * origin[other] - origin[axis] + side * (half[axis] - half[other]);
+                    if (std::abs(rate) > 1e-20) test(std::clamp(offset / rate, 0., 1.));
+                }
+            }
+        }
+    }
+    for (int axis = 0; axis < 3; ++axis)
+        if (std::abs(span[axis]) > 1e-20) test(std::clamp(-origin[axis] / span[axis], 0., 1.));
+    return best;
+}
+
+static ContactItem measureSmooth(Box &box, int edge, int first, int second, const Field &nodes, const Field &speeds) {
+    ContactItem item;
+    Vec origin = box.rotation.transpose() * (nodes.col(first) - box.center);
+    Vec span = box.rotation.transpose() * (nodes.col(second) - nodes.col(first));
+    span = (span.array().abs() < 1.e-14).select(Vec::Zero(), span);
+    Vec extent = box.half.array() + .012;
+    Vec &entry = box.entry[edge];
+    if ((origin.cwiseMin(origin + span).array() > extent.array()).any() ||
+        (origin.cwiseMax(origin + span).array() < -extent.array()).any()) {
+        entry.setZero();
+        return item;
+    }
+    double fraction = 0., bestSd;
+    if (box.sphere) {
+        fraction = std::clamp(-origin.dot(span) / std::max(1e-20, span.squaredNorm()), 0., 1.);
+        bestSd = (origin + fraction * span).norm() - box.half[0];
+    } else {
+        bestSd = closestBox(origin, span, box.half, fraction);
+    }
+    item.depth = std::max(0., .012 - bestSd);
+    if (bestSd >= .012) {
+        entry.setZero();
+        return item;
+    }
+    Vec point = origin + span * fraction;
+    Vec normal;
+    if (box.sphere) {
+        entry.setZero();
+        normal = -box.rotation * point / std::max(point.norm(), 1e-12);
+    } else {
+        if (bestSd >= 0. || entry.isZero(0.)) {
+            Vec diff = point - point.cwiseMax(-box.half).cwiseMin(box.half);
+            if (diff.norm() > 1e-12) {
+                entry = diff.normalized();
+            } else {
+                Vec excess = point.cwiseAbs() - box.half;
+                double threshold = excess.maxCoeff() - 1e-7;
+                int axis = excess[0] >= threshold ? 0 : (excess[1] >= threshold ? 1 : 2);
+                entry = (point[axis] < 0. ? -1. : 1.) * Vec::Unit(axis);
+            }
+        }
+        normal = -box.rotation * entry;
+    }
+    Vec arm = box.rotation * point;
+    Vec slip = (1. - fraction) * speeds.col(first) + fraction * speeds.col(second) - box.velocity - box.spin.cross(arm);
+    double rate = normal.dot(slip);
+    Vec tangent = slip - rate * normal;
+    double phase = std::clamp((.012 - bestSd) / activationDepth, 0., 1.);
+    double activation = phase * phase * (3. - 2. * phase);
+    double magnitude = std::clamp(110. * (.012 - bestSd) + 2.2 * activation * rate, 0., 6.);
+    if (activation > 1e-3 && magnitude > 0. && normal.z() > .2 && arm.z() < 0.) box.upward = true;
+    item.active = true;
+    item.fraction = fraction;
+    item.activation = activation;
+    item.arm = arm;
+    item.load = magnitude * (normal + .55 * tangent / std::max(.12, tangent.norm()));
+    return item;
+}
+
+static void accumulateItem(Box &box, const ContactItem &item, double weight, Field &forces, int first, int second) {
+    Vec load = weight * item.load;
+    box.force += load;
+    box.moment += item.arm.cross(load);
+    forces.col(first) -= (1. - item.fraction) * load;
+    forces.col(second) -= item.fraction * load;
+}
+
+static void contactBoxSmooth(Box &box, const Field &nodes, const Field &speeds, Field &forces) {
+    std::array<ContactItem,60> contacts;
+    for (int edge = 0; edge < 60; ++edge) {
+        int first = edge < 30 ? edge + edge / 5 : edge - 30;
+        int second = first + (edge < 30 ? 1 : 6);
+        contacts[edge] = measureSmooth(box, edge, first, second, nodes, speeds);
+        box.depth = std::max(box.depth, contacts[edge].depth);
+    }
+    for (int i = 0; i < 60; ++i) {
+        if (!contacts[i].active || contacts[i].activation <= 0.) continue;
+        double sum = 0.;
+        for (int j = 0; j < 60; ++j) {
+            if (!contacts[j].active || contacts[j].activation <= 0.) continue;
+            double distance2 = (contacts[i].arm - contacts[j].arm).squaredNorm();
+            sum += std::exp(-distance2 / (2. * mergeSigma * mergeSigma)) * contacts[j].activation;
+        }
+        double weight = contacts[i].activation / std::max(1., sum);
+        int first = i < 30 ? i + i / 5 : i - 30;
+        int second = first + (i < 30 ? 1 : 6);
+        accumulateItem(box, contacts[i], weight, forces, first, second);
+    }
+}
+
+extern "C" void contact_payload(const double *center, const double *rotation, const double *velocity, const double *spin,
+                                const double *nodes, const double *speeds, double *force, double *moment,
+                                double *reaction, double *depthOut, const double *geometry, double *memory) {
+    Box box;
+    box.center = Map<const Vec>(center);
+    box.velocity = Map<const Vec>(velocity);
+    box.spin = Map<const Vec>(spin);
+    box.force.setZero(); box.moment.setZero(); box.depth = 0.;
+    box.half = Map<const Vec>(geometry);
+    box.sphere = geometry[3] != 0.;
+    for (int edge = 0; edge < 60; ++edge) box.entry[edge] = Map<const Vec>(memory + 3 * edge);
+    for (int r = 0; r < 3; ++r)
+        for (int c = 0; c < 3; ++c) box.rotation(r, c) = rotation[3 * r + c];
+    Field nodeField, speedField, forces = Field::Zero();
+    for (int i = 0; i < 36; ++i)
+        for (int c = 0; c < 3; ++c) { nodeField(c, i) = nodes[3 * i + c]; speedField(c, i) = speeds[3 * i + c]; }
+    contactBoxSmooth(box, nodeField, speedField, forces);
+    for (int edge = 0; edge < 60; ++edge) Map<Vec>(memory + 3 * edge) = box.entry[edge];
+    for (int c = 0; c < 3; ++c) { force[c] = box.force[c]; moment[c] = box.moment[c]; }
+    for (int i = 0; i < 36; ++i)
+        for (int c = 0; c < 3; ++c) reaction[3 * i + c] = forces(c, i);
+    *depthOut = box.depth;
+}
+
+extern "C" void contact_box(const double *center, const double *rotation, const double *velocity, const double *spin,
+                            const double *nodes, const double *speeds, double *force, double *moment,
+                            double *reaction, double *depthOut) {
+    double geometry[] = {.2, .2, .2, 0.}, memory[180]{};
+    contact_payload(center, rotation, velocity, spin, nodes, speeds, force, moment, reaction, depthOut, geometry, memory);
+}
+
 extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, double stiffness, double damping,
                         double attachmentK, double attachmentC, double attachmentLimit, double payloadMass,
                         const double *modes, const double *projection, const double *initial, const double *inputs,
@@ -111,14 +289,30 @@ extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, 
     box.velocity = Map<const Vec>(initial + 279);
     box.rotation = Eigen::Quaterniond(initial[282], initial[283], initial[284], initial[285]).normalized().toRotationMatrix();
     box.spin = Map<const Vec>(initial + 286);
+    for (auto &value : box.entry) value.setZero();
+    const bool pickup = loaded == 5;
+    bool released = !pickup;
+    const bool detailed = loaded == 4 || pickup;
+    const int width = pickup ? 25 : detailed ? 21 : 20;
+    if (detailed) {
+        for (int edge = 0; edge < 60; ++edge) box.entry[edge] = Map<const Vec>(initial + 301 + 3 * edge);
+        box.half = Map<const Vec>(initial + 481);
+        box.sphere = initial[484] != 0.;
+    }
+    Vec inertia = payloadMass / 3. * (Vec::Constant(box.half.squaredNorm()) - box.half.cwiseAbs2());
+    if (box.sphere) inertia.setConstant(.4 * payloadMass * box.half[0] * box.half[0]);
     Map<const MatrixXd> basis(modes, 108, rank), project(projection, rank, 108);
     if (rank) {
         Field momentum = .01 * speeds;
         for (int corner : corners) momentum.col(corner) *= 2.;
         Map<VectorXd>(speeds.data(), 108) = basis * (project * Map<VectorXd>(momentum.data(), 108));
     }
-    for (int tick = 0; tick < ticks; ++tick, output += 20) {
-        std::fill(output, output + 20, 0.);
+    for (int tick = 0; tick < ticks; ++tick, output += width) {
+        std::fill(output, output + width, 0.);
+        if (detailed) {
+            output[19] = std::numeric_limits<double>::max();
+            output[20] = 1.;
+        }
         for (int step = 0; step < steps; ++step) {
             const double *input = inputs + (tick * steps + step) * 36;
             if (driven) {
@@ -129,6 +323,7 @@ extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, 
             box.force.setZero();
             box.moment.setZero();
             box.depth = 0.;
+            box.upward = false;
             std::array<bool,36> shared{};
             for (int edge = 0; edge < 60; ++edge) {
                 int first = edge < 30 ? edge + edge / 5 : edge - 30;
@@ -141,20 +336,42 @@ extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, 
                     forces.col(first) += load;
                     forces.col(second) -= load;
                 }
+                if (loaded >= 3) continue;
                 if (loaded) box.contact(first, second, nodes, speeds, forces, loaded == 2 ? &shared : nullptr);
             }
-            if (loaded) {
+            if (pickup && !released) {
+                Field reaction = Field::Zero();
+                contactBoxSmooth(box, nodes, speeds, reaction);
+                if (box.force.norm() >= .04) {
+                    released = true;
+                    forces += reaction;
+                    output[21] = speeds.rowwise().mean().norm();
+                    output[22] = step + 1;
+                }
+            } else if (loaded >= 3) contactBoxSmooth(box, nodes, speeds, forces);
+            if (pickup) {
+                output[23] = std::max(output[23], box.force.norm());
+                output[24] = std::max(output[24], (box.velocity-speeds.rowwise().mean()).norm());
+            }
+            if (loaded && released) {
+                if (detailed) {
+                    output[19] = std::min(output[19], box.force.z());
+                    if (!box.upward || box.force.z() < .1) output[20] = 0.;
+                }
                 output[17] = std::max(output[17], box.depth);
                 if (box.depth > .045) {
-                    std::fill(output, output + 20 * (ticks - tick), 0.);
+                    std::fill(output, output + width * (ticks - tick), 0.);
                     output[17] = box.depth;
                     return;
                 }
                 box.velocity += period * (gravity + box.force / payloadMass);
                 box.center += period * box.velocity;
-                box.spin += period * box.moment / (payloadMass * .4 * .4 / 6.);
+                Vec angularMomentum = box.rotation * inertia.cwiseProduct(box.rotation.transpose() * box.spin);
+                angularMomentum += period * box.moment;
+                box.spin = box.rotation * (box.rotation.transpose() * angularMomentum).cwiseQuotient(inertia);
                 if (box.spin.norm() > 1e-12)
                     box.rotation = Eigen::AngleAxisd(period * box.spin.norm(), box.spin.normalized()) * box.rotation;
+                box.spin = box.rotation * (box.rotation.transpose() * angularMomentum).cwiseQuotient(inertia);
             }
             for (int index = 0; index < 4; ++index) {
                 int corner = corners[index];
@@ -218,6 +435,6 @@ extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, 
         if (loaded) Map<Vec>(output + 3) = box.center - center;
         Vec normal = (nodes.col(30) - nodes.col(5)).cross(nodes.col(35) - nodes.col(0)).normalized();
         Map<Vec>(output + 6) = normal.z() < 0. ? -normal : normal;
-        output[19] = box.force.z();
+        if (!detailed) output[19] = box.force.z();
     }
 }

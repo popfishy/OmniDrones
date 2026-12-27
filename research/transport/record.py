@@ -23,10 +23,21 @@ class TransportCamera:
         self.clock = env.sim.current_time
         self.font = ImageFont.truetype('DejaVuSans.ttf',24)
         self.score = None
+        self.prep = 375 if env.loaded and env.conditioning and not getattr(env,'pickup',False) else 0
+        self.horizon = self.prep + env.max_episode_length
+        self.case = None
+        self.observer = env.cfg.task.get('observer', 'none')
+        if env.payload_scenarios is not None:
+            from omegaconf import OmegaConf
+            self.case = OmegaConf.to_container(env.payload_scenarios[0], resolve=True)
+        self.mass = self.case['mass_kg'] if self.case else args.payload_mass
+        self.shape = self.case['shape'] if self.case else 'cube'
+        self.scene = self.case['id'] if self.case else args.base
         self.initial_payload = env.cube.get_world_poses(clone=True)[0] if env.loaded else None
+        self.seated_payload = None
         env.sim.physics_sim_view.update_articulations_kinematic()
         state = [view.get_world_poses(clone=True)[0] for view in (env.group.net_nodes_view,env.group.rope_segs_view)]
-        self.frame(0,False)
+        self.frame(-self.prep,False)
         for view,expected in zip((env.group.net_nodes_view,env.group.rope_segs_view),state):
             torch.testing.assert_close(view.get_world_poses()[0],expected,atol=.0002,rtol=0.)
         if env.loaded:
@@ -36,10 +47,14 @@ class TransportCamera:
     def frame(self,tick,failed):
         from omni.isaac.core.utils.viewports import set_camera_view
         env = self.env
+        tick += self.prep
+        if tick == self.prep and env.loaded and not getattr(env,'pickup',False):
+            self.seated_payload = env.cube.get_world_poses()[0][0].tolist()
         first = self.score is None and failed
         if first:
             self.score = tick
-        if tick%4 and not first and tick!=env.max_episode_length:
+        seat = tick == self.prep and self.score is None
+        if self.ticks and tick-self.ticks[-1] < 4 and not first and not seat and tick != self.horizon:
             return
         nodes = env.group.net_nodes_view.get_world_poses(clone=False)[0][0]
         net = nodes.mean(0).cpu().numpy()
@@ -66,26 +81,34 @@ class TransportCamera:
         image = Image.fromarray(rgb)
         draw = ImageDraw.Draw(image)
         draw.rounded_rectangle((22,933,1100,1060),radius=6,fill=(15,22,31))
-        label = f'{self.args.payload_mass*1000:.0f} g cube' if env.loaded else 'Empty net'
-        draw.text((38,950),f'{label} | {self.args.net} | {self.args.route} | {self.args.planner} | {self.args.method} | {self.args.ms} ms',font=self.font)
+        label = f'{self.mass*1000:.0f} g {self.shape}' if env.loaded else 'Empty net'
+        method = self.args.method if self.observer == 'none' else f'{self.args.method} {self.observer}'
+        draw.text((38,950),f'{self.scene} | {label} | {self.args.route} | {self.args.planner} | {method} | {self.args.ms} ms',font=self.font)
         draw.text((38,985),f'{tick*.008:.3f} s | Net {float(env.net_velocity[0].norm()):.2f} m/s | Tip {float(env.attachment_error[0])*1000:.1f} mm',font=self.font)
-        status = f'Safety failure at {self.score*.008:.3f} s' if self.score is not None else 'Live PhysX | 70 x 60 m open field'
+        status = 'Empty-net conditioning' if tick < self.prep else 'Live PhysX | 70 x 60 m open field'
+        if self.score is not None:
+            label = 'Strict score failed' if getattr(env,'pickup',False) else 'Safety failure'
+            status = f'{label} at {self.score*.008:.3f} s'
         draw.text((38,1020),status,font=self.font)
         self.writer.append_data(np.asarray(image))
         self.ticks.append(tick)
 
     def finish(self,result):
         self.writer.close()
-        horizon = self.env.max_episode_length
+        horizon = self.horizon
         elapsed = self.env.sim.current_time-self.clock
         assert abs(elapsed-horizon*.008)<1e-4
-        score = result['first_failure'] or horizon
-        write(self.path.with_suffix('.json'),dict(source='Isaac Sim 4.1 live RTX / PhysX',scene=self.args.base,
+        score = self.score if self.score is not None else horizon
+        if score > self.prep:
+            assert score == self.prep + (result['first_failure'] or self.env.max_episode_length)
+        write(self.path.with_suffix('.json'),dict(source='Isaac Sim 4.1 live RTX / PhysX',scene=self.scene,
             route=self.args.route,physics_ms=self.args.ms,controller=self.args.method,planner=self.args.planner,
             net=self.args.net,preload=self.args.preload,mode=self.args.mode,level=self.args.level,
-            attachment_profile=self.args.attachment_profile,payload_mass=self.args.payload_mass,
+            attachment_profile=self.args.attachment_profile,payload_mass=self.mass,payload_scenario=self.case,
+            observer=self.observer,contact_model=self.args.contact_model,load_trim=getattr(self.args,'load_trim','none'),
             variant=self.args.variant,shared_nodes=self.args.shared_nodes,batch_size=self.args.count,slot=0,
             reset_payload=self.initial_payload[0].tolist() if self.initial_payload is not None else None,
+            seated_payload=self.seated_payload,conditioning_s=self.prep*.008,
             episode=result,frame_ticks=self.ticks,score_s=score*.008,end_s=elapsed,
             decoded=verify(self.path,self.ticks,score,horizon)))
 

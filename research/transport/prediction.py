@@ -1,6 +1,7 @@
 """Open-loop prediction on preassigned MSD transport probes, never teacher-forced."""
 
 import ctypes
+import os
 from pathlib import Path
 import subprocess
 
@@ -14,19 +15,53 @@ from omni_drones.planning.net_attachment import profile, payload_mass, TIP_WARNI
 from research.common.runtime import read, save_csv, write
 
 
-def library(root, indi=False):
+def library(root, indi=False, contact_model='legacy'):
     source = Path(__file__).parents[2] / 'omni_drones/planning/cpp/net_rollout.cpp'
-    binary = root / ('planner/indi-response-v4.so' if indi else 'planner/dynamics-v3.so')
+    if indi:
+        name = 'indi-response-v6.so' if contact_model == 'smooth' else 'indi-response-v4.so'
+    else:
+        name = 'dynamics-v6.so' if contact_model == 'smooth' else 'dynamics-v3.so'
+    binary = root / 'planner' / name
     binary.parent.mkdir(exist_ok=True, parents=True)
     if not binary.exists() or binary.stat().st_mtime < source.stat().st_mtime:
         flags = ['-DINDI_RESPONSE'] if indi else []
+        temporary = binary.with_suffix(f'.{os.getpid()}.so')
         subprocess.run(['g++', '-O3', '-std=c++17', '-shared', '-fPIC', '-I/usr/include/eigen3',*flags,
-                        source, '-o', binary], check=True)
+                        source, '-o', temporary], check=True)
+        temporary.replace(binary)
     function = ctypes.CDLL(str(binary)).predict
     function.indi = indi
+    function.contact_model = contact_model
     function.restype = None
     function.argtypes = [ctypes.c_int]*5 + [ctypes.c_double]*6 + [np.ctypeslib.ndpointer(np.float64, flags='C_CONTIGUOUS')]*5
     return function
+
+
+def rollout_function(root, config, indi=False):
+    return library(root, indi, config.get('contact_model', 'legacy'))
+
+
+def contact_state(folder, config):
+    with np.load(folder/'contact.npz') as file:
+        state = file['state'].astype(float)
+        if config.get('contact_model') != 'smooth':
+            return state[..., :7]
+        edges = file['edges']
+    order = {tuple(sorted(pair)): index for index, pair in enumerate(edges)}
+    canonical = [(node, node + 1) for node in range(36) if node % 6 != 5]
+    canonical.extend((node, node + 6) for node in range(30))
+    if state.shape[-1] != 187 or len(edges) != 60 or set(order) != set(canonical):
+        raise ValueError('Smooth replay requires 60 edge normals in a complete 6x6 grid')
+    memory = state[..., 7:].reshape(*state.shape[:-1], 60, 3)
+    memory[:] = memory[..., [order[pair] for pair in canonical], :]
+    return state
+
+
+def support_minimum(prediction):
+    minimum = prediction[:, 19].min()
+    if prediction.shape[1] > 20 and not prediction[:, 20].all():
+        return min(minimum, 0.)
+    return minimum
 
 
 def load_scene(folder, design='transport'):
@@ -38,7 +73,7 @@ def load_scene(folder, design='transport'):
     payload = np.zeros((*data.shape[:2], 7))
     payload[..., 0] = 1.
     if config['mode'] == 'loaded':
-        payload = np.load(folder/'contact.npz')['state'][..., :7].astype(float)
+        payload = contact_state(folder, config)
     for slot in range(config['count']):
         yield config['base'] + slot, data[:, slot], file['origins'][slot], payload[:, slot], config
 
@@ -55,7 +90,7 @@ def inputs(trace, origin, contact, ms, steps, driven):
     lag = np.maximum(np.arange(len(accel))-4,0)
     jerk = (accel-accel[lag])/.032
     initial = np.column_stack((trace[:,96:204], trace[:,286:394], tip.reshape(-1,12), rates.reshape(-1,12),
-                               drones, velocity, accel, trace[:,6:12], contact, jerk))
+                               drones, velocity, accel, trace[:,6:12], contact[:, :7], jerk, contact[:, 7:]))
     subtime = np.arange((len(time)-1)*steps) * (.008 / steps)
     if driven:
         curve = CubicHermiteSpline(time - ms/1000, endpoints, rates)
@@ -74,13 +109,22 @@ def projection(basis):
 
 
 def predict(function, initial, command, config, driven, matrices):
-    if initial.shape not in ((289,),(301,)) or (function.indi and initial.shape!=(301,)):
+    if getattr(function, 'contact_model', 'legacy') != config.get('contact_model', 'legacy'):
+        raise ValueError('C++ rollout library contact_model does not match flight config')
+    if initial.shape not in ((289,),(301,),(481,)) or (function.indi and initial.shape==(289,)):
         raise ValueError('Expected a complete rollout state including angular response history for INDI')
-    output = np.empty((len(command), 20))
     basis, project = matrices
     connector = profile(config)
     mass = payload_mass(config)
-    contact = 2 if config.get('shared_nodes') else int(config['mode']=='loaded')
+    if config.get('contact_model') == 'smooth' and config['mode'] == 'loaded':
+        contact = 4
+        half = np.asarray(config.get('dimensions', [.4]*3), dtype=float) / 2
+        if half.shape != (3,) or not np.all(np.isfinite(half) & (half > 0)):
+            raise ValueError('Invalid payload dimensions')
+        initial = np.concatenate((initial, np.zeros(481-len(initial)), half, [config.get('shape')=='sphere']))
+    else:
+        contact = 2 if config.get('shared_nodes') else int(config['mode']=='loaded')
+    output = np.empty((len(command), 21 if contact==4 else 20))
     if contact and mass<=0.:
         raise ValueError('Loaded prediction requires positive payload mass')
     function(len(command), command.shape[1], contact, int(driven), len(basis),
@@ -151,7 +195,7 @@ def maneuver_check(root, mode, base):
     config = read(folder/'config.json')
     if (config['count'],config['method'],config['ms'],config['stiffness'],config['damping'])!=(10,'allocated',2,80.,.2):
         raise ValueError('Unexpected maneuver configuration')
-    function = library(root)
+    function = rollout_function(root, config)
     summary = {}
     for driven in (True,False):
         rows = [evaluate(function,scene,driven,projection(np.empty((108,0))),steps=8,warning_margin=.15)
@@ -221,7 +265,6 @@ def dominant(signal):
 
 
 def check_decay(root, mode):
-    function = library(root)
     candidates = {}
     for path in (root/'episodes').glob(mode+'-probe-*'):
         config = read(path/'config.json')
@@ -230,6 +273,7 @@ def check_decay(root, mode):
                 raise ValueError('Duplicate probe assignment')
             candidates[config['base']] = path
     folder, = [path for path in candidates.values() if read(path/'config.json').get('decay')]
+    function = rollout_function(root, read(folder/'config.json'))
     basis,shape = fit_basis([candidates[7100000+offset] for offset in range(0,60,10)])
     results = []
     for identifier,trace,origin,contact,config in load_scene(folder):
@@ -271,13 +315,13 @@ def validate(root, mode, fit_base, validation_base):
         if config['base'] in folders or config['count']!=10:
             raise ValueError(f'Ambiguous batch at {folder}')
         folders[config['base']] = folder
-        keys.add((config.get('shared_nodes',False),config['preload'],config['method'],config['stiffness'],config['damping'],profile(config),payload_mass(config)))
+        keys.add((config.get('shared_nodes',False),config['preload'],config['method'],config['stiffness'],config['damping'],profile(config),payload_mass(config),config.get('contact_model','legacy')))
     if len(keys)!=1:
         raise ValueError('Use a single matched configuration')
     calibration = [folders[fit_base+offset] for offset in range(0,60,10)]
     validation = [folders[validation_base+offset] for offset in range(0,60,10)]
     basis, shape = fit_basis(calibration)
-    function = library(root)
+    function = rollout_function(root,config)
     output = root/'model'/'msd'/mode
     output.mkdir(parents=True,exist_ok=True)
     np.savez(output/'basis.npz',basis=basis,shape=shape)
@@ -291,5 +335,6 @@ def validate(root, mode, fit_base, validation_base):
             summary[key] = summarize(rows)
             print(key, summary[key], flush=True)
     write(output/'windows.json',dict(net='msd',mode=mode,shared_nodes=next(iter(keys))[0],fit=fit_base,validation=validation_base,
+                                    contact_model=config.get('contact_model','legacy'),
                                     attachment_profile=config.get('attachment_profile','A'),payload_mass=payload_mass(config),
                                     scope='low-amplitude windows only',metrics=summary))

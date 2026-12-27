@@ -8,6 +8,40 @@ from omni_drones.planning.net_routes import LEVELS, OPEN_CEILING_M, OPEN_CLEARAN
 
 
 class NetIndiTest(unittest.TestCase):
+    def test_predictive_limits_apply_to_unloading_but_not_lost_tension(self):
+        from omni_drones.controllers.net_indi import WrenchAllocator
+        arms = torch.tensor([[[-.4,.4,0.],[.4,.4,0.],[-.4,-.4,0.],[.4,-.4,0.]]])
+        vertical = torch.tensor([0.,0.,1.]).expand_as(arms)
+        prior = torch.full((1,4),2.)
+        available = torch.tensor([[2.5,2.5,.25,2.5]])
+        taut = torch.tensor([[True,False,True,True]])
+        for allocator in (PredictiveAllocator,WrenchAllocator):
+            solver = allocator(arms,.008,2.5)
+            solver.limit_unload_rate = True
+            solver.previous.copy_(prior)
+            target,_,degraded,_,_ = solver.forecast(arms,vertical,torch.tensor([[0.,0.,6.]]),
+                torch.zeros(1,3),available,taut,prior,-.119*vertical,-.5*vertical)
+            self.assertTrue(degraded.item())
+            torch.testing.assert_close(target,torch.tensor([[1.856,0.,.25,1.856]]))
+
+    def test_wrench_preserves_common_load_and_redistributes_overload(self):
+        from omni_drones.controllers.net_indi import WrenchAllocator
+        arms = torch.tensor([[[-.4,.4,0.],[.4,.4,0.],[-.4,-.4,0.],[.4,-.4,0.]]])
+        vertical = torch.tensor([0.,0.,1.]).expand_as(arms)
+        prior = torch.full((1,4),1.5)
+        solver = WrenchAllocator(arms,.008,2.5)
+        solver.previous.copy_(prior)
+        target, residual, fallback, moment, length = solver.forecast(
+            arms,vertical,torch.tensor([[0.,0.,6.]]),torch.zeros(1,3),prior+1.,prior>0,prior,
+            -vertical*torch.tensor([.10,.05,.05,.05])[None,:,None],
+            -vertical*torch.tensor([.20,0.,0.,0.])[None,:,None])
+        self.assertTrue((abs(target-prior)<=.14401).all())
+        self.assertLess(target[0,0],prior[0,0])
+        self.assertLess(residual.item(),.03)
+        self.assertLess(moment.norm(),.1)
+        self.assertGreater(length[0,0],.11)
+        self.assertFalse(fallback.item())
+
     def test_extension_transfer_requires_taut_receivers_with_margin(self):
         from omni_drones.controllers.net_indi import share_extension
         direction = torch.tensor([.6,0.,.8]).expand(1,4,3)

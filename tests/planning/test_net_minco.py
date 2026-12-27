@@ -53,6 +53,25 @@ class ForecastTest(unittest.TestCase):
         expected = 2.+(bounds[[2,5,10]]+bounds[[4,9,12]])/2
         np.testing.assert_allclose(turn_window_speeds(coeff,duration),expected)
 
+    def test_short_bend_uses_51_samples_from_actual_scoring_start(self):
+        import torch
+        from omni_drones.planning.net_minco import turn_window_speeds
+        from research.transport.dynamic import bend_windows
+        durations = torch.full((24,),.32,dtype=torch.float64,requires_grad=True)
+        coeff = torch.zeros((24,8,3),dtype=durations.dtype)
+        coeff[:,1,0] = 2.+.32*torch.arange(24,dtype=durations.dtype)
+        coeff[:,2,0] = .5
+        averages = turn_window_speeds(coeff,durations,(3,9,15,21))
+        clock = np.arange(961)*.008
+        reference = np.zeros((len(clock),3,3))
+        reference[:,1,0] = 2.+clock
+        reference[:,2,0] = 1.
+        scored = bend_windows('figure-eight',durations.detach().numpy(),reference)
+        np.testing.assert_array_equal(scored[:,0],[100,340,580,820])
+        np.testing.assert_allclose(averages.detach().numpy(),scored[:,1])
+        averages.sum().backward()
+        self.assertTrue(torch.isfinite(durations.grad).all())
+
     def test_time_dilation_preserves_geometry_and_scales_derivatives(self):
         from research.transport.dynamic import dilate
         generator = np.random.default_rng(19)
@@ -347,6 +366,36 @@ class FourCarrierTest(unittest.TestCase):
                 left = np.polynomial.polynomial.polyval(interval,derivative[index])
                 np.testing.assert_allclose(left,derivative[index+1,0],atol=1e-6)
 
+    def test_local_bend_retiming_keeps_positions_and_chain_rule(self):
+        from research.transport.dynamic import retime_bends
+        states,duration = geometry(self.binary,'figure-eight',3.5)
+        knots = np.pad(states,((0,0),(0,0),(0,12)))
+        nominal = dict(knots=knots,durations=duration)
+        plan = retime_bends(self.binary,nominal,[3,15],[.08,.08],1.)
+        np.testing.assert_array_equal(plan['knots'][:,0],knots[:,0])
+        np.testing.assert_allclose(plan['knots'][[3,15],1],knots[[3,15],1]/.92)
+        np.testing.assert_allclose(plan['knots'][[0,9,21,-1]],knots[[0,9,21,-1]],atol=1e-12)
+        phase = duration[3]
+        scale = 1.-.08*np.cos(np.pi*phase/2)**2
+        expected = knots[4,2]/scale**2-.04*np.pi*np.sin(np.pi*phase)*knots[4,1]/scale**3
+        np.testing.assert_allclose(plan['knots'][4,2],expected)
+        time = np.r_[0.,plan['durations'].cumsum()]
+        np.testing.assert_allclose(sample(plan['coeff'],plan['durations'],time),plan['knots'],atol=1e-7)
+        with self.assertRaisesRegex(ValueError,'time order'):
+            retime_bends(self.binary,nominal,[3],[1.],1.)
+
+    def test_weak_bend_commands_keep_endpoints_and_clock(self):
+        from research.transport.flight import turn_shift
+        plan = dict(durations=np.full(24,.48))
+        clock = np.arange(1441)*.008
+        for variant,axis,advance,peak in [('heave',2,.16,1.6),('inward',1,.24,2.)]:
+            shift = turn_shift(plan,clock,variant)
+            np.testing.assert_array_equal(shift[[0,-1]],0.)
+            np.testing.assert_array_equal(np.delete(shift,axis,axis=2),0.)
+            indices = np.rint((plan['durations'].cumsum()[[2,14]]-advance)/.008).astype(int)
+            np.testing.assert_allclose(shift[indices,0,axis],-peak*.16**2)
+            np.testing.assert_allclose(shift[indices,2,axis],peak,atol=.006)
+
     def test_common_corridor_not_fitted_to_speed(self):
         from research.transport.mission import corridor,progress
         for route in ('paper-circle','spatial','figure-eight'):
@@ -389,3 +438,22 @@ class FourCarrierTest(unittest.TestCase):
         self.assertEqual(score(trace,route,args)['delivered'],1)
         trace[701:,37] = 1.
         self.assertEqual(score(trace,route,args)['delivered'],0)
+        args.ms = 2
+        samples = np.ones((4*len(trace),2))
+        samples[2801,0] = .06
+        result = score(trace,route,args,support=samples)
+        self.assertEqual((result['passed'],result['arrived']), (0,1))
+        samples[-2,1] = 0.
+        self.assertEqual(score(trace,route,args,support=samples)['arrived'],0)
+        args.rate_limited = True
+        args.base = 7361000
+        route['corridor'] = path[624:700:10,0,0].copy()
+        trace = np.pad(trace,((0,0),(0,172)))
+        trace[:,30:39] = 0.
+        trace[:,17] = 1.962
+        trace[700:,216] = .144
+        self.assertEqual(score(trace,route,args)['first_slew'],0)
+        trace[700:,216] = .19
+        result = score(trace,route,args)
+        self.assertEqual((result['first_slew'],result['passed'],result['arrived']),(701,0,1))
+        self.assertIsNone(result['rms'])

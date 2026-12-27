@@ -7,11 +7,13 @@ from scipy.interpolate import CubicSpline
 from scipy.ndimage import gaussian_filter1d
 
 from omni_drones.planning.net_attachment import profile, payload_mass, TIP_WARNING
+from omni_drones.planning.net_minco import LEVELS
 from research.common.runtime import read, save_csv, write
 from research.transport.dynamic import balanced_reference, norm, screen
 from research.transport.gates import rows
 from research.transport.mission import corridor, rotation
-from research.transport.prediction import calibration_folders, evaluate, inputs, library, load_scene, predict, projection, summarize
+from research.transport.prediction import (rollout_function, calibration_folders, contact_state, evaluate, inputs,
+                                           load_scene, predict, projection, summarize, support_minimum)
 
 
 def tracking(fields, lead, preview=0, correction=None):
@@ -49,6 +51,31 @@ def hold_span(plan, clock, correction):
     return result
 
 
+EVEN_TURNS = {'fourturn': [1.,1.], 'exitturn': [0.,.55], 'asymmetric': [1.6,.55]}
+TURN_SHIFTS = {'heave': (2,.16,1.6), 'inward': (1,.24,2.), 'earlyinward': (1,.54,2.),
+               'tangent': (1,.54,2.), **dict.fromkeys(EVEN_TURNS,(1,.54,2.))}
+
+
+def turn_shift(plan, clock, variant):
+    centers = plan['durations'].cumsum()[[2,14]]
+    axis, advance, amplitude = TURN_SHIFTS[variant]
+    phase = (clock[:,None]-centers+advance)/.16
+    position = -amplitude*.16**2*np.exp(-.5*phase**2).sum(1)
+    if variant in EVEN_TURNS:
+        phase = (clock[:,None]-plan['durations'].cumsum()[[8,20]]+.52)/.16
+        position += 1.4*.16**2*np.exp(-.5*phase**2)@EVEN_TURNS[variant]
+    velocity = np.gradient(position,.008)
+    result = np.zeros((len(clock),3,3))
+    result[:,:,axis] = np.stack((position,velocity,np.gradient(velocity,.008)),1)
+    if variant=='tangent' or variant in EVEN_TURNS:
+        phase = (clock[:,None]-centers+.28)/.26
+        position = .09*.26*(phase*np.exp(-.5*phase**2))@np.array([1.,-1.])
+        velocity = np.gradient(position,.008)
+        result[:,:,0] = np.stack((position,velocity,np.gradient(velocity,.008)),1)
+    result[[0,-1]] = 0.
+    return result
+
+
 def trial(root, scene, commands, reference, steps, indi=False, return_error=False):
     _,trace,origin,contact,config = scene
     initial = inputs(trace,origin,contact,2,4,False)[0][549]
@@ -57,15 +84,22 @@ def trial(root, scene, commands, reference, steps, indi=False, return_error=Fals
     commands[:,0] += trace[549,84:96].reshape(4,3)
     grid = np.arange((len(clock)-1)*steps)*(.008/steps)
     table = CubicSpline(clock,commands.reshape(-1,36))(grid).reshape(-1,steps,36)
-    actual = predict(library(root,indi),initial,table,config,False,projection(np.empty((108,0))))
+    actual = predict(rollout_function(root, config, indi),initial,table,config,False,projection(np.empty((108,0))))
     deviation = actual[:,:3]-reference[1:,0]-trace[549,:3]
     if return_error:
-        if actual[:,17].max()>.045 or actual[:,19].min()<.1:
+        if actual[:,17].max()>.045 or support_minimum(actual)<.1:
             raise ValueError('Unsafe contact in command correction')
         return deviation
     error = norm(deviation)
-    return dict(ms=8/steps,tip=actual[:,13:17].max(),demand=actual[:,18].max(),support=actual[:,19].min(),
+    return dict(ms=8/steps,tip=actual[:,13:17].max(),demand=actual[:,18].max(),support=support_minimum(actual),
                 depth=actual[:,17].max(),rmse=np.sqrt(np.mean(error**2)),peak=error.max())
+
+
+def curvature_drive(reference):
+    acceleration = gaussian_filter1d(reference[:,:,2,:2].astype(float),38,axis=0)
+    jerk = np.gradient(acceleration,.008,axis=0)
+    drive = 5.1*acceleration + 4.7*jerk + np.gradient(jerk,.008,axis=0)
+    return drive[np.minimum(np.arange(len(drive))+34,len(drive)-1)]
 
 
 def command_correction(root, scene, commands, reference):
@@ -135,16 +169,17 @@ def vertical_correction(root, plan, clock):
     return correction,str(source)
 
 
-def check_model(root, source, mode, level, shared_nodes=False):
+def check_model(root, source, mode, level, shared_nodes=False, contact_model='legacy'):
     windows = read(source/'model/msd'/mode/'windows.json')
-    if windows['net']!='msd' or windows['mode']!=mode or windows.get('shared_nodes',False)!=shared_nodes:
+    if (windows['net']!='msd' or windows['mode']!=mode or windows.get('shared_nodes',False)!=shared_nodes
+            or windows.get('contact_model','legacy')!=contact_model):
         raise ValueError('Wrong model source')
     for drive in ('planned','measured'):
         stats = windows['metrics'][drive+'-0']
         if stats['cases']!=60 or stats['rejected']:
             raise ValueError('Full order probe prediction failed')
         for base in (7230000,7240000):
-            stats = read(root/'diagnostics'/f'{mode}-{base}.json')[drive]
+            stats = read(source/'diagnostics'/f'{mode}-{base}.json')[drive]
             if stats['cases']!=10 or stats['rejected']:
                 raise ValueError('Maneuver check failed')
     static = rows(source/'diagnostics'/f'static-{mode}.csv')
@@ -163,7 +198,6 @@ def check_model(root, source, mode, level, shared_nodes=False):
 def validate_response(root, source, mode):
     output = root/'diagnostics'/'indi-response-v4'/mode
     output.mkdir(parents=True)
-    function = library(root,True)
     results = {}
     for base,count,design in ((7200000,60,'transport'),(7230000,10,'maneuver'),(7240000,10,'maneuver')):
         batch = source if design=='transport' else root
@@ -174,6 +208,9 @@ def validate_response(root, source, mode):
             if (config['net']=='msd' and config['ms']==2 and config['design']==design and not config.get('decay')
                     and config['base'] in range(base,base+count,10) and config['count']==10):
                 selected.append(path)
+        if len(selected)*10 != count:
+            raise ValueError('Incomplete or duplicated prediction probes')
+        function = rollout_function(root,read(sorted(selected)[0]/'config.json'),True)
         cases = [evaluate(function,scene,False,projection(np.empty((108,0))),steps=8,warning_margin=.15)
                  for path in sorted(selected) for scene in load_scene(path,design)]
         if sorted(item['slot'] for item in cases)!=list(range(base,base+count)):
@@ -194,12 +231,14 @@ def tracking_pass(records,mode):
     return np.isfinite(errors[upper]) and np.percentile(errors,90)<=.30
 
 
-def matches_physics(config, attachment_profile, mass):
-    return config.get('attachment_profile','A')==attachment_profile and payload_mass(config)==(mass if config['mode']=='loaded' else 0.)
+def matches_physics(config, attachment_profile, mass, contact_model='legacy'):
+    return (not config.get('payload_scenarios') and config.get('attachment_profile','A')==attachment_profile
+            and payload_mass(config)==(mass if config['mode']=='loaded' else 0.)
+            and config.get('contact_model','legacy')==contact_model)
 
 
 def development_pass(root, mode, route, level, variant, lead, method='allocated', preview=0, preopen=False, shared_nodes=False,
-                     attachment_profile='A', mass=.2):
+                     attachment_profile='A', mass=.2, contact_model='legacy'):
     for folder in (root/'episodes').glob(f'{mode}-{route}-*'):
         if not (folder/'episodes.csv').exists() or not (folder/'audit.json').exists():
             continue
@@ -207,9 +246,9 @@ def development_pass(root, mode, route, level, variant, lead, method='allocated'
         if (config['mode'],config['route'],config['level'],config['planner'],config.get('variant','shaped'),
                 config['count'],config['ms'],config.get('lead'))!=(mode,route,level,'dynamic-minco',variant,10,2,lead):
             continue
-        if (not matches_physics(config,attachment_profile,mass) or config.get('shared_nodes',False)!=shared_nodes
+        if (not matches_physics(config,attachment_profile,mass,contact_model) or config.get('shared_nodes',False)!=shared_nodes
                 or not 7300000<=config['base']<7400000 or read(folder/'audit.json')['rejected']
-                or config.get('review') or config.get('plan_only') or config.get('method')!=method
+                or config.get('review') or config.get('plan_only') or config.get('spot_check') or config.get('method')!=method
                 or config.get('preview',0)!=preview or config.get('preopen',False)!=preopen):
             continue
         records = rows(folder/'episodes.csv')
@@ -234,8 +273,9 @@ def short_window_model(route, mode, attachment_profile):
 
 
 def circle_review_pass(root, mode, variant, lead, method, preview, preopen, shared_nodes=False, level=2,
-                       attachment_profile='A',mass=.2,route='paper-circle'):
-    development = development_pass(root,mode,route,level,variant,lead,method,preview,preopen,shared_nodes,attachment_profile,mass)
+                       attachment_profile='A',mass=.2,route='paper-circle',contact_model='legacy'):
+    development = development_pass(root,mode,route,level,variant,lead,method,preview,preopen,shared_nodes,attachment_profile,mass,
+                                   contact_model)
     if not development:
         return False
     evidence = development/'indi-response-v4' if short_window_model(route,mode,attachment_profile) else development
@@ -251,8 +291,8 @@ def circle_review_pass(root, mode, variant, lead, method, preview, preopen, shar
             continue
         config = read(folder/'config.json')
         if (config['planner']!='dynamic-minco' or config['route']!=route or config['mode']!=mode
-                or not matches_physics(config,attachment_profile,mass) or config.get('shared_nodes',False)!=shared_nodes
-                or not config['review'] or config['level']!=level or config['base']<7500000 or config['base']>=7600000
+                or not matches_physics(config,attachment_profile,mass,contact_model) or config.get('shared_nodes',False)!=shared_nodes
+                or config.get('spot_check') or not config['review'] or config['level']!=level or config['base']<7500000 or config['base']>=7600000
                 or config['variant']!=variant or config['lead']!=lead or config['method']!=method
                 or config.get('preview',0)!=preview or config.get('preopen',False)!=preopen):
             continue
@@ -295,6 +335,14 @@ def review_start(args, slot, first):
     return start,scene.uniform(-.003,.003,2)
 
 
+def slow_reference(plan,level):
+    scale = LEVELS[2][0]/LEVELS[level][0]
+    plan['durations'] = plan['durations']*scale
+    plan['coeff'] = plan['coeff']/scale**np.arange(8)[None,:,None]
+    plan['knots'] = plan['knots']/scale**np.arange(plan['knots'].shape[1])[None,:,None]
+    return scale
+
+
 def prepare_trial(args, folder):
     root = args.output.parent
     mode = args.mode
@@ -313,6 +361,8 @@ def prepare_trial(args, folder):
         reference_variant = 'tight' if args.route=='spatial' else 'turnbrake'
     if args.variant=='reversalguard':
         reference_variant = 'reversal'
+    if args.variant in TURN_SHIFTS:
+        reference_variant = 'height2'
     if args.variant in ('liftarc','spreadarc','earlyspread','fullspread','widespread'):
         reference_variant = 'tensionarc'
     if args.variant=='holdspan':
@@ -320,8 +370,9 @@ def prepare_trial(args, folder):
     previous_variant = 'reservearc' if args.variant in ('room3ref','bridge3ref') else reference_variant
     if args.route=='paper-circle' and mode=='loaded' and args.attachment_profile=='D' and args.level>=3:
         previous_variant = 'retimed' if args.payload_mass==.3 and args.level==3 else 'marginarc'
-    if args.level>=3 and not circle_review_pass(root,mode,previous_variant,args.lead,args.method,args.preview,args.preopen,
-            args.shared_nodes,args.level-1,args.attachment_profile,args.payload_mass):
+    spot = getattr(args, 'spot_check', False)
+    if not spot and args.level>=3 and not circle_review_pass(root,mode,previous_variant,args.lead,args.method,args.preview,args.preopen,
+            args.shared_nodes,args.level-1,args.attachment_profile,args.payload_mass,contact_model=args.contact_model):
         raise ValueError(f'Require paired L{args.level-1} circle review for this physics, mode and controller')
     if args.variant=='compensated':
         reference_variant = {'figure-eight':'iterloop','spatial':'trimmed'}[args.route]
@@ -343,9 +394,10 @@ def prepare_trial(args, folder):
         empty_variant = 'rounded'
     if args.route=='figure-eight' and args.attachment_profile=='D' and args.level==2:
         empty_variant = 'coast' if args.method=='allocated' else 'turns'
-    if mode=='loaded' and not args.plan_only:
+    if mode=='loaded' and not args.plan_only and not spot:
         empty_root = Path(args.empty_evidence) if args.empty_evidence else root
-        empty = development_pass(empty_root,'empty',args.route,args.level,empty_variant,args.lead,args.method,args.preview,
+        empty_method = 'sharing' if args.method=='wrench' else args.method
+        empty = development_pass(empty_root,'empty',args.route,args.level,empty_variant,args.lead,empty_method,args.preview,
                                  attachment_profile=args.attachment_profile)
         evidence = empty/'indi-response-v4' if empty and args.route=='figure-eight' and args.attachment_profile=='D' else empty
         if not evidence or not (evidence/'predictions.json').exists():
@@ -360,9 +412,13 @@ def prepare_trial(args, folder):
         if any(probes[key]['cases']!=count or probes[key]['rejected'] for key,count in
                [('7200000',60),('7230000',10),('7240000',10)]):
             raise ValueError('Second-order response validation failed')
-    if args.review:
+    if args.review and not spot:
+        if getattr(args,'payload_scenarios',None) and not circle_review_pass(
+                root,mode,args.variant,args.lead,args.method,args.preview,args.preopen,args.shared_nodes,
+                args.level,args.attachment_profile,args.payload_mass,args.route,args.contact_model):
+            raise ValueError('Stage 6 requires the matching Stage 5 paired review')
         development = development_pass(root,mode,args.route,args.level,args.variant,args.lead,args.method,args.preview,args.preopen,
-                                       args.shared_nodes,args.attachment_profile,args.payload_mass)
+                                       args.shared_nodes,args.attachment_profile,args.payload_mass,args.contact_model)
         if not development:
             raise ValueError('Missing development flight')
         evidence = development/'indi-response-v4' if short_response else development
@@ -370,14 +426,14 @@ def prepare_trial(args, folder):
         if any(prediction[key]['cases']!=10 or prediction[key]['rejected'] for key in ('measured','planned')):
             raise ValueError('Flight prediction failed')
     stats = read(candidate/'audit.json')
-    if stats.get('shared_nodes',False)!=args.shared_nodes:
+    if stats.get('shared_nodes',False)!=args.shared_nodes or stats.get('contact_model','legacy')!=args.contact_model:
         raise ValueError('Reference replay used a different endpoint contact model')
     if (stats['mode'],stats['route'],stats['level'])!=(mode,args.route,args.level) or stats['rejected'] or not stats['converged']:
         raise ValueError('No feasible reference')
     if len(stats['gradients'])<10 or max(stats['gradients'])>1e-4:
         raise ValueError('Gradient audit failed')
-    check_model(root,source,mode,args.level,args.shared_nodes)
-    if not matches_physics(read(source/'model/msd'/mode/'windows.json'),args.attachment_profile,args.payload_mass):
+    check_model(root,source,mode,args.level,args.shared_nodes,args.contact_model)
+    if not matches_physics(read(source/'model/msd'/mode/'windows.json'),args.attachment_profile,args.payload_mass,args.contact_model):
         raise ValueError('Model physics differs from flight')
     plan_file = candidate/'plan.npz'
     plan = dict(np.load(plan_file if plan_file.exists() else Path(stats['source'])/'plan.npz'))
@@ -387,6 +443,9 @@ def prepare_trial(args, folder):
         frozen = np.load(development/'plan.npz')
         for key,value in plan.items():
             np.testing.assert_array_equal(value,frozen[key])
+    diagnostic = getattr(args,'diagnostic_level',None) is not None
+    if diagnostic:
+        scale = slow_reference(plan,args.diagnostic_level)
     total = plan['durations'].sum()
     dense = np.linspace(0.,total,int(np.ceil(total*2000))+1)
     fields = balanced_reference(plan,dense)
@@ -407,10 +466,13 @@ def prepare_trial(args, folder):
     commands = tracking(samples,args.lead,args.preview)
     commands[[0,-1],1:] = 0.
     scene = next(load_scene(calibration_folders(source,mode)[0]))
-    if not matches_physics(scene[-1],args.attachment_profile,args.payload_mass) or scene[-1].get('shared_nodes',False)!=args.shared_nodes:
+    if (not matches_physics(scene[-1],args.attachment_profile,args.payload_mass,args.contact_model)
+            or scene[-1].get('shared_nodes',False)!=args.shared_nodes):
         raise ValueError('Contact model differs from calibration')
     vertical_trim = args.variant in ('verticaltrim','softtrim','spreadtrim') or (args.variant=='holdspan' and args.route=='spatial')
-    if tangent_adjustment or vertical_trim or 'turn_delay' in plan or 'reversal_delay' in plan or args.variant in ('compensated','windowarc','smootharc','payloadtrim','nettrim'):
+    if diagnostic:
+        audit.update(diagnostic_level=args.diagnostic_level,duration_scale=scale)
+    elif tangent_adjustment or vertical_trim or 'turn_delay' in plan or 'reversal_delay' in plan or plan.get('tracking_correction',0.)>0 or args.variant in ('compensated','windowarc','smootharc','payloadtrim','nettrim'):
         if vertical_trim:
             baseline = plan.copy()
             if args.variant=='spreadtrim' and baseline.pop('preload_scale')!=1.05:
@@ -454,7 +516,9 @@ def prepare_trial(args, folder):
             correction[[0,-1]] = 0.
         else:
             correction = command_correction(root,scene,commands,reference)
-            if args.variant=='windowarc':
+            if 'tracking_correction' in plan:
+                correction *= float(plan['tracking_correction'])
+            elif args.variant=='windowarc':
                 correction *= .5
             elif args.variant=='smootharc':
                 correction *= .25
@@ -467,6 +531,14 @@ def prepare_trial(args, folder):
         audit['correction_peak'] = norm(correction).max()
         if audit['correction_peak']>1.5 or audit['thrust']+2.06*audit['correction_peak']>.85*56.1795:
             audit['rejected'].append('correction')
+    if not diagnostic and args.variant in TURN_SHIFTS:
+        shift = plan['turn_shift'] = turn_shift(plan,clock,args.variant)
+        if development:
+            np.testing.assert_array_equal(shift,frozen['turn_shift'])
+        commands += shift[:,:,None]
+        audit['shift_thrust_bound'] = audit['thrust']+2.06*(audit['correction_peak']+norm(shift[:,2]).max())
+        if audit['shift_thrust_bound']>.85*56.1795:
+            audit['rejected'].append('shift_thrust')
     replay = [trial(root,scene,commands,reference,steps,args.indi_response) for steps in (8,16)]
     audit.update(replay=replay,source=str(candidate),net='msd',mode=mode,lead=args.lead)
     for test in replay:
@@ -494,6 +566,10 @@ def prepare_trial(args, folder):
                               offset=offset.tolist() if mode=='loaded' else None))
             if mode=='loaded':
                 cases[-1]['payload_rotation'] = (transform if args.rotate_payload else np.eye(3)).tolist()
+                if getattr(args,'payload_scenarios',None):
+                    case = args.payload_scenarios[slot]
+                    cases[-1].update(payload=case,offset=case['offset'])
+                    cases[-1].pop('payload_rotation')
         write(folder/'scenes.json',cases)
     np.savez(folder/'plan.npz',**plan)
     plan.update(commands=commands,reference=reference,force=samples['force'],normal=samples['normal'])
@@ -533,7 +609,7 @@ def normal_table(plan,args,seconds):
 def tracking_inputs(folder):
     from types import SimpleNamespace
     config = read(folder/'config.json')
-    if config['planner']!='dynamic-minco' or config['method'] not in ('allocated','predictive','separated','damped','sharing') or config['net']!='msd':
+    if config['planner']!='dynamic-minco' or config['method'] not in ('allocated','predictive','separated','damped','sharing','wrench') or config['net']!='msd':
         raise ValueError('Expected dynamic MSD flight')
     trace = np.load(folder/'trace.npz')
     data = trace['data']
@@ -546,6 +622,8 @@ def tracking_inputs(folder):
     plan.update(commands=tracking(samples,config['lead'],config.get('preview',0),plan.get('correction')),
                 reference=samples['reference'],force=samples['force'])
     plan['commands'][[0,-1],1:] = 0.
+    if 'turn_shift' in plan:
+        plan['commands'] += plan['turn_shift'][:,:,None]
     commands = flight_tables(plan,SimpleNamespace(**config),np.arange(len(data)+1))[0][1:]
     commands[:,:,0] += data[0,:,84:96].reshape(-1,4,3)
     if config.get('preopen'):
@@ -560,11 +638,12 @@ def tracking_inputs(folder):
     payload = np.zeros((*data.shape[:2],7))
     payload[...,0] = 1.
     if config['mode']=='loaded':
-        payload = np.load(folder/'contact.npz')['state'][...,:7].astype(float)
+        payload = contact_state(folder,config)
     return config,data,trace['origins'],payload,commands
 
 
 def check_tracking(root,folder,output=None,indi=False):
+    from research.transport.payload_cases import physical_config
     config,data,origins,payload,commands = tracking_inputs(folder)
     if indi:
         output = folder/'indi-response-v4'
@@ -573,12 +652,12 @@ def check_tracking(root,folder,output=None,indi=False):
     results = {}
     for driven in (True,False):
         records = []
-        margin = .40 if config.get('variant') in ('guarded','bankfilter','verticaltrim','softtrim','spreadtrim','reversal') and not driven else .15
+        margin = .40 if config.get('variant') in ('guarded','hspatial','tangent',*EVEN_TURNS,'bankfilter','verticaltrim','softtrim','spreadtrim','reversal') and not driven else .15
         if config.get('variant') in ('reversalguard','holdspan') and not driven:
             margin = .50
         for slot in range(config['count']):
-            scene = config['base']+slot,data[:,slot].astype(float),origins[slot],payload[:,slot],config
-            records.append(evaluate(library(root,indi),scene,driven,projection(np.empty((108,0))),steps=8,
+            scene = config['base']+slot,data[:,slot].astype(float),origins[slot],payload[:,slot],physical_config(config,slot)
+            records.append(evaluate(rollout_function(root,config,indi),scene,driven,projection(np.empty((108,0))),steps=8,
                                     warning_margin=margin,flight_command=commands[:,slot].reshape(-1,36)))
         drive = records[0]['drive']
         save_csv(output/f'{drive}.csv',records)

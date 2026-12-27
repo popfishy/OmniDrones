@@ -17,7 +17,7 @@ from research.transport.mission import tables
 def prelimit(root, output):
     from research.transport.flight import tracking_inputs
     from research.transport.prediction import attachment_peak, inputs, library, predict, projection
-    function = library(root)
+    functions = {}
     matrices = projection(np.empty((108,0)))
     records = []
     for folder in sorted((root/'episodes').glob('loaded-*')):
@@ -42,7 +42,9 @@ def prelimit(root, output):
                     start = end-horizon
                     if start<499:
                         continue
-                    result = predict(function,initial[start],command[start:end],config,driven,matrices)
+                    cm = config.get('contact_model','legacy')
+                    functions.setdefault(cm, library(root, contact_model=cm))
+                    result = predict(functions[cm],initial[start],command[start:end],config,driven,matrices)
                     actual = trace[start+1:end+1,228:232].max(0)
                     peak = result[:,13:17].max(0)
                     records.append(dict(slot=slot,folder=folder.name,variant=config['variant'],method=config['method'],

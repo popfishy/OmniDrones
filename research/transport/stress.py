@@ -9,7 +9,7 @@ from omni_drones.planning.net_attachment import profile, PROFILES, TIP_WARNING
 from omni_drones.planning.net_minco import LEVELS
 from omni_drones.planning.net_dynamics import CORNERS, MASS, equilibrium, interface_modes, strain
 from research.common.runtime import save_csv
-from research.transport.prediction import calibration_folders, fit_basis, inputs, library, load_scene, predict, projection
+from research.transport.prediction import calibration_folders, fit_basis, inputs, load_scene, predict, projection, rollout_function
 
 
 def pulse(axis, sign, acceleration, steps, start):
@@ -59,8 +59,8 @@ def risk(actual, estimate, limit=2.):
 def stress(root, mode, output):
     folders = calibration_folders(root,mode)
     basis, shape = fit_basis(folders,60)
-    function = library(root)
     _, trace, origin, contact, config = next(load_scene(folders[0]))
+    function = rollout_function(root,config)
     connector = profile(config)
     for period in (.002,.001,.0005):
         print(decay_balance(period,connector))

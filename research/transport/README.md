@@ -1,5 +1,72 @@
 # 四机携网运输
 
+## Stage 5–6：名义载荷放行与未知载荷运输
+
+本轮是独立运输，不训练抓捕策略。先按下文启用 Isaac Sim 4.1 环境，使用新的批次目录 `root`（下含 `logs/episodes/planner/diagnostics/video` 五个平级目录），`empty` 指同连接 D 的空网证据目录。源数据只读。使用 `--contact-model smooth`、默认 `--payload-mass .2`，已有标定及预测也必须为同物理的 smooth 版。C++ 预测从 60 条边逐边恢复法向记忆，逐子步记录有效承托。历史 7 通道文件不能作为 smooth 预测输入。
+
+在已有通过独立审计的 marginarc、tight、arcbase 参考和标定产物上，三小圆示例：
+
+~~~bash
+route=paper-circle
+name=loaded-$route-2
+python -m research.transport.dynamic "$root" loaded "$route" 2 "$root/planner/hcircle/$name" --refine "$root/planner/marginarc/$name" --optimize-bends
+python -m research.transport.connector_series "$root" loaded "$route" 2 marginarc 7450000 7550000 --stage compare --method sharing --contact-model smooth --empty-evidence "$empty"
+python -m research.transport.connector_series "$root" loaded "$route" 2 marginarc 7350000 7550000 --stage develop --method sharing --contact-model smooth --empty-evidence "$empty"
+python -m research.transport.connector_series "$root" loaded "$route" 2 marginarc 7350000 7550000 --stage review --method sharing --contact-model smooth --empty-evidence "$empty"
+~~~
+
+F/G 是原参考的 allocated/sharing，H/I 是改进参考的 sharing/wrench。三维和八字分别用 tight→hspatial、arcbase→height。八字可在优化时加 `--weak-turns .065 .060`，之后基于该输出单独用 `--refine <目录> --turn-span .20 .30 .035` 在第一、第三弯前 0.20 s 增加局部展宽。三个数是提前量、时间宽度（秒）和单侧距离（米）。不移动网心目标或更改计分时钟。复核必须有 10 例开发及通过的预测；复核另用 10+10 例 2 ms 和前 5 例 1 ms，重跑不得复用复核号。
+
+~~~bash
+python -m research.transport.run hover --mode loaded --preload --net msd --attachment-profile D --contact-model smooth --payload-split check --base 7700000 --count 9 --soft-seat --reset-check --ms 2 --output "$root/episodes"
+for params in 'paper-circle marginarc sharing blend' 'spatial hspatial wrench relief' 'figure-eight asymmetric sharing liftblend'; do
+    read -r route variant method trim <<< "$params"
+    extra=()
+    if [[ $route == spatial ]]; then extra+=(--center-route); fi
+    python -m research.transport.payload_series "$root" "$route" "$variant" "$method" "$empty" develop || break
+    python -m research.transport.run "$route" --mode loaded --level 2 --planner dynamic-minco --net msd --preload --attachment-profile D --contact-model smooth --calibration "$root" --empty-evidence "$empty" --lead .18 --preview 3 --method "$method" --variant "$variant" --review "${extra[@]}" --payload-split develop --soft-seat --observer S4 --load-trim preview --base 7710000 --count 9 --ms 2 --output "$root/pilots" || break
+    python -m research.transport.load_response "$root" "$route" "$variant" "$method" || break
+    python -m research.transport.payload_series "$root" "$route" "$variant" "$method" "$empty" develop --load-trim "$trim" || break
+done
+python -m research.transport.payload_series "$root" acceptance "$empty"
+~~~
+
+使用 Bash，以上循环是从已完成名义复核的新批次开始的命令。若已生成响应表，不要重复运行预瞄和拟合。八字最终选用 `asymmetric`（在 `height2` 基础上调整四弯四机指令），不是早期 H/I 对照的 `height`。三路线统一 S4 规则：第 625 拍用估重和网面下垂选预瞄与水平加速度补偿，增益 0.60、限幅 1.5 m/s²。仅用每路线开发前 9 例的仿真真值拟合响应表；飞行只读观测、参考及表系数。三维另用重载下探，八字在偶数弯前同步抬升。验收入口先检查全部开发对照和三条名义复核，记录路线设置，再执行三条路线配对验收。
+
+低档诊断使用预瞄命令，改为 `--output "$root/low-speed" --diagnostic-level 1`（或 0），保持原 L2 路线、公共走廊及名义准入，只对时间轴等比例伸长并重算指令和审计，按低档难度单列。它不能替代原 L2 的验收。
+
+每条路线单独放行。check 只做物理与传感诊断。统一缓冲是四机同步下降再恢复，既不施加托底力也不清除越线。develop 为 7710000 起 18 例，另测偏差与遮挡；test 为 7720000 起 90 例，前 18 例预先配对，用 1 ms 重跑 S4 和 2 ms 重跑 S0。只在最终选择已固定后执行 test，不用 test 调参。无异常时可断点续跑；已中止或有重复分配的批次不会自动跳过。S0 固定先验，S1 已知物理参数，S2 估重，S3 另有位置辅助，S4 仅机群、吊索和八个网点。归档的真值用于物理、诊断和评分，不是盲测输入。录像用 `--video`，必须从空网整形开始，`live.json` 记录首次失败、预定结束和全片解码。
+
+`episodes.csv` 的 `arrived` 是全时实际过点及末段停稳承托，`passed` 是首失败锁分后的严格指标；旧 `delivered` 含历史失托锁存，不用来代替实际运到。缺完整行程的误差进入最差排序。激励 probe 的 `passed` 使用悬停速度阈值，不是机动安全指标，另查失败列和子步承托。
+
+### 18 N/s 修正版复测（slew18）
+
+初版只审计规划力，预测卸载可能让实际分配指令变化过快。当前 `dynamic-minco + smooth + D` 搭配 `sharing` 或 `wrench` 自动启用限速。按每拍四角指令差除以 8 ms 检查 18 N/s，浮点容差 0.001 N/s；张紧和推力硬约束优先，冲突越界锁分。它不是物理接触力的变化率。初版 772 系列只做诊断。修正版重新开发、复核，`retest` 固定使用 7730000–7730089。两组编号均已使用，复跑是复现，不能再当新盲测。
+
+以下从仓库根目录、已初始化的 Isaac Sim 4.1 Bash 环境执行。只复用已核验的标定、参考和开发响应表；原批次不写入。不要与其他 Isaac 任务并行。只想看结果时直接读原批次 `slew18/diagnostics/*-retest-*.json`。
+
+~~~bash
+set -eo pipefail
+src="$PWD/quality_reports/26-12-27-net_transport_stage56"
+empty="$PWD/quality_reports/26-12-26-net_transport_3n/D"
+root=$(mktemp -d "quality_reports/$(date +%y-%m-%d)-stage56-replay-XXXXXX")
+mkdir -p "$root"/{logs,episodes,planner,diagnostics,video}
+ln -s "$src/diagnostics/parallel/model" "$root/model"
+ln -s "$src"/episodes/loaded-probe-* "$root/episodes/"
+ln -s "$src"/diagnostics/parallel/diagnostics/{loaded-72{3,4}0000.json,{static,decay,stress}-loaded.csv} "$root/diagnostics/"
+ln -s "$src/diagnostics/indi-response-v4" "$root/diagnostics/"
+ln -s "$src"/planner/{height2,hspatial,marginarc,load-response,minco,dynamics-v6.so,indi-response-v6.so} "$root/planner/"
+for params in 'paper-circle marginarc sharing blend 7360000 7560000' 'spatial hspatial wrench relief 7361000 7561000' 'figure-eight asymmetric sharing liftblend 7362000 7562000'; do
+    read -r route variant method trim dev review <<< "$params"
+    for stage in develop review; do
+        python -m research.transport.connector_series "$root" loaded "$route" 2 "$variant" "$dev" "$review" --stage "$stage" --method "$method" --contact-model smooth --empty-evidence "$empty"
+    done
+    python -m research.transport.payload_series "$root" "$route" "$variant" "$method" "$empty" develop --load-trim "$trim"
+done
+python -m research.transport.payload_series "$root" retest "$empty"
+python -m research.transport.transport_results "$root" "$root/diagnostics/compare-final.csv"
+~~~
+
 ## 3 N 连接复核（仅纯运输）
 
 `cfg/task/NetTransport.yaml` 中 `attachment_profiles` 按每角定义。默认 A 保持 20 N/m、0.50 N·s/m、2 N、分配上限 1.8 N。B 只把传力上限改成 3 N；C 再改为 30 N/m、0.61 N·s/m；D 再把规划和分配上限改成 2.5 N。`--attachment-profile D` 不改变网内绳边、120 mm 失败线、45 mm 重叠硬停或 0.60 m 机距。全阶回放在 110 mm 提前预警，另记实际预测越线时刻。`--payload-mass` 单位 kg，默认 0.2。不同物理配置分目录，不跨组借用复核或规划证据。L4 是 3.8 m/s、6.458 m/s² 三小圆；Stage 5 是协同控制对照，不是 L5 速度档。

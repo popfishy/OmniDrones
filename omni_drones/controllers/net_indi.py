@@ -163,11 +163,18 @@ class CornerAllocator:
 
 
 class PredictiveAllocator(CornerAllocator):
+    limit_unload_rate = False
+
+    def forecast_ceiling(self, available, predicted):
+        if self.limit_unload_rate:
+            predicted = torch.maximum(predicted,self.previous-self.step)
+        return torch.minimum(available,predicted.clamp_min(0.))
+
     def forecast(self, arms, direction, force, moment, available, taut, prior, relative, velocity):
         length = relative.norm(dim=-1)
         rate = (normalize(relative,dim=-1)*velocity).sum(-1)
         predicted = length+.08*rate.clamp_min(0.)
-        upper = torch.minimum(available, (self.limit-20.*(predicted-.09).clamp_min(0.)).clamp_min(0.))
+        upper = self.forecast_ceiling(available,self.limit-20.*(predicted-.09).clamp_min(0.))
         conflict = (self.previous-self.step > upper) | (~taut & (self.previous > self.step))
         reference = .75*prior+.25*self.previous
         target, residual, fallback = self.solve(arms,direction,force,moment,upper,taut,reference)
@@ -177,3 +184,17 @@ class PredictiveAllocator(CornerAllocator):
         moment_error = moment-(mapping[...,3:]*target[...,None]).sum(1)
         degraded = fallback | conflict.any(1) | (rank < 3) | (moment_error.norm(dim=-1)>.1)
         return target, residual, degraded, moment_error, predicted
+
+
+class WrenchAllocator(PredictiveAllocator):
+    def forecast(self, arms, direction, force, moment, available, taut, prior, relative, velocity):
+        rate = (normalize(relative, dim=-1) * velocity).sum(-1).clamp(0., .3)
+        extension = relative.norm(dim=-1) + .16 * rate
+        overload = (extension - .098).clamp_min(0.) * taut
+        slack = (.096 - extension).clamp_min(0.) * taut
+        available_slack = slack.sum(-1, keepdim=True)
+        redistributed = slack * (overload.sum(-1, keepdim=True) / available_slack.clamp_min(1e-6)).clamp_max(1.)
+        internal = (24. * (redistributed - overload)).clamp(-.6, .6)
+        constrained = self.forecast_ceiling(available,self.limit - 30. * overload)
+        reference = (prior + internal).clamp(0., self.limit)
+        return super().forecast(arms, direction, force, moment, constrained, taut, reference, relative, velocity)

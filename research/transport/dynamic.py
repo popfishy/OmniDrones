@@ -8,12 +8,12 @@ from scipy.interpolate import CubicSpline, make_interp_spline
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation
 
-from omni_drones.planning.net_attachment import profile, payload_mass
+from omni_drones.planning.net_attachment import profile, payload_mass, TIP_WARNING
 from omni_drones.planning.net_dynamics import CORNERS, EDGES
 from omni_drones.planning.net_minco import DynamicProblem, Problem, Solver, sample
 from research.common.runtime import write
 from research.transport.mission import norm
-from research.transport.prediction import calibration_folders, fit_basis, inputs, library, load_scene, predict, projection
+from research.transport.prediction import rollout_function, calibration_folders, fit_basis, inputs, load_scene, predict, projection, support_minimum
 
 
 def collocation(plan, seconds):
@@ -153,6 +153,8 @@ def balanced_reference(plan, seconds):
     bank = float(plan.get('bank',1.))
     width = plan.get('attitude_filter',.1 if bank!=1. else .18)
     axis = gaussian_filter1d(coarse['normal'],width/grid[1],axis=0,mode='nearest')
+    if plan.get('bank_lead'):
+        axis = CubicSpline(grid,axis)(np.minimum(grid+plan['bank_lead'],grid[-1]))
     if not plan.get('projected',False):
         axis[:,:2] *= bank
     axis = vertical+(axis-vertical)*blend[:,None]
@@ -162,6 +164,12 @@ def balanced_reference(plan, seconds):
     rotation = Rotation.from_rotvec(angular*(angle/np.maximum(norm(angular),1e-14))[:,None]).as_matrix()
     geometry = np.broadcast_to(plan['shape'],(len(grid),*plan['shape'].shape)).copy()
     geometry[:,:36] += blend[:,None,None]*gaussian_filter1d(coarse['deformation'],.18/grid[1],axis=0,mode='nearest')
+    if 'turn_span' in plan:
+        advance, width, amplitude = plan['turn_span']
+        centers = plan['durations'].cumsum()[[2,14]] - advance
+        opening = np.exp(-.5*((grid[:,None]-centers)/width)**2).sum(1)*blend
+        extent = float(plan.get('span_radius',.625))
+        geometry[:,:36,1] += amplitude*opening[:,None]*plan['shape'][None,:36,1]/extent
     if 'corner_relief' in plan:
         relief = plan['corner_relief']*blend[:,None]
         geometry[:,CORNERS,2] += relief-relief.mean(1,keepdims=True)
@@ -227,7 +235,7 @@ def replay(root, scene, fields, seconds, return_trace=False):
     command = np.zeros((ticks*16,36))
     command[:,:12] = curve(clock)+state[216:228]
     command[:,12:24] = curve(clock,1)
-    actual = predict(library(root),state,command.reshape(ticks,16,36),config,True,projection(np.empty((108,0))))
+    actual = predict(rollout_function(root, config),state,command.reshape(ticks,16,36),config,True,projection(np.empty((108,0))))
     if return_trace:
         return actual
     expected = CubicSpline(seconds,fields['position'])(clock[15::16])
@@ -236,7 +244,7 @@ def replay(root, scene, fields, seconds, return_trace=False):
     end = failure[0]+1 if len(failure) else ticks
     return dict(tip=actual[:end,13:17].max(),force=actual[:end,18].max(),depth=actual[:end,17].max(),
                 first=end*.008 if len(failure) else None,net_rmse=np.sqrt((error[:end]**2).mean()),
-                relative_xy=norm(actual[:end,3:5]).max(),min_support=actual[:end,19].min())
+                relative_xy=norm(actual[:end,3:5]).max(),min_support=support_minimum(actual[:end]))
 
 
 def command_replay(root, folder, substeps=(4,8)):
@@ -254,10 +262,12 @@ def command_replay(root, folder, substeps=(4,8)):
     for steps in substeps:
         times = np.arange((len(clock)-1)*steps)*(.008/steps)
         interpolated = CubicSpline(clock,commands.reshape(len(clock),36))(times).reshape(-1,steps,36)
-        actual = predict(library(root),initial,interpolated,config,False,projection(np.empty((108,0))))
+        actual = predict(rollout_function(root, config),initial,interpolated,config,False,projection(np.empty((108,0))))
         failed = (actual[:,13:17].max(1)>.12)|(actual[:,17]>.045)
         if mode=='loaded':
             failed |= actual[:,19]<.10
+            if actual.shape[1] > 20:
+                failed |= actual[:,20]==0
         stop = int(failed.argmax())+1 if failed.any() else len(actual)
         error = norm(actual[:stop,:3]-expected[:stop])
         results.append(dict(ms=8/steps,first_failure_s=stop*.008 if failed.any() else None,
@@ -283,6 +293,10 @@ def retime_entry(binary, plan, entry_scale):
 def retime_knots(binary, plan, scales):
     duration = plan['durations']*(scales[1:]+scales[:-1])/2
     knots = plan['knots']/scales[:,None,None]**np.arange(3)[None,:,None]
+    return solve_knots(binary,plan,duration,knots)
+
+
+def solve_knots(binary, plan, duration, knots):
     solver = Solver(binary)
     try:
         coeff = solver.forward(duration,knots)
@@ -292,8 +306,82 @@ def retime_knots(binary, plan, scales):
     return dict(plan,durations=duration,coeff=coeff,knots=knots)
 
 
+def retime_bends(binary, plan, centers, gains, width):
+    grid = np.r_[0.,plan['durations'].cumsum()]
+    phase = np.clip((grid[:,None]-grid[centers])/width,-1.,1.)
+    clock = grid-.5*width*(phase+np.sin(np.pi*phase)/np.pi)@gains
+    scale = 1.-np.cos(.5*np.pi*phase)**2@gains
+    rate = (.5*np.pi/width)*np.sin(np.pi*phase)@gains
+    if np.any(scale<=0.) or np.any(np.diff(clock)<=0.):
+        raise ValueError('Bend retiming must preserve time order')
+    knots = plan['knots']/scale[:,None,None]**np.arange(3)[None,:,None]
+    knots[:,2] -= plan['knots'][:,1]*rate[:,None]/scale[:,None]**3
+    result = solve_knots(binary,plan,np.diff(clock),knots)
+    return dict(result,bend_centers=centers,bend_gains=gains,bend_width=width)
+
+
+def bend_windows(route, durations, reference):
+    bounds = np.r_[0.,durations.cumsum()]
+    if route=='paper-circle':
+        intervals = bounds[[[2,4],[5,9],[10,12]]]
+    else:
+        centers = np.array([2,3,4] if route=='spatial' else [3,9,15,21])
+        halves = (bounds[1:]+bounds[:-1])/2
+        intervals = np.stack((halves[centers-1],halves[centers]),axis=1)
+    speed = norm(reference[:,1])
+    normal = norm(np.cross(reference[:,1],reference[:,2]))/np.maximum(speed,.05)
+    windows = []
+    for begin,finish in np.round(intervals/.008).astype(int):
+        start = begin+np.convolve(normal[begin:finish],np.ones(51),mode='valid').argmax()
+        windows.append([start,speed[start:start+51].mean(),normal[start:start+51].mean()])
+    return np.array(windows)
+
+
+def optimize_bends(root, scene, route, plan, weak_turns=None):
+    if route=='figure-eight':
+        turns = [weak_turns] if weak_turns else [(gain,gain) for gain in (.084,.092,.096)]
+        seeds = [retime_bends(root/'planner/minco',plan,[3,9,15,21],[first,.025,third,.025],2.65)
+                 for first,third in turns]
+        candidates = [dict(seed,bank=1.18,cable_filter=.1,bank_lead=lead,tracking_correction=.20)
+                      for seed in seeds for lead in ((.030,) if weak_turns else (.030,.040))]
+    elif route=='spatial':
+        candidates = [dict(plan,bank_lead=lead,attitude_filter=width,preload_scale=1.,tracking_correction=.20)
+                      for lead in (.02,.04) for width in (.09,.115)]
+    else:
+        candidates = [dict(plan,bank_lead=lead,attitude_filter=width,preload_scale=1.05)
+                      for lead in (.01,.02) for width in (.065,.09)]
+    feasible = []
+    for candidate in candidates:
+        total = candidate['durations'].sum()
+        clock = np.minimum(np.arange(int(np.ceil(total/.008))+1)*.008,total)
+        fields = balanced_reference(candidate,clock)
+        metrics = screen(candidate,fields,clock)
+        if metrics['rejected'] or norm(fields['rope_error']).max()>.1:
+            continue
+        actual = replay(root,scene,fields,clock,True)
+        stretch = actual[:,13:17].max()
+        if stretch>=TIP_WARNING or actual[:,17].max()>.045 or support_minimum(actual)<.1:
+            continue
+        reference = fields['reference']
+        windows = bend_windows(route,candidate['durations'],reference)
+        error = actual[:,:3]-reference[1:len(actual)+1,0]+reference[0,0]-scene[1][549,:3]
+        drift = norm(actual[:,3:5])
+        slip = norm(np.gradient(actual[:,3:6],.008,axis=0))
+        recovery = norm(error[-1])+slip[-1]
+        snap = np.gradient(np.gradient(reference[:,2],.008,axis=0),.008,axis=0)
+        score = (8.*max(0.,3.18-windows[:,1].min())+2.*max(0.,4.41-windows[:,2].min())
+                 +.025*total+1e-6*np.mean(norm(snap)**2)+np.sqrt(np.mean(norm(error)**2))
+                 +drift.max()+.2*slip.max()+.2*recovery+2.*stretch+.02*metrics['max_force'])
+        feasible.append((score,candidate,windows))
+    if not feasible:
+        raise ValueError('No safe bend refinement in full-order screening')
+    score,best,windows = min(feasible,key=lambda item:item[0])
+    return dict(best,bend_score=score,bend_windows=windows)
+
+
 def refine(root, original, folder, calibration=None, preload_scale=None, relief=False, attitude_filter=None, trim_bank=False,
-           duration_scale=1., entry_scale=1., turn_delay=0.):
+           duration_scale=1., entry_scale=1., turn_delay=0., optimize=False, weak_turns=None, turn_span=None,
+           turn_bank=None):
     from research.common.runtime import read
     previous = read(original/'audit.json')
     plan = dict(np.load(original/'plan.npz'))
@@ -357,13 +445,31 @@ def refine(root, original, folder, calibration=None, preload_scale=None, relief=
             plan['cable_settling'] = .45
         if mode=='loaded':
             plan['redistribution_steps'] = 160
-    if previous['route']=='figure-eight':
+    if turn_span:
+        if (previous['route']!='figure-eight' or mode!='loaded' or level!=2 or previous['rejected']
+                or 'bend_gains' not in plan or 'turn_span' in plan or not 0.<turn_span[2]<=.08
+                or not .16<=turn_span[1]<=.6 or not 0.<=turn_span[0]<=.6):
+            raise ValueError('Opening requires screened retimed L2 figure-eight and bounded span')
+        plan['turn_span'] = np.array(turn_span)
+        plan['span_radius'] = np.max(abs(plan['shape'][CORNERS,1]))
+    elif turn_bank is not None:
+        if (previous['route']!='figure-eight' or mode!='loaded' or level!=2 or previous['rejected']
+                or 'bend_gains' not in plan or not 1.<turn_bank<=1.25):
+            raise ValueError('Bank adjustment requires a screened retimed L2 figure-eight')
+        plan['bank'] = turn_bank
+    elif previous['route']=='figure-eight':
         plan['cable_filter'] = .105
     if previous['route']=='paper-circle' and level==4 and mode=='loaded':
         plan['settling'] = .85
     scene = next(load_scene(calibration_folders(calibration or root,mode)[0]))
     if profile(plan)!=profile(scene[-1]) or not np.isclose(plan['weights'].sum(),.4+payload_mass(scene[-1])):
         raise ValueError('Reference physics differs from calibration')
+    if optimize:
+        if (previous['route'] not in ('paper-circle','spatial','figure-eight') or previous['rejected']
+                or mode!='loaded' or level!=2 or not plan.get('projected') or 'bend_score' in plan
+                or scene[-1].get('contact_model')!='smooth' or previous.get('contact_model')!='smooth'):
+            raise ValueError('Require a screened smooth loaded L2 turning reference')
+        plan = optimize_bends(root,scene,previous['route'],plan,weak_turns)
     seconds = np.linspace(0.,plan['durations'].sum(),int(np.ceil(plan['durations'].sum()*2000))+1)
     if trim_bank:
         if not plan.get('projected') or not plan['converged']:
@@ -387,7 +493,7 @@ def refine(root, original, folder, calibration=None, preload_scale=None, relief=
         plan['corner_relief'] = np.zeros((len(grid),4))
         for iteration in range(6):
             baseline = replay(root,scene,fields,seconds,True)
-            if baseline[:,17].max()>.045 or baseline[:,19].min()<.1:
+            if baseline[:,17].max()>.045 or support_minimum(baseline)<.1:
                 raise ValueError('Unsafe contact in baseline replay')
             stretch = baseline[:,13:17]
             if iteration and stretch.max()<=.114:
@@ -398,6 +504,11 @@ def refine(root, original, folder, calibration=None, preload_scale=None, relief=
             fields = balanced_reference(plan,seconds)
     stats = screen(plan,fields,seconds)
     stats['replay'] = replay(root,scene,fields,seconds)
+    if optimize or turn_span or turn_bank is not None:
+        stats['bend_windows'] = plan['bend_windows'].tolist()
+        stats['bend_score'] = float(plan['bend_score'])
+        if stats['replay']['tip']>=TIP_WARNING:
+            stats['rejected'].append('tip_warning')
     stats.update(balance=norm(fields['balance']).max(),rope=norm(fields['rope_error']).max(),
                  chord_error=abs(norm(fields['chord'])-.915).max(),
                  endpoint_mismatch=norm(fields['chord']-.915*fields['direction']).max(),
@@ -410,6 +521,7 @@ def refine(root, original, folder, calibration=None, preload_scale=None, relief=
         stats['rejected'].append('full_order')
     stats.update(source=str(original),mode=mode,route=previous['route'],level=level,scope='offline only',gradients=previous['gradients'])
     stats['shared_nodes'] = scene[-1].get('shared_nodes',False)
+    stats['contact_model'] = scene[-1].get('contact_model','legacy')
     folder.mkdir(parents=True)
     np.savez(folder/'plan.npz',**plan)
     write(folder/'audit.json',stats)
@@ -499,6 +611,7 @@ def plan_route(root, mode, route, level, folder, count, calibration=None, bank=1
         stats['rejected'].append('full_order')
     stats.update(mode=mode,route=route,level=level,scope='offline only',internal_modes=count)
     stats['shared_nodes'] = scene[-1].get('shared_nodes',False)
+    stats['contact_model'] = scene[-1].get('contact_model','legacy')
     write(folder/'audit.json',stats)
     print(mode,route,level,stats,flush=True)
 
@@ -532,7 +645,21 @@ if __name__=='__main__':
     parser.add_argument('--duration-scale',type=float,default=1.)
     parser.add_argument('--entry-scale',type=float,default=1.)
     parser.add_argument('--turn-delay',type=float,default=0.)
+    parser.add_argument('--optimize-bends',action='store_true')
+    parser.add_argument('--weak-turns',nargs=2,type=float,metavar=('FIRST','THIRD'))
+    parser.add_argument('--turn-span',nargs=3,type=float,metavar=('ADVANCE','WIDTH','METRES'))
+    parser.add_argument('--turn-bank',type=float)
     args = parser.parse_args()
+    if args.turn_bank is not None and (not args.refine or args.turn_span or args.optimize_bends or args.trim_bank):
+        parser.error('Use --turn-bank separately on a retimed reference')
+    if args.turn_span and (not args.refine or args.optimize_bends or args.turn_delay or args.duration_scale!=1.):
+        parser.error('Use --turn-span with a retimed reference and no other timing changes')
+    if args.weak_turns and (not args.optimize_bends or args.route!='figure-eight' or
+                            not all(0.<gain<=.10 for gain in args.weak_turns)):
+        parser.error('Weak turn compression requires --optimize-bends on a figure-eight, each in (0,.10]')
+    if args.optimize_bends and (not args.refine or args.turn_delay or args.entry_scale!=1. or args.duration_scale!=1.
+                                or args.relief or args.trim_bank or args.attitude_filter or args.preload_scale):
+        parser.error('Bend optimization requires a screened --refine input without other adjustments')
     if args.bridge_corridor and (args.refine or (args.mode,args.route)!=('loaded','paper-circle') or args.level<1):
         parser.error('Bridge corridor requires a new loaded circle solve at L1 or above')
     if args.corner_margin and (args.refine or (args.mode,args.route,args.level)!=('loaded','paper-circle',3)
@@ -564,7 +691,7 @@ if __name__=='__main__':
         parser.error('A bend speed target requires a new curved reference and (0,3.6] m/s')
     if args.refine:
         refine(args.root,args.refine,args.folder,args.calibration,args.preload_scale,args.relief,args.attitude_filter,args.trim_bank,
-               args.duration_scale,args.entry_scale,args.turn_delay)
+               args.duration_scale,args.entry_scale,args.turn_delay,args.optimize_bends,args.weak_turns,args.turn_span,args.turn_bank)
     else:
         if args.preload_scale is not None or args.relief or args.attitude_filter is not None or args.trim_bank or args.turn_delay:
             parser.error('Preload, corner relief and attitude smoothing require --refine')
