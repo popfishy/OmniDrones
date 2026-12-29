@@ -59,10 +59,10 @@ def curve(solver,times,states,clock):
     return sample(coefficients,duration,clock)
 
 
-def line(solver,start,target,speed,height,rise,clock):
-    duration = 2.*10.8/speed-.65
+def line(solver,start,target,speed,height,rise,clock,approach=None):
+    duration = (2.*10.8/speed if approach is None else approach)-.65
     mid = duration+.65
-    times = np.array([0.,duration,mid,mid+.65,2*mid])
+    times = np.array([0.,duration,mid,mid+.65,mid+2.*10.8/speed])
     knots = np.zeros((5,3,15))
     knots[0,0,:3] = start
     knots[-1,0,:3] = [10.8,0.,3.65]
@@ -97,7 +97,7 @@ def tables(args,starts,targets,clock):
             if args.sweep:
                 height += args.sweep[slot][0]
                 pitch += args.sweep[slot][1]
-            path,mid = line(solver,start,target,speed,height,args.rise,clock)
+            path,mid = line(solver,start,target,speed,height,args.rise,clock,getattr(args,'approach',None))
             relative = clock-mid
             pulse = smooth((relative+.85)/.7)*smooth((.8-relative)/.65)
             position = path[:,0,None,:]+np.zeros((1,4,3))
@@ -124,6 +124,8 @@ def tables(args,starts,targets,clock):
             if speed>=4.5:
                 centers = np.array([1.3,2.,2.7,3.4,4.1])
                 brake = np.exp(-.5*((relative[:,None]-centers)/.42)**2)@np.array([.034,-.345,.102,.024,.116])
+                if getattr(args,'brake_filter',0.):
+                    brake = gaussian_filter1d(brake,args.brake_filter/DT)
                 command[:,:,:,0] += derivatives(brake*smooth((relative-.4)/.6))[:,:,None]
             reference = path.copy()
             reference[:,:,2] += derivatives(.25*smooth((clock+3.)/3.)*smooth((2.65-relative)/2.))

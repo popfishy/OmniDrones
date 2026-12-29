@@ -1,0 +1,200 @@
+"""Causal multi-heading load observation and bounded acceleration corrections."""
+
+from collections import deque
+
+import torch
+
+
+from omni_drones.utils.torch import euler_to_quaternion, quat_mul
+from .pickup import PickupObserver
+
+
+def safe_residual(action, previous, extension, spacing, reserve, saturated):
+    target = torch.nan_to_num(action).clamp(-1,1)*action.new_tensor([1.,1.,1.5])
+    target *= 1.8/target.norm(dim=-1,keepdim=True).clamp_min(1.8)
+    proposed = previous + (.18*(target-previous)).clamp(-.10,.10)
+    scale = torch.minimum((.11-extension)/.015,(spacing[:,None]-.6)/.18)
+    scale = torch.minimum(scale,reserve/.25).clamp(0.,1.)
+    scale = scale.masked_fill(saturated | ~torch.isfinite(action).all(-1),0.)
+    return proposed*scale[...,None],scale
+
+
+def axial_relief(extension, forecast, gain):
+    length = extension.norm(dim=-1)
+    demand = (forecast-.092).clamp(0.,.040)*((length-.055)/.025).clamp(0.,1.)
+    direction = extension/length.clamp_min(.01)[...,None]
+    return direction*(gain[:,None]*demand).clamp(0.,2.)[...,None]
+
+
+def terminal_damping(velocity_error, remaining, gain):
+    blend = ((3.-remaining)/.8).clamp(0.,1.)
+    demand = -velocity_error*(gain*blend.square()*(3.-2.*blend))[:,None]
+    return demand*(.9/demand.norm(dim=-1,keepdim=True).clamp_min(.9))
+
+
+def front_ceiling(available, previous, step, front, unload):
+    limit = (previous-step).clamp_min(0.)
+    return torch.where(front & unload[:,None],torch.minimum(available,limit),available)
+
+
+class ContinuousPickup(PickupObserver):
+    def configure(self, cases, axes, method):
+        self.axes = axes
+        self.forward = axes[:,0]
+        self.method = method
+        self.variant = 4
+        self.speed = axes.new_tensor([case['speed'] for case in cases])
+        self.sensors = axes.new_tensor([case['sensors'] for case in cases])
+        self.attitude_bias = euler_to_quaternion(axes.new_tensor([case['attitude'] for case in cases]))
+        self.slots = torch.arange(len(cases),device=axes.device)
+        self.noise[:,:,:16] *= self.sensors[None,:,None,2:3]/.002
+        self.noise[:,:,17:] *= self.sensors[None,:,None,5:6]/.020
+        self.gyro = torch.stack([torch.randn(len(self.noise),4,3,generator=torch.Generator().manual_seed(case['id']+182))
+                                 for case in cases],1).to(axes)*self.sensors[None,:,None,4:5]
+        self.reset()
+
+    def reset(self):
+        super().reset()
+        self.packets = deque(maxlen=5)
+        self.action = torch.zeros_like(self.imu_velocity)
+        self.delta = torch.zeros_like(self.action)
+        self.correction = torch.zeros_like(self.mass)
+        self.response = torch.zeros_like(self.mass)
+        self.gate = torch.zeros_like(self.mass)
+        self.filtered = torch.zeros_like(self.vertical)
+        self.filtered_rate = torch.zeros_like(self.action)
+        self.policy = None
+        self.last_bias = torch.zeros_like(self.mass)
+        self.extension = torch.zeros_like(self.action)
+        self.drift_rate = torch.zeros_like(self.offset)
+        self.impact_drop = torch.zeros_like(self.mass)
+        self.rear_peak = torch.zeros_like(self.mass)
+
+    def anticipate_slack(self, available, previous, step, formation):
+        if self.drop_limit is None:
+            return available
+        early = (self.age_ticks>0) & (self.age_ticks<22) & ~self.lost
+        self.impact_drop = torch.maximum(self.impact_drop,self.closing_loss*early)
+        unload = (self.drop_limit>0.) & (self.impact_drop>self.drop_limit) & (self.age_ticks<62)
+        front = (formation*self.forward[:,None]).sum(-1)>0.
+        return front_ceiling(available,previous,step,front,unload)
+
+    def attitude(self, rotation, omega):
+        return quat_mul(self.attitude_bias,rotation),omega+self.gyro[self.tick-1]
+
+    def sample(self, markers, acceleration, command, conditioning):
+        self.imu_velocity.add_((acceleration+.020*self.noise[self.tick,:,17:])*self.period)
+        self.packets.append((markers+.002*self.noise[self.tick,:,:16], self.imu_velocity.clone()))
+        self.tick += 1
+        self.outage = False
+        if len(self.packets)<5:
+            self.position = command
+            return False
+        delay = self.sensors[:,3].long()
+        elapsed = self.period*delay[:,None,None]
+        measured, delayed = [torch.stack(values)[4-delay,self.slots] for values in zip(*self.packets)]
+        lost = .5*(1+torch.erf(self.noise[self.tick-1,:,16,0]/1.414214))<self.sensors[:,6]
+        self.lost = (lost | ((self.loaded_tick+97)%250 < self.sensors[:,7])) & (not conditioning)
+        body = measured[:,:4]
+        relative = measured[:,4:]-body.repeat(1,3,1)
+        if not self.initialized:
+            self.position = body+elapsed*delayed
+            self.relative = relative
+            self.relative_rate = torch.zeros_like(relative)
+            self.initialized = True
+        else:
+            self.position += .5*self.period*(self.imu_velocity+self.last_velocity)
+            self.relative += self.period*self.relative_rate
+            innovation = (body+.5*elapsed*(self.imu_velocity+delayed)-self.position).masked_fill(self.lost[:,None,None],0.)
+            self.position += .16*innovation
+            self.imu_velocity += .27*innovation
+            innovation = (relative-self.relative).masked_fill(self.lost[:,None,None],0.)
+            self.relative += .43*innovation
+            self.relative_rate += .085/self.period*innovation
+        self.last_velocity.copy_(self.imu_velocity)
+        points = self.relative+elapsed*self.relative_rate+self.position.repeat(1,3,1)
+        self.endpoint,self.corners,inner = points.split(4,dim=1)
+        tip_rate,corner_rate,inner_rate = self.relative_rate.split(4,dim=1)
+        self.corner_velocity = self.imu_velocity + corner_rate
+        self.corner_history.append(self.relative[:,4:8,:2].clone())
+        if len(self.corner_history)==len(self.rate_kernel):
+            velocity = (torch.stack(tuple(self.corner_history))*self.rate_kernel[:,None,None,None]).sum(0)
+            self.corner_velocity[...,:2] += (velocity-corner_rate[...,:2]).clamp(-.4,.4)
+        self.extension = self.corners-self.endpoint
+        self.extension_rate = corner_rate-tip_rate
+        self.center = (.48*self.corners+.52*inner).mean(1)
+        self.velocity = (self.imu_velocity+.48*corner_rate+.52*inner_rate).mean(1)
+        return True
+
+    def detect(self, near, vertical):
+        self.closing_loss = self.speed-(self.velocity*self.forward).sum(1)
+        self.filtered_rate.lerp_(self.extension_rate,.20)
+        stretch = self.filtered_rate.norm(dim=-1).amax(1)>.22
+        impulse = (self.raw-self.last_bias)>.065
+        self.last_bias.lerp_(self.raw,.10)
+        slowing = self.closing_loss>.33
+        self.suspect = near & (slowing | (stretch & impulse)) & ~self.lost
+        self.response.lerp_(self.suspect.float(),.45)
+        distance = ((self.target-self.center)*self.forward).sum(1)
+        confirmed = (distance<.40) & ((self.closing_loss>.79) | ((self.closing_loss>.68) & stretch & impulse))
+        return torch.where(self.speed>=4.5,confirmed,vertical) & ~self.lost
+
+    def correct(self, controller, rotation, omega, position, velocity):
+        extension = self.extension.norm(dim=-1)
+        forecasts = [(self.extension+horizon*self.filtered_rate).norm(dim=-1) for horizon in (.04,.08,.16)]
+        predicted = torch.maximum(extension,torch.stack(forecasts).amax(0))
+        self.filtered.lerp_(predicted,.22)
+        reference = self.preview[:,0]
+        separation = self.position[:,:,None]-self.position[:,None,:]
+        spacing = (separation.norm(dim=-1)+torch.eye(4,device=position.device)*10).amin((1,2))
+        reserve = 2.5-controller.corner_force
+        relative = self.target-self.center
+        eta = (relative*self.forward).sum(1)/self.speed
+        prepare = ((.32-eta.abs())/.20).clamp(0.,1.)*(self.age_ticks==0)
+        result = torch.zeros_like(position)
+        if getattr(self,'catch_relief',False):
+            front = ((position-position.mean(1,keepdim=True))*self.forward[:,None]).sum(-1)>0.
+            rear = (extension*(~front)).sum(1)*.5
+            early = (self.age_ticks>0)&(self.age_ticks<=25)&~self.lost
+            self.rear_peak = torch.maximum(self.rear_peak,rear*early)
+            load = ((self.rear_peak-.085)/.022).clamp(0.,1.)
+            age = self.age_ticks*self.period
+            yield_acc = -3.65*torch.exp(-.5*((age-.245)/.105).square())
+            restore = 1.35*torch.exp(-.5*((age-.61)/.14).square())
+            result[...,2] += (load*(yield_acc+restore))[:,None]*front
+            light = ((.18-self.estimate)/.06).clamp(0.,1.)*self.handover
+            damping = (self.filtered_speed-reference[:,1,2]).clamp(-.35,.35)
+            result[...,2] -= (light*damping*1.3*((2.2-age)/.6).clamp(0.,1.))[:,None]
+        if self.settle_gain is not None:
+            self.drift_rate.lerp_(self.velocity[:,:2]-reference[:,1,:2],.16)
+            remaining = (self.horizons-self.tick)*self.period
+            result[...,:2] += terminal_damping(self.drift_rate,remaining,self.settle_gain)[:,None]
+        result[...,2] -= .40*self.response[:,None]*(self.age_ticks[:,None]<5)
+        result[...,2] -= .15*prepare[:,None]*(self.filtered>.088)
+        if self.method!='M1':
+            safety = ((.119-self.filtered.amax(1))/.018).clamp(.0,1.)
+            stable = ((controller.previous_normal[:,2]-.66)/.25).clamp(0.,1.)
+            stable *= (1.-self.rate.norm(dim=-1).clamp_max(.5))*(~self.lost)
+            confidence = self.handover*stable*safety
+            self.gate += (confidence-self.gate).clamp(-.025,.016)
+            excess = (self.filtered-.100).clamp(0.,.025)
+            result[...,2] -= 24.*excess+20.*(self.filtered-.11).clamp(0.,.02)
+            if self.relief is not None:
+                result += axial_relief(self.extension,self.filtered,self.relief*self.handover)
+            if getattr(self,'impact_gain',0.):
+                active = ((eta<.35)&(eta>-.95)&(self.age_ticks<115)&~self.lost).float()
+                prediction = (self.extension+.075*self.filtered_rate).norm(dim=-1)
+                result += axial_relief(self.extension,prediction,self.impact_gain*active)
+            support = (self.vertical_load-(self.net_mass+self.mass)*9.81)
+            risk = (-support-1.).clamp(0.,2.)*(self.age_ticks>55)
+            result[...,2] += .10*risk[:,None]
+            if self.method!='M2':
+                preview = self.preview[:,1:,2].mean(1)-reference[:,2]
+                tracking = (self.preview[:,1,1]-reference[:,1])/.08
+                slip = self.offset+.18*self.rate.clamp(-.3,.3)
+                result[...,:2] += self.gate[:,None,None]*(.12*preview[:,:2]+.04*tracking[:,:2]-.6*slip)[:,None].clamp(-.5,.5)
+        if self.policy is not None and self.loaded_tick%2==1:
+            self.action = self.policy(self,controller,rotation,omega,position,velocity)
+        self.delta,scale = safe_residual(self.action,self.delta,self.filtered,spacing,reserve,controller.flight.saturated)
+        self.correction = (scale<.999).float().mean(1)
+        return result+self.delta@self.axes

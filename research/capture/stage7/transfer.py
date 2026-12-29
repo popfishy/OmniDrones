@@ -41,14 +41,14 @@ def circle():
                 windows=np.array(windows),corridor=corridor(SOURCE/'planner/minco','paper-circle',2)+ORIGIN,drive=drive)
 
 
-def schedule(speed):
-    entry = round((3.+43.2/speed-2.3)/DT)
+def schedule(speed,overlap=2.3):
+    entry = round((3.+43.2/speed-overlap)/DT)
     return entry,entry+JOIN
 
 
-def connect(packet,speed,route):
+def connect(packet,speed,route,overlap=2.3):
     command,path,forces,normals = packet
-    origin,join = schedule(speed)
+    origin,join = schedule(speed,overlap)
     horizon = len(path)
     indices = np.clip(np.arange(horizon)-origin,0,len(route['command'])-1)
     command += route['command'][indices,None]
@@ -69,9 +69,9 @@ def connect(packet,speed,route):
     return dict(join=join-1,windows=route['windows']+origin-1,corridor=route['corridor'])
 
 
-def adapt(packet,observer,route,speed):
+def adapt(packet,observer,route,speed,overlap=2.3):
     command,_,forces,normals = packet
-    origin,join = schedule(speed)
+    origin,join = schedule(speed,overlap)
     begin = origin
     steps = torch.arange(begin,len(command),device=command.device)
     blend = ((steps-begin)/min(100,join-begin)).clamp(0.,1.)

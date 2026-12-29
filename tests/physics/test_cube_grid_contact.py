@@ -10,6 +10,22 @@ from cube_grid_contact import closest_segment_box, cube_grid_contact
 
 
 class CubeGridContactTest(unittest.TestCase):
+    def test_randomized_contact_is_local_and_passive(self):
+        nodes = torch.tensor([[[-.3,.03,-.18],[.3,.03,-.18]]],dtype=torch.float64).repeat(4,1,1)
+        velocity = nodes.new_tensor([.25,0.,.1]).expand_as(nodes)
+        zero = nodes.new_zeros(4,3)
+        factors = nodes.new_tensor([[1.,1.,1.],[1.1,1.,1.],[1.,.9,1.],[1.,1.,1.15]])
+        force,torque,reaction,_,_ = cube_grid_contact(zero,torch.eye(3,dtype=nodes.dtype).expand(4,3,3),
+            zero,zero,nodes,velocity,torch.tensor([[0,1]]),nodes.new_full((4,1,3),.2),.012,
+            110.*factors[:,:1],2.2*factors[:,1:2],.55*factors[:,2:,None],6.,contact_model='smooth')
+        torch.testing.assert_close(force,-reaction.sum(1))
+        torch.testing.assert_close(torque,-torch.linalg.cross(nodes,reaction).sum(1))
+        self.assertTrue(((velocity*reaction).sum((1,2))<0).all())
+        self.assertGreater(force[1,2],force[0,2])
+        self.assertLess(force[2,2],force[0,2])
+        torch.testing.assert_close(force[3,2],force[0,2])
+        torch.testing.assert_close(force[3,0],1.15*force[0,0])
+
     def test_smooth_contact_matches_cpp_and_preserves_reaction(self):
         import ctypes
         import subprocess

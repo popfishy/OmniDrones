@@ -43,12 +43,17 @@ class PickupObserver(PayloadObserver):
         self.raw = load/gravity-self.suspended
         near = (self.center-self.target).norm(dim=1)<.91
         evidence = (self.raw>.115) | (self.extension.norm(dim=-1).amax(1)>.072)
-        if getattr(self,'cruise',0.)>=4.5:
+        if hasattr(self,'detect'):
+            evidence = self.detect(near, evidence)
+        elif getattr(self,'cruise',0.)>=4.5:
             evidence = self.velocity[:,0]<self.cruise-.79
         self.candidate.copy_(torch.where(near & evidence,self.candidate+1,0.))
         detected = (self.age_ticks>0) | (self.candidate>=3)
         self.age_ticks += detected.long()
-        if getattr(self,'cruise',0.)>=4.5:
+        if hasattr(self, 'closing_loss'):
+            shock = ((self.closing_loss-1.53)/.58).clamp(0.,1.)
+            self.loss = torch.maximum(self.loss,shock*(self.age_ticks>0)*(self.age_ticks<25))
+        elif getattr(self,'cruise',0.)>=4.5:
             shock = ((self.cruise-self.velocity[:,0]-1.53)/.58).clamp(0.,1.)
             self.loss = torch.maximum(self.loss,shock*(self.age_ticks>0)*(self.age_ticks<25))
         index = self.loaded_tick%len(self.history)
@@ -69,7 +74,7 @@ class PickupObserver(PayloadObserver):
         self.lead.copy_(torch.where(onset,lead,self.lead))
         denominator = (self.age_ticks+self.lead)*self.period*gravity+self.filtered_speed
         self.unbounded = (self.impulse+self.initial_momentum-momentum)/denominator.clamp_min(1.)
-        if getattr(self,'cruise',0.)>=4.5:
+        if hasattr(self,'closing_loss') or getattr(self,'cruise',0.)>=4.5:
             denominator = (self.age_ticks+16)*self.period*gravity+self.filtered_speed
             crosscheck = (self.net_impulse-self.net_mass*self.filtered_speed)/denominator.clamp_min(1.)
             fusion = .60*((self.age_ticks-75)/45.).clamp(0.,1.)
@@ -77,6 +82,8 @@ class PickupObserver(PayloadObserver):
         self.weight = (self.age_ticks/90.).clamp_max(1.)
         trusted = ((self.age_ticks>=30) & (self.age_ticks<=180) & ~flight.saturated.any(1)
                    & (omega.norm(dim=-1).amax(1)<3.) & (not self.outage) & torch.isfinite(self.unbounded))
+        if hasattr(self,'lost'):
+            trusted &= ~self.lost
         if self.variant>=4:
             self.estimate.lerp_(torch.where(trusted,self.unbounded.clamp(.1,.3),self.estimate),.085)
         self.mass.copy_(self.estimate*(self.age_ticks/32.).clamp_max(1.))
@@ -103,7 +110,8 @@ class PickupObserver(PayloadObserver):
                 forecast = (self.extension+.06*self.extension_rate).norm(dim=-1)
                 drive = drive-80.*(forecast-.079).clamp(0.,.045)
                 pulse = ((self.age_ticks-25.)/12.).square().mul(-.5).exp()
-                drive -= (1.2*self.loss*pulse)[:,None]*(arms[:,:,0]>0)
+                forward = (arms*self.forward[:,None,:2]).sum(-1) if hasattr(self,'forward') else arms[:,:,0]
+                drive -= (1.2*self.loss*pulse)[:,None]*(forward>0)
             acceleration = (drive*gate[:,None]-15.*self.vertical_rate-64.*self.vertical).clamp(-4.,4.)
             self.vertical_rate.add_(acceleration*self.period).clamp_(-.45,.45)
             self.vertical.add_(self.vertical_rate*self.period).clamp_(-.12,.06)

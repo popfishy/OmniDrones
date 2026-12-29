@@ -99,6 +99,104 @@ def sample(coeff, durations, seconds):
     return np.stack([curve(np.clip(seconds,0.,knots[-1]),order) for order in range(3)],axis=1)
 
 
+class ForestProblem:
+    def __init__(self,solver,times,states,limits,half,angle,field,formation=None):
+        self.solver = solver
+        self.duration = np.diff(times)
+        self.states = states.copy()
+        self.field = torch.from_numpy(field)
+        self.limits = torch.from_numpy(limits)
+        self.fraction = torch.linspace(0.,1.,9,dtype=torch.float64)
+        rotation = np.array([[np.cos(angle),np.sin(angle)],[-np.sin(angle),np.cos(angle)]])
+        arms = ARMS.copy()
+        arms[:,:2] = arms[:,:2]@rotation*(half-.17)
+        self.arms = torch.from_numpy(arms)
+        self.initial = np.zeros(len(times)-1+18*(len(times)-2))
+        self.scale = np.r_[.04,.04,.12,.12,.22,.22,np.full(12,.04)]
+        self.formation = formation
+        if formation is not None:
+            self.base = torch.tensor([angle,*np.broadcast_to(formation,(2,))],dtype=torch.float64)
+            self.initial = np.r_[self.initial,np.zeros(3*len(times))]
+            self.field_gradient = torch.stack([torch.from_numpy(axis) for axis in np.gradient(field,.125)],-1)
+
+    def knots(self,vector):
+        count = len(self.duration)
+        duration = self.duration*np.exp(vector[:count]*.12)
+        states = self.states.copy()
+        change = vector[count:count+18*(count-1)].reshape(-1,18)*self.scale
+        states[1:-1,:,:2] += change[:,:6].reshape(-1,3,2)
+        states[1:-1,0,3:] += change[:,6:]
+        return duration,states
+
+    @torch.enable_grad()
+    def evaluate(self,vector):
+        duration,states = self.knots(vector)
+        coeff = torch.tensor(self.solver.forward(duration,states),requires_grad=True)
+        seconds = torch.tensor(duration,requires_grad=True)
+        clock = seconds[:,None,None]*self.fraction[None,:,None]
+        powers = torch.arange(8,dtype=torch.float64)
+        factors = torch.ones_like(powers)
+        values = []
+        for order in range(4):
+            values.append((clock**(powers-order).clamp_min(0)*factors)@coeff)
+            factors = factors*(powers-order)
+        position,velocity,acceleration,jerk = [value[:,:,:3] for value in values]
+        query = position[:,:,:2]*8+position.new_tensor([160.,80.])
+        cell = query.floor().long()
+        east = cell[:,:,0].clamp(0,self.field.shape[0]-2)
+        north = cell[:,:,1].clamp(0,self.field.shape[1]-2)
+        along,across = query[:,:,0]-east,query[:,:,1]-north
+        left = torch.lerp(self.field[east,north],self.field[east+1,north],along)
+        right = torch.lerp(self.field[east,north+1],self.field[east+1,north+1],along)
+        gap = torch.lerp(left,right,across)
+        cap = torch.lerp(self.limits[:-1,None],self.limits[1:,None],self.fraction)
+        total = acceleration+acceleration.new_tensor([0.,0.,9.81])
+        internal = values[0][:,:,3:].reshape(len(duration),-1,4,3)
+        bias = internal-internal.mean(2,keepdim=True)
+        force = total[:,:,None]*.175+bias
+        arms = self.arms
+        shape_cost = 0.
+        if self.formation is not None:
+            variables = torch.tensor(vector[-3*(len(duration)+1):].reshape(-1,3),requires_grad=True)
+            knots = self.base+variables*.1
+            poses = torch.lerp(knots[:-1,None],knots[1:,None],self.fraction[None,:,None])
+            rate = torch.diff(knots,dim=0)/seconds[:,None]
+            shape_cost = (.02*rate.square().sum(-1)+80.*(rate.abs()-.16).relu().square().sum(-1))[:,None]
+            shape_cost = shape_cost+.08*(poses[:,:,1:]-1.25).square().sum(-1)+.1*(poses[:,:,0]-self.base[0]).square()
+            def axes_at(angle):
+                return torch.stack([angle.cos(),angle.sin(),-angle.sin(),angle.cos()],-1).reshape(*angle.shape,2,2)
+            axes = axes_at(poses[:,:,0])
+            normal = self.field_gradient[east,north]
+            old = (normal@axes_at(self.base[0]).T).abs()
+            new = (axes@normal.unsqueeze(-1)).squeeze(-1).abs()
+            gap = gap+(old*(.93+.30*(self.base[1:]-1.25))-new*(.93+.30*(poses[:,:,1:]-1.25))).sum(-1)
+            planar = (force.new_tensor(ARMS[:,:2])*poses[:,:,None,1:]/2)@axes
+            arms = torch.cat([planar,torch.zeros_like(planar[...,:1])],-1)
+        torque = torch.linalg.cross(arms.expand_as(force),force).sum(2)
+        force_rate = values[1][:,:,3:].reshape_as(force)+.175*jerk[:,:,None]
+        loss = (65.*(velocity.norm(dim=-1)-cap).relu().square()+45.*(acceleration.norm(dim=-1)-2.25).relu().square()
+                +.009*jerk.square().sum(-1)+900.*(.095-gap).relu().square()+22.*torque.square().sum(-1)
+                +.4*bias.square().sum((2,3))+100.*(force.norm(dim=-1)-2.5).relu().square().sum(2)
+                +.002*force_rate.square().sum((2,3))+10.*(force_rate.norm(dim=-1)-18.).relu().square().sum(2))
+        objective = seconds.sum()+((loss+shape_cost).mean(1)*seconds).sum()
+        objective.backward()
+        time_grad,gradient = self.solver.backward(coeff.grad.numpy())
+        internal_grad = np.column_stack((gradient[:,:,:2].reshape(-1,6),gradient[:,0,3:]))
+        extra = variables.grad.numpy().ravel() if self.formation is not None else []
+        return objective.item(),np.r_[.12*duration*(time_grad+seconds.grad.numpy()),(internal_grad*self.scale).ravel(),extra]
+
+    def solve(self):
+        bounds = [(-2.5,2.5)]*len(self.initial)
+        if self.formation is not None:
+            count = len(self.duration)+1
+            bounds[-3*count:] = [(-1.3,1.3),*[(float((.95-span)*10),float((1.25-span)*10)) for span in self.base[1:]]]*count
+        result = minimize(self.evaluate,self.initial,jac=True,method='L-BFGS-B',
+                          bounds=bounds,options={'maxiter':50,'maxcor':15})
+        if self.formation is not None:
+            self.profile = self.base.numpy()+result.x[-3*count:].reshape(-1,3)*.1
+        return self.knots(result.x)
+
+
 class Problem:
     def __init__(self, binary, route, level, mass, arms, joint, sustained=False, pace=1., connector=PROFILES['A']):
         self.speed, self.acc = LEVELS[level]

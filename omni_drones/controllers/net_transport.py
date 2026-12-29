@@ -46,6 +46,7 @@ class TransportControl:
         self.corner_force = self.allocator.previous.clone()
         self.corner_estimate = self.corner_force.clone()
         self.taut = torch.zeros_like(self.corner_force, dtype=torch.bool)
+        self.available_force = torch.zeros_like(self.corner_force)
         self.maximum_error = self.corner_force[:, 0].clone()
         self.residual = self.corner_force[:, 0].clone()
         self.condition = self.residual.clone()
@@ -129,7 +130,7 @@ class TransportControl:
         self.flight.reset(slots)
         self.allocator.reset(slots)
         for value in (self.corner_force, self.corner_estimate, self.residual, self.fallback, self.observed_mass,
-                      self.taut, self.maximum_error, self.condition, self.rank, self.load_shift, self.corner_trim,
+                      self.taut, self.available_force, self.maximum_error, self.condition, self.rank, self.load_shift, self.corner_trim,
                       self.unsafe_attitude, self.maximum_rate, self.tip_adjustment):
             value[slots] = 0
         self.minimum_vertical_axis[slots] = 1.
@@ -144,7 +145,10 @@ class TransportControl:
         if self.method != 'lee':
             thrust = (self.observer.rotor_force(env.motor_commands) if self.observer is not None
                       else env.drone.thrusts[..., 2])
-            self.flight.record(env.drone.up * thrust.sum(-1, keepdim=True), thrust @ self.flight.allocation[:3].T)
+            up = env.drone.up
+            if hasattr(self.observer, 'attitude_bias'):
+                up = self.rotate(self.observer.attitude_bias, up)
+            self.flight.record(up * thrust.sum(-1, keepdim=True), thrust @ self.flight.allocation[:3].T)
         else:
             self.flight.saturated.copy_(((env.motor_commands <= -1.) | (env.motor_commands >= 1.)).any(-1))
         self.payload()
@@ -181,6 +185,8 @@ class TransportControl:
         if self.observer is not None:
             ready = self.sample_markers(position, velocity)
             position, velocity = self.observer.position, self.observer.imu_velocity
+            if hasattr(self.observer, 'attitude_bias'):
+                rotation, omega = self.observer.attitude(rotation, omega)
             matrix = self.flight.observe(rotation, velocity, omega)
             self.observer.weigh(self.flight, env.conditioning, omega)
             self.observer.compensate(self.flight, env.conditioning)
@@ -199,7 +205,19 @@ class TransportControl:
         acceleration = env.feedforward.clone()
         desired_position, desired_velocity = env.command_position, env.command_velocity
         if hasattr(env, 'transport_reference'):
+            if ready and hasattr(self.observer, 'correct') and not env.conditioning:
+                acceleration += self.observer.correct(self, matrix, omega, desired_position, desired_velocity)
             acceleration[..., :2] += self.sway_scale * sway[..., :2]
+            if ready and self.swing_damping:
+                relative = corner_vel[..., :2] - velocity[..., :2]
+                acceleration[..., :2] += self.swing_damping * relative.clamp(-1., 1.)
+            if ready and self.terminal_feedback and not env.conditioning:
+                target_position, target_velocity, _ = env.transport_reference.unbind(1)
+                gate = (1. - target_velocity.norm(dim=-1) / .12).clamp(0., 1.)
+                center = self.observer.center if self.observer is not None else env.net_center
+                speed = self.observer.velocity if self.observer is not None else env.net_velocity
+                horizontal = (1.9 * (target_position - center) - 2.1 * speed)[..., :2].clamp(-1.6, 1.6)
+                acceleration[..., :2] += self.terminal_feedback * horizontal[:, None] * gate[:, None, None]
             if self.method == 'coordinated' and hasattr(env, 'planned_force'):
                 _, target_velocity, target_acc = env.transport_reference.unbind(1)
                 correction = .8*(env.reference-env.net_center)+.35*(target_velocity-env.net_velocity)
@@ -369,6 +387,9 @@ class TransportControl:
         available = torch.where(reserve >= 0, reserve.clamp_min(0.).sqrt() - along_thrust - self.rope_mass * gravity[2], -1.)
         taut = (extension > self.span - .075) & (direction[..., 2] > .42)
         self.taut.copy_(taut)
+        self.available_force.copy_(available)
+        if hasattr(self.observer,'anticipate_slack') and not env.conditioning:
+            available = self.observer.anticipate_slack(available,self.allocator.previous,self.allocator.step,env.formation)
         if self.profile:
             device = torch.device(env.device)
             if device.type == 'cuda':

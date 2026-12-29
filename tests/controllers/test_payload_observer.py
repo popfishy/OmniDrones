@@ -172,3 +172,13 @@ class PayloadObserverTest(unittest.TestCase):
                 self.assertTrue(torch.isfinite(env.motor_commands).all())
                 outputs.append(env.motor_commands)
             torch.testing.assert_close(*outputs)
+            from unittest.mock import patch
+            with patch.object(controller.flight, 'command', wraps=controller.flight.command) as command:
+                controller.terminal_feedback = 1.
+                env.transport_reference[:, 0, 0] = 1.
+                controller.command()
+                corrected = command.call_args.args[3].clone()
+                controller.terminal_feedback = 0.
+                env.transport_reference.zero_()
+                controller.command()
+                self.assertGreater(float((corrected - command.call_args.args[3])[..., 0].mean()), 1.)

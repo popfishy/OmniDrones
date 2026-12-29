@@ -102,6 +102,7 @@ class NetTransport(_NetBase):
     def __init__(self, cfg):
         self.shared_nodes = False
         self.contact_model = 'legacy'
+        self.contact_factors = (1., 1., 1.)
         self.drone_envelope_radius_m = cfg.task.suspended_differential.envelope_radius_m
         super().__init__(cfg, headless=True)
         self.substeps = round(self.control_dt / self.dt)
@@ -183,6 +184,8 @@ class NetTransport(_NetBase):
             value[ids] = 0
         if self.loaded:
             pos = self.envs_positions[ids] + self.start.new_tensor([0., 0., .2])
+            if self.cfg.task.get('forest_preload',False):
+                pos[:,:2] += self.start[ids,:2]
             if self.spheres is not None:
                 rotation = quaternion_to_rotation_matrix(self.rotation[ids])
                 pos[:, 2] = payload_extent(rotation, self.half_payload[ids], self.spheres[ids])[:, 2] + .005
@@ -255,10 +258,11 @@ class NetTransport(_NetBase):
             nodes = self.group.net_nodes_view.get_world_poses(clone=False)[0]
             speeds = self.group.net_nodes_view.get_velocities(clone=False)[..., :3]
             rotation = quaternion_to_rotation_matrix(quat)
+            stiffness, damping, friction = self.contact_factors
             self.force, torque, reaction, depth, upward = cube_grid_contact(
                 center, rotation, velocity, omega, nodes, speeds, self.net_edges,
-                self.half_payload, cfg.net_line_radius_m, cfg.contact_stiffness_n_m, cfg.contact_damping_n_s_m,
-                cfg.friction, cfg.contact_max_force_n, self.normal_memory, self.spheres, shared_nodes=self.shared_nodes,
+                self.half_payload, cfg.net_line_radius_m, cfg.contact_stiffness_n_m * stiffness, cfg.contact_damping_n_s_m * damping,
+                cfg.friction * friction, cfg.contact_max_force_n, self.normal_memory, self.spheres, shared_nodes=self.shared_nodes,
                 contact_model=self.contact_model)
             if self.pickup:
                 depth = torch.where(self.hard_stop,0.,depth)
@@ -306,6 +310,8 @@ class NetTransport(_NetBase):
             speed = self.group.net_nodes_view.get_velocities(clone=False)[..., :3].norm(dim=-1).amax(-1)
             self._check_motion(minimum,maximum,speed,self.drone.vel_w[..., :3].norm(dim=-1).amax(1))
         self.drone.apply_action(self.motor_commands)
+        if hasattr(self,'clearance_monitor') and (self.physics_tick or not self.clearance_monitor.count):
+            self.clearance_monitor(self)
         self._apply_payload_forces()
         group = self.group
         values = torch.cat((group.relative_tip.norm(dim=-1), group.raw_corner_force,
@@ -318,7 +324,10 @@ class NetTransport(_NetBase):
     def _step(self, tensordict):
         self.physics_tick = 0
         self.contact_samples = []
-        return super()._step(tensordict)
+        result = super()._step(tensordict)
+        if hasattr(self,'clearance_monitor'):
+            self.clearance_monitor(self)
+        return result
 
     def _update_payload_state(self):
         nodes = self.group.net_nodes_view.get_world_poses(clone=False)[0] - self.envs_positions[:, None]

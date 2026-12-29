@@ -1,5 +1,58 @@
 # 捕捉研究对照
 
+## Stage 8–9 自主穿林与完整任务
+
+当前主线是 [四机协同规划与控制](../../docs/四机柔性绳网Stage8-9自主规划与完整捕捉运输方案.md)，不需要 PPO 权重。下方的 stage8.train 是旧的残差学习对照，不是新任务入口。使用 Isaac Sim 4.1，在仓库根目录加载 sim 环境和 setup_conda_env.sh，指定新的输出目录。以下示例复用本机 12 月 29 日生成的已知地图和预承托参考：
+
+~~~bash
+export PYTHONPATH=$PWD:$PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+batch=quality_reports/26-12-29-net_online_transport
+out=$(mktemp -d quality_reports/net-mission-XXXXXX)
+python -m research.capture.autonomous.execute "$batch/dev172" "$out/gui" --levels 2 --interactive
+python -m research.capture.autonomous.execute "$batch/extra" "$out/districts" --levels 2 --index 7 --events quality_reports/26-12-29-net_replan_impact/distributed.json --seconds 122 --video
+python -m research.capture.autonomous.run "$out/capture" --through "$batch/reviewmaps" --density 2 --planner P2 --phase-gain .065 --base 10810000 --count 9 --align --forest-pace 2.25 --rebound --catch-relief
+python -m research.capture.autonomous.run "$out/replanned-3d" --through "$batch/reviewmaps" --density 2 --planner P2 --phase-gain .065 --base 10810000 --count 1 --align --forest-pace 2.25 --video --events quality_reports/26-12-29-net_replan_impact/capture-goals.json --seconds 70
+~~~
+
+第一条任务命令打开 Stage 8 原生俯视界面，左键重复改点，Return 返回，Hold 制动，End 退出。第二条按时间先续派两次、再途中改点八次；脚本只给目标，不给路径。指定时间从载荷落座后算，录像另含 3 s 准备。可用 `python -m research.capture.autonomous.events "$batch/extra" "$out/long.json" --levels 2 --index 7 --mode long` 另生成十个不同的跨区目标，使用 `--seconds 122` 留足时间；空间不足会报错，不回退到两点往返。
+
+第三条执行 Stage 9 同场景开发对比。用 `--align` 整形空网调位，按九种载荷假设筛选交会动作和入口；`--rebound` 增加小球压力情景参与排序，`--catch-relief` 依据绳端伸长和估重调整卸载，`--forest-pace 2.25` 开启带预补偿的运输，设定的是速度上限而非实际均速。将这四项换成 `--expanded` 为旧策略。单场景用 `--count 1 --video`，全景蓝线为当前计划、橙线为网心实迹、红十字为当前目的地、黄圈为载荷。Stage 9 事件文件中时间从重置算，目标为世界坐标，入林前的请求延至入林后处理。
+
+第四条复现 104 g 方块捕后连续三次改点的实录。Stage 8 的 `execute --video` 和 Stage 9 的 `run --through … --video` 默认使用斜上方三维广角跟随相机，也可显式指定 `--follow-3d`。镜头平滑跟随网心，捕捉时靠近、穿林时拉宽，橙线显示最近的实飞轨迹。仅降低树柱的显示高度，碰撞与扫掠检查不变。指定 `--overview` 可切回固定俯视全景。每条实录从重置开始，结束后全片解码核验，视频和记录分别为 `live.mp4`、`live.json`。
+
+## Stage 7–8 联合随机化与残差 PPO
+
+只在 Isaac Sim 4.1 运行。沿用下方 Stage 7 环境和 Stage 6 的只读规划结果，另需同一目录下的 `hspatial`、`height2` 和预承托对照的 `episodes`。以下均从仓库根目录执行。
+
+```bash
+out=$(mktemp -d quality_reports/$(date +%y-%m-%d)-net_stage78_generalization-XXXXXX)
+python -m research.capture.stage8.diagnose --output "$out" --group D2
+python -m research.capture.stage8.screen "$out/screen" --count 64
+python -m research.capture.stage8.run --output "$out" --base 8840000 --count 18 --method M3 --route spatial
+python -m research.capture.stage8.series "$out" --count 108
+python -m research.capture.stage8.report "$out"
+```
+
+单独训练时使用 `python -m research.capture.stage8.train --output "$out" --method R2 --steps 500000 --count 108`，重复命令从该目录最新权重续至累计目标，不与同批次 `series` 并发写入。每批按真实几何重新构建场景，步数为有效的 16 ms 决策数。R1 使用原小范围、R2 联合随机化。两者共用 M3、234 维受扰观测和 GRU，输出四机独立 XYZ 加速度残差。开发对照可在 `run` 后追加 `--compare "$out/R1-13201/latest.pt" "$out/R2-13201/latest.pt"`，每例分别飞 M3、R1、R2。固定权重请将其复制到单独的评估目录，避免后续更新混淆版本。
+
+固定控制参数时，给 `stage8.run`、`stage8.train` 和 `stage8.evaluate` 均传入同一个 `--control 目录/control.json`。例如 `{"fast_pitch_mm":65,"release_lead_ms":200,"bend_gain":0.7,"heave_gain":0.5}`：额外倾网随交会参考速度由 4.97 到 5.24 m/s 平滑增加，提前回平；弯道前馈按规划切向速度差生成，垂向卸载按规划的四机平均垂向加速度峰值与在线估重生成。不改计分参考或物理限制。省略参数复现初版。只做开发扫描时可改用 `--fast-pitch-mm 45 55 65 75 --release-lead-ms 200` 等单因素列表；不能与固定配置、训练、实录混用。若发生 45 mm 硬停，先查失败批的 `episodes.csv` 和 `stop-槽位.npz`（训练）或 `trace.npz`（评估），不将故障批用于学习。
+
+单例实录指定 `--video --count 1 --base 场景号 --index 批内序号`，学习组另加 `--method R2 --checkpoint 权重路径`。原始飞行与实录计分分开；非训练批次使用 `stage8.run.replay(folder)` 读取评分参考和实测轨迹。预承托只有运输成绩，低速与空网不计高速。独立测试使用 `evaluate` 的复核门槛，未见 S 形不用于训练、调参或选模。每个独立场景号只使用一次；新实验应更换未使用的独立编号段。
+
+### 复现跨路线预瞄补偿
+
+本轮先在三个复杂路线的 M3 开发飞行上拟合水平跟踪误差，再用相同的模型与在线估重补偿各航向。拟合只读 8904000、8905000、8906000 各 18 例，不能传复核或验收数据。已选参数与权重合并在 `response/control.json`；用它重飞 R1 / R2 是换底层控制器，并非重新训练。以下命令依赖已有批次，输出另存：
+
+```bash
+src=quality_reports/26-12-27-net_stage78_generalization
+out=$(mktemp -d quality_reports/$(date +%y-%m-%d)-net_stage78_response-XXXXXX)
+python -m research.capture.stage8.response "$src/adaptive/fair" "$out/filter.json"
+python -m research.capture.stage8.run --output "$out" --route figure-eight --base 8876000 --count 18 --fast-pitch-mm 65 --release-lead-ms 200 --lift-lead-ms 50 --heave-gain .5 --bend-gain .7 --response-model "$out/filter.json" --response-gain 0 .4 .8 1.2
+python -m research.capture.stage8.run --output "$out" --method M3 --control "$src/response/control.json" --route figure-eight --base 8876017 --index 17 --count 1 --ms 2 --video
+```
+
+开发单因素测试：`--bow-mm` 只改变交会后前侧两机的高度脉冲，`--settle-gain` 只在末 3 秒对估计网心与参考的水平速度差施加限幅阻尼。新增的 `trace.npz` 中 `data[...,73:77]` 和 `data[...,77:81]` 分别是四角分配器判断的绷紧状态与可用推力余量（N），不是接触力。旧轨迹无这两列，计分不依赖它们。
+
 ## Stage 7 连续捕捉与运输
 
 从仓库根目录使用 [Isaac Sim 4.1 环境](../README.md)。本轮是模型规划和闭环控制，不加载 MAPPO 权重。[reference.py](stage7/reference.py) 生成场景、带延迟目标测量和七次 MINCO 参考；[screen.py](stage7/screen.py) 用 C++ 全网预测初筛；[pickup.py](../../omni_drones/controllers/pickup.py) 用机网运动检测、动量估重、阻抗和偏载反馈；[transfer.py](stage7/transfer.py) 叠加三小圆入口，接续 Stage 6 预瞄。需保留 `quality_reports/26-12-27-net_transport_stage56/slew18/planner` 中的 minco、marginarc 和 load-response。

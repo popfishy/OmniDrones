@@ -127,7 +127,10 @@ def score(case,trace,samples,est,reference,config,mid,turns=None):
     completed = bool(arrived and not reason and len(established) and final_segment and moving)
     actual_ok = completed and fast
     timely = pickup<len(samples) and (pickup-first)*period<=1.5 and (turns is None or pickup<steps*turns['join'])
-    passed = actual_ok and timely and not len(broken) and difficulty and eligible[-32*steps:].all()
+    terminal_segment = eligible[-32*steps:].all()
+    if turns is not None and turns.get('autonomous',False):
+        terminal_segment = pickup<=len(samples)-32*steps and not len(broken)
+    passed = actual_ok and timely and not len(broken) and difficulty and terminal_segment
     if not reason:
         if not touched:
             reason = 'no_contact'
@@ -143,7 +146,7 @@ def score(case,trace,samples,est,reference,config,mid,turns=None):
             reason = 'recovery'
         elif not timely:
             reason = 'late'
-        elif len(broken) or not eligible[-32*steps:].all():
+        elif len(broken) or not terminal_segment:
             reason = 'support'
         elif not difficulty:
             reason = 'bend'

@@ -70,8 +70,8 @@ def fly(cfg,args,cases,folder):
     if args.route=='paper-circle':
         from .transfer import circle,connect,adapt,schedule
         route = circle()
-        turns = connect(packet,args.speed,route)
-        switch = schedule(args.speed)[0]
+        turns = connect(packet,args.speed,route,args.overlap)
+        switch = schedule(args.speed,args.overlap)[0]
     command,path,forces,normals = map(tensor,packet)
     np.savez_compressed(folder/'plan.npz',reference=packet[1],command=packet[0],target=targets,mid=mid,**turns)
     camera = None
@@ -90,7 +90,7 @@ def fly(cfg,args,cases,folder):
             adjustment = tensor(empty_brake(clock-mid))
             command[tick:,:,:,:,0] += adjustment[tick:,None,:,None]*(observer.age_ticks==0)[None,:,None,None]
         if turns and tick==switch and args.variant>=4:
-            adapt((command,path,forces,normals),observer,route,args.speed)
+            adapt((command,path,forces,normals),observer,route,args.speed,args.overlap)
         env.command_position.copy_(initial+command[tick,:,0])
         env.command_position[:,:,2] -= height_offset*min(1.,tick/300.)
         env.command_velocity.copy_(command[tick,:,1])
@@ -149,6 +149,8 @@ def main():
     parser.add_argument('--stress',choices=['none','bias','occlusion'],default='none')
     parser.add_argument('--sweep',type=json.loads)
     parser.add_argument('--intercept',type=float,nargs=6)
+    parser.add_argument('--overlap',type=float,default=2.3)
+    parser.add_argument('--brake-filter',type=float,default=0.)
     parser.add_argument('--video',action='store_true')
     args = parser.parse_args()
     if args.count<1 or (args.video and args.count!=1) or (args.sweep and len(args.sweep)!=args.count):
@@ -174,7 +176,7 @@ def main():
     cfg.task.env.max_episode_length = int(np.ceil((5.+43.2/args.speed)/DT))
     if args.route=='paper-circle':
         from .transfer import JOIN,schedule
-        cfg.task.env.max_episode_length = schedule(args.speed)[1]-JOIN+int(np.ceil(17.376/DT))+250
+        cfg.task.env.max_episode_length = schedule(args.speed,args.overlap)[1]-JOIN+int(np.ceil(17.376/DT))+250
     if args.video:
         cfg.viewer.resolution = [1920,1080]
         cfg.task.sim.enable_scene_query_support = False
