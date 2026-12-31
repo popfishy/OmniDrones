@@ -412,6 +412,7 @@ extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, 
                 output[23] = std::max(output[23], box.force.norm());
                 output[24] = std::max(output[24], (box.velocity-speeds.rowwise().mean()).norm());
             }
+            if (pickup && !released) box.center += period * box.velocity;
             if (loaded && released) {
                 if (detailed) {
                     output[19] = std::min(output[19], box.force.z());

@@ -24,13 +24,22 @@ def screen(root,request,result,hypotheses=None):
     local = frame(request['yaw']).T
     start = request['start']@local
     target = request['target']@local
+    velocity = None
+    if 'meet' in request:
+        velocity = request['drift']@local
+        target -= request['meet']*velocity
     drive = result['command'][:result['entry']]@local
     trials = []
     for name,dimensions,rotation in (hypotheses or [('cube',[.4]*3,[0.,0.,0.]),('box',[.35,.4,.45],[-15.,12.,55.]),
                                      ('sphere',[.45]*3,[0.,0.,0.])]):
         for mass in (.1,.2,.3):
-            output = prediction(function,start,drive,target,shape,(mass,dimensions,name=='sphere',rotation))
-            trials.append(dict(shape=name,mass=mass,**metrics(output,result['speed'])))
+            output = prediction(function,start,drive,target,shape,(mass,dimensions,name=='sphere',rotation),velocity=velocity)
+            trial = dict(shape=name,mass=mass,**metrics(output,result['speed']))
+            if velocity is not None and trial['valid']:
+                contact = np.flatnonzero(output[:,22])[0]
+                trial['offset'] = float(np.linalg.norm(output[contact,3:5]))
+                trial['valid'] = int(trial['offset']<.19)
+            trials.append(trial)
     return dict(trials=trials,elapsed_ms=(perf_counter()-begin)*1000.,
                 maximum_mm=float(max(row['tip'] for row in trials)*1000.),
                 depth_mm=float(max(row['depth'] for row in trials)*1000.),

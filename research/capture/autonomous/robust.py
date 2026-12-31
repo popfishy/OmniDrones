@@ -45,6 +45,10 @@ def search(root,request,method,control,profiles):
     begin = perf_counter()
     rotation = frame(request['yaw']).T
     start,target = request['start']@rotation,request['target']@rotation
+    velocity = None
+    if 'meet' in request:
+        velocity = request['drift']@rotation
+        target -= request['meet']*velocity
     reference = plan(**request,method=method,control=control)
     length = reference['entry']
     base = reference['command'][:length]@rotation
@@ -61,7 +65,7 @@ def search(root,request,method,control,profiles):
         if best is not None:
             heavy = ([(.3,[size]*3,True,[0.,0.,0.]) for size in diameters] if diameters else
                      [(.3,[.45]*3,True,[0.,0.,0.]),(.3,[.35,.4,.45],False,[-15.,12.,55.]),(.3,[.4]*3,False,[0.,0.,0.])])
-            if not all(metrics(prediction(function,start,drive,target,shape,trial),reference['speed'])['valid'] for trial in heavy):
+            if not all(metrics(prediction(function,start,drive,target,shape,trial,velocity=velocity),reference['speed'])['valid'] for trial in heavy):
                 continue
         result = dict(reference,command=drive@rotation.T)
         forecast = screen(root,request,result,hypotheses) if hypotheses else screen(root,request,result)
@@ -75,6 +79,8 @@ def search(root,request,method,control,profiles):
             cost += max(item['tip'] for item in compact)*1800.+sum(20.*(1-item['valid']) for item in compact)
         if best is None or cost<best[0]:
             best = cost,profile,forecast
+        if velocity is not None and forecast['feasible']==9 and forecast['maximum_mm']<118.:
+            break
         if control.get('rebound'):
             if 'compact' in forecast and all(row['valid'] for row in compact) and cost<342.:
                 break
@@ -96,6 +102,27 @@ def portfolio(root,request,method,control,profiles):
     begin = perf_counter()
     if control.get('align'):
         settings = dict(control,intercept_speed=21.6/(544*DT))
+        if 'meet' in request:
+            raised = [[*item[:6],item[6]+height,*item[7:]] for height in (.065,.05,.035,.02,0.) for item in profiles[:7]]
+            raised.sort(key=lambda item:abs(item[6]-.052))
+            if abs(request['drift']@frame(request['bearing'])[1])>.75:
+                raised = [[*item[:7],item[7]+.018,*item[8:]] for item in raised[:10]]+raised
+            best = None
+            for speed in (4.83,4.89,4.96):
+                try:
+                    candidate,stress = search(root,request,method,dict(settings,intercept_speed=speed),raised)
+                except ValueError as error:
+                    if str(error)!='Invalid approach or departure':
+                        raise
+                    continue
+                if candidate is not None and (best is None or stress['feasible']>best[1]['feasible']):
+                    best = candidate,stress
+                    if stress['feasible']==9:
+                        break
+            if best is None:
+                return None,None
+            best[0]['elapsed_ms'] = (perf_counter()-begin)*1000.
+            return best
         result,forecast = search(root,request,method,settings,profiles)
         if control.get('approach_mode')=='balanced' and (result is None or forecast['feasible']<9):
             for mode in ('early','standard'):

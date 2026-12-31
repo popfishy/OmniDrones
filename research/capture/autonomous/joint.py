@@ -216,6 +216,18 @@ def construct(plan,columns,goal,pace,fixed,started,refine,morph=False):
     travel,bias,profile,motion,scale = solve_leg(columns,start[:2],goal[:2],initial,pace,fixed,
                                                iterations=100 if refine else 60,refine=refine,morph=morph)
     lead = 80
+    if plan.get('dynamic_intercept'):
+        check = ConfigurationSearch(columns,[[1.52,1.52]],MARGIN,BOUNDS)
+        scores = []
+        for delay in (80,130,180,230,280):
+            if begin+delay+len(travel)+375>len(base):
+                continue
+            lookup = (np.arange(delay+len(travel))-delay).clip(min=0)
+            centers = travel[lookup,0,:2]+base[begin:begin+len(lookup),0,:2]-start[:2]
+            margin = clearance(check,centers,profile[lookup,0],profile[lookup,1:],envelope if morph else None)
+            scores.append((min(.02,margin),-delay))
+        if scores:
+            lead = -max(scores)[1]
     if begin+lead+len(travel)+375>len(base):
         raise ValueError('horizon')
     ticks = np.arange(len(base)-begin)
@@ -246,7 +258,7 @@ def construct(plan,columns,goal,pace,fixed,started,refine,morph=False):
     plan.update(forest_margin=float(margin),forest_check=check,forest_bridge=begin,morph=morph,arrival_tick=begin+lead+len(travel)-1,
                 forest_heading=np.r_[np.full(begin,initial),heading],joint=True,
                 forest_spans=np.vstack((np.full((begin,2),1.25),spans)))
-    return dict(elapsed_ms=1000.*(perf_counter()-started),margin=float(margin),dilation=float(scale),
+    return dict(elapsed_ms=1000.*(perf_counter()-started),margin=float(margin),dilation=float(scale),lead_s=lead*DT,
                 peak=float(norm(travel[:,1]).max()),duration_s=(lead+len(travel))*DT,span_min=float(spans.min()),
                 span_rate=float(abs(np.diff(spans,axis=0)).max()/DT))
 

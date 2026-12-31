@@ -125,9 +125,9 @@ def impact_motion(phase,profile,forward,axis):
     return motion
 
 
-def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False):
+def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False,meet=None,bearing=None,drift=None):
     begin = perf_counter()
-    angle,speed = choose(start,target,goal,method)
+    angle,speed = choose(start,target,goal,method) if meet is None else (bearing,21.6/(544*DT))
     angle += control.get('heading_shift',0.)
     speed = control.get('intercept_speed',speed)
     axes = frame(angle)
@@ -157,6 +157,9 @@ def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False):
         args.intercept[:5] = np.asarray(args.intercept[:5])+[shift,lift,tilt,timing,duration]
         args.height += height
         args.pitch += pitch
+    if meet is not None:
+        transfer_start += meet-3.-args.approach-lead
+        lead = meet-3.-args.approach
     crossing = 3.+lead+args.approach
     advance = control.get('phase_gain',0.)*smooth((args.approach-4.1)/2.25)
     if advance:
@@ -167,6 +170,8 @@ def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False):
     else:
         ref = departure(destination)
     horizon = entry+len(ref)-1+375
+    if meet is not None:
+        horizon += 625
     clock = np.arange(horizon+1)*DT
     packet,mid = tables(args,[local],[center],clock-3.-lead)
     command,path,_,normal = [value[:,0] for value in packet]
@@ -182,6 +187,22 @@ def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False):
         command[:,:,:,2] += derivatives(rise)[:,:,None]
         path[:,:,2] += derivatives(rise*.25/.46)
     phase = clock-crossing
+    if meet is not None:
+        moving = drift@axes.T
+        carry = moving*np.array([.5,.65,.75])
+        carry[0] = min(carry[0],.27)
+        envelope = smooth((phase+5.8)/5.)*smooth((7.6-phase)/7.)
+        displacement = (phase*envelope)[:,None]*carry
+        displacement[:,2] *= smooth((3.6-phase)/3.)
+        translation = derivatives(displacement)
+        path += translation
+        translation[:,0,:2] += .12*translation[:,2,:2]
+        translation[:,2,:2] += .18*gaussian_filter1d(np.gradient(translation[:,2,:2],DT,axis=0),6,axis=0)-.2*translation[:,1,:2]+.8*translation[:,2,:2]
+        command += translation[:,:,None]
+        relative = np.array([speed,0.,args.rise])+carry-moving
+        roll = args.pitch*relative[1]/relative[0]
+        pulse = smooth((phase+.85)/.7)*smooth((.8-phase)/.65)
+        command[:,:,:,2] -= derivatives(pulse)[:,:,None]*roll*ARMS[:,1]
     if advance:
         def pitch_pulse(time):
             return smooth((time+.85)/.7)*smooth((.80-time)/.65)

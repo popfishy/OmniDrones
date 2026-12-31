@@ -20,7 +20,7 @@ HYPOTHESES = ((.2,[.4]*3,False,[0.,0.,0.]),(.10,[.45]*3,False,[12.,-8.,35.]),
               (.3,[.45]*3,True,[0.,0.,0.]))
 
 
-def prediction(function,start,commands,target,shape,hypothesis,ms=2):
+def prediction(function,start,commands,target,shape,hypothesis,ms=2,velocity=None):
     mass,dimensions,sphere,angles = hypothesis
     initial = np.zeros(485)
     origin = start-[0.,0.,shape[:,2].mean()]
@@ -30,6 +30,8 @@ def prediction(function,start,commands,target,shape,hypothesis,ms=2):
     initial[216:228] = tips.ravel()
     initial[240:252] = drones.ravel()
     initial[276:279] = target
+    if velocity is not None:
+        initial[279:282] = velocity
     initial[282:286] = Rotation.from_euler('xyz',angles,degrees=True).as_quat()[[3,0,1,2]]
     initial[481:484] = np.array(dimensions)/2
     initial[484] = sphere

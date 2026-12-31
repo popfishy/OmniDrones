@@ -202,6 +202,10 @@ class ContinuousPickup(PickupObserver):
             self.response.lerp_(self.suspect.float(),.45)
             return torch.where(self.reduced.reference_closing>=4.5,self.contact_evidence,vertical)&~self.lost
         self.closing_loss = self.speed-(self.velocity*self.forward).sum(1)
+        if self.target_vel is not None:
+            expected = self.speed[:,None]*self.forward-self.incoming_velocity
+            closing_axis = torch.nn.functional.normalize(expected,dim=1)
+            self.closing_loss = expected.norm(dim=1)-((self.velocity-self.target_vel)*closing_axis).sum(1)
         stretch = self.filtered_rate.norm(dim=-1).amax(1)>.22
         impulse = (self.raw-self.last_bias)>.065
         self.last_bias.lerp_(self.raw,.10)
@@ -239,6 +243,9 @@ class ContinuousPickup(PickupObserver):
         relative = self.target-self.center
         closing = self.reduced.reference_closing.clamp_min(.1) if self.reduced is not None else self.speed
         eta = (relative*self.forward).sum(1)/closing
+        if self.target_vel is not None:
+            approach = self.speed[:,None]*self.forward-self.target_vel
+            eta = (relative*approach).sum(1)/approach.square().sum(1).clamp_min(.01)
         prepare = ((.32-eta.abs())/.20).clamp(0.,1.)*(self.age_ticks==0)
         result = torch.zeros_like(position)
         predictive = self.compliance=='predictive'

@@ -68,12 +68,18 @@ def score(case,trace,samples,est,reference,config,mid,turns=None):
     touched = first<len(samples)
     first_s = first*period
     before = samples[:first]
-    drift = norm(before[:,12:15]-case['center']).max(initial=0.)
+    expected = case['center']
+    if 'motion' in case:
+        expected = expected+np.arange(first)[:,None]*period*case['motion']
+    drift = norm(before[:,12:15]-expected).max(initial=0.)
     if len(before):
         np.testing.assert_allclose(before[:,18],case['mass_kg']*9.81,atol=1e-5)
         assert not before[:,:3].any()
     assert not samples[first:,18].any()
-    if drift>.002:
+    if 'motion' in case:
+        audit = before[:round((mid+3.86)/period)]
+        np.testing.assert_allclose(audit[:,15:18]-case['motion'],0.,atol=.001)
+    elif drift>.002:
         raise ValueError(f'Unreleased object displacement {drift:.6f} m')
     velocity = samples[first,6:9] if touched else np.zeros(3)
     speed = norm(velocity)
@@ -123,6 +129,9 @@ def score(case,trace,samples,est,reference,config,mid,turns=None):
     arrived = bool(touched and settled and payload_end and path_ok)
     limit = speed_floor(config['speed'])
     fast = speed>limit
+    relative_speed = norm(velocity-samples[first,15:18]) if touched else None
+    if 'motion' in case:
+        fast = fast and 3.5<relative_speed<=5.5
     final_segment = bool(eligible[-32*steps:].all() or (len(established) and not len(broken)))
     completed = bool(arrived and not reason and len(established) and final_segment and moving)
     actual_ok = completed and fast
@@ -169,7 +178,8 @@ def score(case,trace,samples,est,reference,config,mid,turns=None):
     near = min(first//steps,len(trace)-1)
     result = dict(scene=case['id'],shape=case['shape'],mass=case['mass_kg'],group=case['group'],
         first_s=first_s if touched else None,drift=float(drift),speed=float(speed),forward=float(velocity[0]),
-        high_speed=int(speed>4.5),arrived=int(arrived),completed=int(completed),actual=int(actual_ok),passed=int(passed),
+        high_speed=int(fast and speed>4.5),relative_speed=float(relative_speed) if touched else None,
+        arrived=int(arrived),completed=int(completed),actual=int(actual_ok),passed=int(passed),
         reason=reason,first_failure=first_fail,failures='|'.join(np.asarray(FAILURES)[faults.any(0)]),
         settled=int(settled),payload_end=int(payload_end),path_ok=int(path_ok),moving=int(moving),timely=int(timely),
         difficulty=int(difficulty),terminal_speed=float(norm(tail[:,3:6]).max()),

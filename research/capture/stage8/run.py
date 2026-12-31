@@ -65,6 +65,9 @@ def evaluate_case(slot, case, plan, data, samples, estimates, ms):
         trace = trace[:stopped[0]//steps+1]
     local = projected(raw, plan['frame'])
     local_case = dict(case,center=(case['center']@plan['frame'].T).tolist())
+    if 'motion' in case:
+        local_case['motion'] = np.asarray(case['motion'])@plan['frame'].T
+        local[:,15:18] = raw[:,15:18]@plan['frame'].T
     config = dict(ms=ms,speed=case['speed'],stage=case['domain'])
     result = score(local_case,trace,local,estimates[:len(trace),slot],plan['reference'][1:],config,plan['mid'],plan['turns'])
     attained = np.flatnonzero(segment(local,ms)[3])
@@ -157,7 +160,8 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     if getattr(args,'sensor_mode','16pt')=='12pt':
         observer.use_perimeter(read(args.sensor_calibration))
         controller.markers = controller.markers[:4]
-    observer.configure(cases,axes,args.method)
+    observer_cases = [{key:case[key] for key in ('id','speed','sensors','attitude')} for case in cases]
+    observer.configure(observer_cases,axes,args.method)
     observer.compliance = getattr(args,'compliance','legacy')
     if mission:
         observer.impact_gain = args.impact_gain
@@ -197,6 +201,10 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     command,path,force,normal,targets,ages = map(stack,('command','reference','force','normal','target','age'))
     observer.target = torch.zeros_like(targets[375])
     observer.target_age = ages[0]
+    approach = getattr(mission,'approach',None)
+    if approach:
+        observer.target_vel = torch.zeros_like(observer.target)
+        observer.incoming_velocity = tensor(np.stack([channel[1].state[1] for channel in approach.channels]))
     crossing = tensor([plan['mid']+3. for plan in plans])
     braking = tensor(np.stack([empty_brake(np.arange(horizon+1)*DT-3.-plan['mid']) for plan in plans],1))
     brake_tick = ((crossing+.86)/DT).round().long()
@@ -253,7 +261,9 @@ def fly(cfg,args,cases,plans,folder,mission=None):
             env.conditioning = False
             observer.target.copy_(targets[0 if mission else 375])
         phase = tick*DT-crossing
-        if tick>375:
+        if approach:
+            approach.step(tick,observer,plans,command,path,empty,force)
+        elif tick>375:
             active = ((-phase-.20)/.45).clamp(0.,1.)
             observer.target.lerp_(targets[tick],.055*active[:,None])
             observer.target_age = ages[tick]
@@ -321,6 +331,8 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         unsafe |= slew>18.001
         failures = torch.cat((env.fail,controller.unsafe_attitude[:,None],unsafe[:,None]),1)
         samples.extend(env.contact_samples)
+        if approach and tick<=max(plan['entry'] for plan in plans):
+            approach.sample(tick,[sample[:,12:15] for sample in env.contact_samples])
         if getattr(observer,'anticipatory',False):
             chord = observer.chord if observer.chord is not None else observer.chord_rate
             forces.append(torch.stack((env.group.coupling_force.norm(dim=-1),chord,
@@ -341,7 +353,13 @@ def fly(cfg,args,cases,plans,folder,mission=None):
             observer.filtered,observer.extension.norm(dim=-1),observer.offset,observer.rate,
             controller.taut,controller.available_force),1))
         if camera:
-            current = projected(torch.stack(env.contact_samples)[:,0].cpu().numpy(),plans[0]['frame'])
+            physical = torch.stack(env.contact_samples)[:,0].cpu().numpy()
+            if approach:
+                camera.aim = tensor(plans[0]['aim'])+env.envs_positions[0]
+                for sample in physical:
+                    if sample[5]:
+                        camera.contact_speed = np.linalg.norm(sample[6:9]),np.linalg.norm(sample[6:9]-sample[15:18])
+            current = projected(physical,plans[0]['frame'])
             lost = camera.score is None and scoring.lost(current)
             camera.frame(tick,lost or bool(failures[0].any()) or bool(mission and withheld[0]))
         if tick%250==0 or tick==horizon:

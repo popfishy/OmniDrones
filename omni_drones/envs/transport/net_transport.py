@@ -161,6 +161,7 @@ class NetTransport(_NetBase):
             torch.testing.assert_close(self.cube.get_masses().flatten(), self.payload_mass, atol=1e-6, rtol=0.)
             if self.pickup:
                 self.target_center = tensor([list(case['center']) for case in cases])
+                self.launch_velocity = tensor([list(case.get('motion',[0.,0.,0.])) for case in cases])
                 self.released = self.support.clone()
                 self.hard_stop = self.support.clone()
                 self.compensation = -self.payload_mass[:,None]*tensor(cfg.sim.gravity)
@@ -196,7 +197,10 @@ class NetTransport(_NetBase):
                 self.released[ids] = self.hard_stop[ids] = False
                 pos = self.envs_positions[ids] + self.target_center[ids]
             self.cube.set_world_poses(pos, self.rotation[ids], ids)
-            self.cube.set_velocities(pos.new_zeros((len(ids), 6)), ids)
+            initial_velocity = pos.new_zeros((len(ids), 6))
+            if self.pickup:
+                initial_velocity[:,:3] = self.launch_velocity[ids]
+            self.cube.set_velocities(initial_velocity, ids)
         super()._reset_idx(ids)
         self.resetting = False
 

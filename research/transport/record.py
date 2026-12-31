@@ -36,7 +36,10 @@ class TransportCamera:
         self.initial_payload = env.cube.get_world_poses(clone=True)[0] if env.loaded else None
         self.overview = getattr(args,'overview',False)
         self.follow_3d = getattr(args,'follow_3d',False)
-        self.close_follow = self.follow_3d and (getattr(args,'terrain',None)=='dense'
+        self.dynamic = getattr(args,'motion',None)
+        self.target_trail = []
+        self.contact_speed = None
+        self.close_follow = self.follow_3d and (self.dynamic or getattr(args,'terrain',None)=='dense'
                                                 or getattr(args,'sensor_mode','16pt')=='12pt')
         self.trail = []
         self.cross_field = bool(getattr(args,'through',None) or getattr(args,'terrain',None))
@@ -116,6 +119,10 @@ class TransportCamera:
                 scale = .72+.42*np.clip((separation-1.)/10.,0.,1.)
             if self.close_follow:
                 scale = .52+.06*np.clip((separation-1.)/10.,0.,1.)
+            if self.dynamic and not bool(env.released[0]):
+                displacement = env.cube.get_world_poses(clone=False)[0][0].cpu().numpy()-net
+                scale = .56+.55*np.clip((np.linalg.norm(displacement)-1.)/8.,0.,1.)
+                self.focus += (1.-np.exp(-elapsed/.19))*.32*displacement
             self.distance += (1.-np.exp(-elapsed/.58))*(scale-self.distance)
             focus = self.focus
             eye = focus+self.distance*np.array([3.5,-4.5,8.3] if self.close_follow else [6.6,-5.2,7.3])
@@ -140,6 +147,12 @@ class TransportCamera:
                 angles = torch.linspace(0.,2.*torch.pi,33,device=payload.device)
                 ring = torch.stack((angles.cos(),angles.sin(),torch.zeros_like(angles)),1)
                 env.debug_draw.plot(payload+.47*ring,size=2.,color=(1.,.85,.14,1.))
+                if self.dynamic and self.contact_speed is None:
+                    self.target_trail.append(payload.clone())
+                    if len(self.target_trail)>1:
+                        env.debug_draw.plot(torch.stack(self.target_trail[-130:]),size=3.,color=(1.,.83,.05,1.))
+                    if hasattr(self,'aim'):
+                        env.debug_draw.segments(self.aim-cross,self.aim+cross,color=(.05,.94,.75,1.),size=5.)
         elif getattr(self,'tracks',None) is not None:
             colors = ((.91,.29,.12,1.),(.18,.72,.86,1.),(.78,.42,.85,1.),(.96,.71,.15,1.))
             for index,color in enumerate(colors):
@@ -185,6 +198,10 @@ class TransportCamera:
                 status = f'Live PhysX | Yellow: payload ({contact})'
                 if hasattr(self,'event_status'):
                     status += ' | '+self.event_status
+        if self.dynamic:
+            status = f'Target {float(env.cube.get_velocities()[0,:3].norm()):.2f} m/s'
+            if self.contact_speed is not None:
+                status += f' | First contact: net {self.contact_speed[0]:.2f}, relative {self.contact_speed[1]:.2f} m/s'
         if self.score is not None:
             label = 'Strict score failed' if getattr(env,'pickup',False) else 'Safety failure'
             status = f'{label} at {self.score*.008:.3f} s'
@@ -193,6 +210,8 @@ class TransportCamera:
             draw.text((24,1010),title,font=self.font)
             draw.text((24,1042),telemetry,font=self.font)
             legend = 'Blue: current plan    Orange: actual    Red: destination'
+            if self.dynamic:
+                legend = 'Orange: net    Yellow: target    Cyan: intercept    Red: goal'
             if hasattr(self,'echoes'):
                 legend += '    Cyan: LiDAR'
             draw.text((940,1010),legend,font=self.font)

@@ -80,7 +80,25 @@ class Mission:
         plans,requests,forecasts = [],[],[]
         observations = [observe(case,nodes[slot],bodies[slot],env.max_episode_length,empty_offset) for slot,case in enumerate(cases)]
         terrain = getattr(self.args,'terrain',None)
-        if terrain:
+        if self.args.motion:
+            from .dynamic import Approach,initialize,intercept
+            self.approach = Approach([initialize(case) for case in cases])
+            for slot,(request,_,_) in enumerate(observations):
+                tracker = self.approach.channels[slot][1]
+                started = perf_counter()
+                try:
+                    options = intercept(request,tracker,alternatives=True)
+                    if not terrain:
+                        for option in options:
+                            option['goal'] = option['target']+16.*np.array([np.cos(option['bearing']),np.sin(option['bearing']),0.])
+                            option['goal'][2] = 3.65
+                    proposal = dict(options[0],alternatives=options[1:])
+                except ValueError as error:
+                    proposal = dict(request,target=np.array([0.,-11.7,3.2]),goal=np.array([0.,-.6,3.2]),reject=str(error))
+                counts = env.max_episode_length+1
+                observations[slot] = proposal,np.tile(proposal['target'],(counts,1)),np.zeros(counts)
+                self.approach.events.append(dict(slot=slot,initial_ms=(perf_counter()-started)*1000))
+        elif terrain:
             for request,_,_ in observations:
                 target = request['target']
                 direction = target[:2]-request['start'][:2]
@@ -94,8 +112,25 @@ class Mission:
             from .screen import model
             model(folder.parent)
             def candidates(request):
+                if 'reject' in request:
+                    clean = {key:value for key,value in request.items() if key!='reject'}
+                    return plan(**clean,method=self.args.planner,control=self.args.control),dict(feasible=0,ingress_error=request['reject'])
+                started = perf_counter()
+                alternatives = request.pop('alternatives',[])
                 result,forecast = portfolio(folder.parent,request,self.args.planner,self.args.control,self.args.portfolio)
+                for candidate in alternatives:
+                    if result is not None and forecast['feasible']==9:
+                        break
+                    other,stress = portfolio(folder.parent,candidate,self.args.planner,self.args.control,self.args.portfolio)
+                    if other is not None and (result is None or stress['feasible']>forecast['feasible']):
+                        request.update(candidate)
+                        result,forecast = other,stress
+                if self.args.motion and result is not None:
+                    result['elapsed_ms'] = (perf_counter()-started)*1000.
+                    forecast['intercept_ms'] = result['elapsed_ms']
                 if result is None:
+                    if self.args.motion:
+                        request = dict(start=request['start'],target=np.array([0.,-11.7,3.2]),goal=np.array([0.,-.6,3.2]),yaw=request['yaw'])
                     result = plan(**request,method=self.args.planner,control=self.args.control)
                     forecast = dict(feasible=0,ingress_error='No safe initial command')
                     hold_start(result)
@@ -143,6 +178,7 @@ class Mission:
             if terrain:
                 yaw = request['yaw']
                 result['forest_yaw'] = yaw+(result['angle']-yaw+np.pi/4)%(np.pi/2)-np.pi/4
+                result['dynamic_intercept'] = bool(self.args.motion)
                 result['forest_entry'] = result['entry']-40 if self.args.flying_join else result['horizon']-125
                 indices = np.arange(env.max_episode_length+1).clip(max=result['horizon'])
                 for key in ('reference','command','force','normal','empty','feed','braking'):
@@ -171,6 +207,8 @@ class Mission:
                 raise ValueError('Mission exceeds preallocated sensor buffer')
             case['speed'] = result['speed']
             result.update(target=measurements,age=ages)
+            if self.args.motion:
+                result['aim'] = request['target'].copy()
             result['settle_gain'] = self.args.control['settle_gain']
             result['drop_limit'] = self.args.control['drop_limit']
             plans.append(result)
@@ -222,6 +260,8 @@ class Mission:
         return plans
 
     def finish(self,rows,plans,data,raw,missed,folder):
+        if self.args.motion:
+            write(folder/'intercepts.json',self.approach.events)
         if self.columns and self.monitor.net_samples is not None:
             from research.capture.stage8.run import host_trace
             np.savez_compressed(folder/'net-substeps.npz',points=host_trace(self.monitor.net_samples),
@@ -293,6 +333,7 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path)
     parser.add_argument('--base',type=int,default=9511000)
+    parser.add_argument('--motion',choices=['cruise','descent'])
     parser.add_argument('--count',type=int,default=9)
     parser.add_argument('--index',type=int,default=0)
     parser.add_argument('--ms',type=int,choices=(1,2),default=2)
@@ -347,6 +388,9 @@ def parse_args(argv=None):
     if args.sensor_mode=='12pt' and not (args.sensor_calibration and args.map_mode=='known' and args.backend=='joint'
                                          and args.compliance=='predictive' and args.terrain):
         parser.error('12pt requires calibrated known-map joint pickup with predictive compliance')
+    if args.motion and (not args.align or args.sensor_mode!='16pt' or args.phase!='review' or args.through or args.forest
+                        or (args.terrain and (args.map_mode!='known' or args.backend!='joint'))):
+        parser.error('Dynamic review requires aligned 16pt open flight or known joint terrain')
     if bool(args.dense_scenes)!=(args.terrain=='dense'):
         parser.error('Dense terrain requires a screened scene list')
     if args.terrain in ('morph-probe','dense') and not (args.map_mode=='known' and args.backend in ('fixed','joint')):
@@ -450,6 +494,8 @@ def main():
     args.control['drop_limit'] = args.unload
     if args.terrain in ('morph-probe','dense'):
         args.control['sphere_diameters'] = np.linspace(args.sphere_min,.32,3).tolist()
+    if args.motion:
+        args.control['sphere_diameters'] = [.30,.31,.32]
     if args.impact:
         args.control['impact'] = read(args.impact)[0]['impact']
         args.impact = str(args.impact)
@@ -500,6 +546,13 @@ def main():
         args.level = 9
     else:
         cases = [dict(generator(args.base+index,index),speed=4.97) for index in range(args.index,args.index+args.count)]
+    if args.motion:
+        from .dynamic import scenario
+        if not args.terrain:
+            from .woodland import sample
+            cases = [sample(args.base+index,index,'natural',True)[0] for index in range(args.index,args.index+args.count)]
+        for index,case in enumerate(cases,args.index):
+            scenario(case,index,args.motion=='descent')
     cfg = evaluation_config(len(cases),args.video,'NetTransport',['task.mode=loaded',f'task.sim.dt={args.ms/1000}'])
     cfg.task.net,cfg.task.attachment_profile = 'msd','D'
     with open_dict(cfg.task):

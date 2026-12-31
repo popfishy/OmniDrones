@@ -45,6 +45,8 @@ def observe(case,nodes,bodies,horizon,empty_offset=None):
         start = nodes.mean(0)+empty_offset+node_noise.mean(0)
     markers = bodies+random.normal(0.,noise,bodies.shape)
     east = (markers[1]+markers[3]-markers[0]-markers[2])/2
+    if 'motion' in case:
+        return dict(start=start,yaw=np.arctan2(east[1],east[0])),None,None
     preflight = round(.6/DT)
     measurements,age = target_stream(case,horizon+preflight+1)
     if age[preflight]>.2:
