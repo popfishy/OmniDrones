@@ -5,9 +5,72 @@ import torch
 
 from omni_drones.controllers.net_transport import TransportControl
 from omni_drones.controllers.payload_observer import PayloadObserver
+from omni_drones.controllers.reduced_net_observer import ReducedNetObserver
 
 
 class PayloadObserverTest(unittest.TestCase):
+    def test_rebound_velocity_is_causal_and_holds_during_dropouts(self):
+        calibration = dict(position=torch.zeros(61,3).tolist(),contact=[0.]*53,threshold=2.5,
+                           vertical_rate=[1.]+[0.]*44)
+        observer = ReducedNetObserver(torch.zeros(3),calibration)
+        observer.rate = torch.tensor([[0.,0.,.1],[0.,0.,-.1]])
+        design = torch.zeros(2,61)
+        design[:,1] = .5
+        torch.testing.assert_close(observer.rebound_rate(design,torch.tensor([0.,1.]),torch.tensor([False,False])),
+                                   torch.tensor([.1,.225]))
+        design[:,1] = 1.
+        torch.testing.assert_close(observer.rebound_rate(design,torch.tensor([1.,1.]),torch.tensor([False,True])),
+                                   torch.tensor([.57375,.225]))
+        observer.reset()
+        self.assertIsNone(observer.vertical_rate)
+
+    def test_twelve_point_pickup_is_invariant_to_inner_markers(self):
+        from omni_drones.controllers.continuous_pickup import ContinuousPickup
+        across = torch.tensor([[-.35,.35,0.],[.35,.35,0.],[-.35,-.35,0.],[.35,-.35,0.]])
+        calibration = dict(position=torch.zeros(61,3).tolist(),contact=[8.]+[0.]*52,threshold=2.5,
+                           vertical_rate=[.2]*45)
+        axes = torch.eye(3).expand(2,3,3)
+        markers = self.markers.clone()
+        markers[:,:4] = across+torch.tensor([0.,0.,1.])
+        markers[:,4:8] = across+torch.tensor([0.,0.,.06])
+        markers[:,8:12] = across
+        cases = [dict(id=key,speed=4.8,sensors=[0.,0.,.002,2,0.,.02,0.,0.],attitude=[[0.]*3]*4)
+                 for key in (120,121)]
+        def run(inner):
+            observer = ContinuousPickup('S4',[120,121],self.flight,self.group,110,4)
+            observer.use_perimeter(calibration)
+            observer.configure(cases,axes,'M3')
+            observer.noise.zero_()
+            observer.target = torch.tensor([[.25,0.,-.25]]).expand(2,3)
+            observer.compliance = 'predictive'
+            observer.relief = observer.settle_gain = None
+            observer.preview = torch.zeros(2,4,3,3)
+            normal = torch.tensor([[0.,0.,1.]]).expand(2,3)
+            controller = SimpleNamespace(corner_force=torch.zeros(2,4),previous_normal=normal,flight=self.flight)
+            outputs = []
+            for tick in range(80):
+                packet = markers.clone()
+                packet[:,8:12,2] -= .03*min(1.,tick/20)
+                packet[:,12:] = inner
+                ready = observer.sample(packet,self.body,self.body,tick<5)
+                if not ready:
+                    continue
+                observer.weigh(self.flight,tick<5,self.body)
+                if tick<5:
+                    continue
+                phase = observer.synchronize(torch.full((2,),.008*tick))
+                trim = observer.trim(normal,observer.preview[:,0])
+                correction = observer.correct(controller,None,None,observer.position,observer.imu_velocity)
+                outputs.extend(value.clone() for value in (observer.center,observer.velocity,observer.metrics,
+                                                           observer.sag,observer.reduced.sag_rate,observer.offset,
+                                                           phase,trim,correction))
+            self.assertTrue((observer.age_ticks>0).all())
+            self.assertEqual(observer.packets[-1][0].shape[1],12)
+            return [value.contiguous().view(torch.uint8) for value in outputs]
+        baseline = run(0.)
+        for inner in (float('nan'),1.e20):
+            self.assertTrue(all(torch.equal(first,second) for first,second in zip(baseline,run(inner),strict=True)))
+
     def test_capture_protection_resets_and_waits_for_light_load(self):
         from omni_drones.controllers.continuous_pickup import ContinuousPickup
         observer = ContinuousPickup('S4',[120,121],self.flight,self.group,1125,4)

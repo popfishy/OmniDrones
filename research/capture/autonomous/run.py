@@ -65,10 +65,20 @@ class Mission:
         return env
 
     def prepare(self,env,cases,folder):
-        nodes = env._link_poses()[0].cpu().numpy()
+        empty_offset = None
+        if getattr(self.args,'sensor_mode','16pt')=='12pt':
+            from omni_drones.planning.net_attachment import PROFILES
+            from omni_drones.planning.net_dynamics import CORNERS,REST,equilibrium
+            shape = equilibrium(REST[CORNERS],80.,connector=PROFILES['D'])
+            empty_offset = np.array([0.,0.,shape[:,2].mean()-shape[CORNERS,2].mean()])
+            indices = env.group.corner_indices
+            nodes = env.group.net_nodes_view.get_world_poses(clone=False)[0][:,indices]-env.envs_positions[:,None]
+        else:
+            nodes = env._link_poses()[0]
+        nodes = nodes.cpu().numpy()
         bodies = env.drone.get_state()[...,:3].cpu().numpy()
         plans,requests,forecasts = [],[],[]
-        observations = [observe(case,nodes[slot],bodies[slot],env.max_episode_length) for slot,case in enumerate(cases)]
+        observations = [observe(case,nodes[slot],bodies[slot],env.max_episode_length,empty_offset) for slot,case in enumerate(cases)]
         terrain = getattr(self.args,'terrain',None)
         if terrain:
             for request,_,_ in observations:
@@ -303,6 +313,8 @@ def parse_args(argv=None):
     parser.add_argument('--dense-scenes',type=Path)
     parser.add_argument('--sphere-min',type=float,choices=(.28,.30,.32),default=.28)
     parser.add_argument('--backend',choices=['legacy','fixed','joint'],default='legacy')
+    parser.add_argument('--sensor-mode',choices=('16pt','12pt'),default='16pt')
+    parser.add_argument('--sensor-calibration',type=Path)
     parser.add_argument('--replan-loaded',action='store_true',help='Re-solve the joint suffix after the weighing window')
     parser.add_argument('--agile',type=float,help='Load-aware cruise ceiling (m/s)')
     parser.add_argument('--flying-join',action='store_true',help='Start local planning during pickup braking')
@@ -330,6 +342,9 @@ def parse_args(argv=None):
     view.add_argument('--overview',action=argparse.BooleanOptionalAction)
     view.add_argument('--follow-3d',action='store_true',help='Wide oblique tracking camera (default for --through --video)')
     args = parser.parse_args(argv)
+    if args.sensor_mode=='12pt' and not (args.sensor_calibration and args.map_mode=='known' and args.backend=='joint'
+                                         and args.compliance=='predictive' and args.terrain):
+        parser.error('12pt requires calibrated known-map joint pickup with predictive compliance')
     if bool(args.dense_scenes)!=(args.terrain=='dense'):
         parser.error('Dense terrain requires a screened scene list')
     if args.terrain in ('morph-probe','dense') and not (args.map_mode=='known' and args.backend in ('fixed','joint')):
@@ -440,7 +455,8 @@ def main():
         args.control['yield_profile'] = read(args.yield_profile)[0]['impact']
         args.yield_profile = str(args.yield_profile)
     write(folder/'config.json',dict(vars(args),output=str(folder),events=str(args.events or ''),through=str(args.through or ''),
-                                  dense_scenes=str(args.dense_scenes or ''),route='autonomous'))
+                                  dense_scenes=str(args.dense_scenes or ''),sensor_calibration=str(args.sensor_calibration or ''),
+                                  route='autonomous'))
     args.method,args.route,args.mode,args.net,args.attachment_profile = 'M3','autonomous','loaded','msd','D'
     args.preload,args.variant,args.shared_nodes,args.level = True,4,False,7
     args.contact_model = 'smooth'

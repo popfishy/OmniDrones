@@ -35,10 +35,14 @@ def woodland(identifier,index):
     return dict(case,start=start.tolist(),center=target.tolist(),goal=[26.,0.,float(random.uniform(3.,4.))])
 
 
-def observe(case,nodes,bodies,horizon):
+def observe(case,nodes,bodies,horizon,empty_offset=None):
     random = np.random.default_rng(case['id']+8600000)
     noise = case['sensors'][2]
-    start = (nodes+random.normal(0.,noise,nodes.shape)).mean(0)
+    node_noise = random.normal(0.,noise,nodes.shape if empty_offset is None else (36,3))
+    if empty_offset is None:
+        start = (nodes+node_noise).mean(0)
+    else:
+        start = nodes.mean(0)+empty_offset+node_noise.mean(0)
     markers = bodies+random.normal(0.,noise,bodies.shape)
     east = (markers[1]+markers[3]-markers[0]-markers[2])/2
     preflight = round(.6/DT)

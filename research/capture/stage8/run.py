@@ -154,6 +154,9 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     controller = TransportControl(env,'sharing',.65,1.)
     controller.allocator.limit_unload_rate = True
     observer = ContinuousPickup('S4',[case['id'] for case in cases],controller.flight,env.group,env.max_episode_length,env.substeps)
+    if getattr(args,'sensor_mode','16pt')=='12pt':
+        observer.use_perimeter(read(args.sensor_calibration))
+        controller.markers = controller.markers[:4]
     observer.configure(cases,axes,args.method)
     observer.compliance = getattr(args,'compliance','legacy')
     if mission:
@@ -324,7 +327,10 @@ def fly(cfg,args,cases,plans,folder,mission=None):
                                        observer.chord_rate,observer.unload_bound),-1))
         estimates.append(observer.metrics.clone())
         if tick>375 and getattr(args,'backend',None)=='joint':
-            observations.append(torch.cat((observer.packets[-1][0],observer.imu_velocity,
+            markers = observer.packets[-1][0]
+            if observer.reduced is not None:
+                markers = torch.cat((markers,torch.full_like(markers[:,:4],float('nan'))),1)
+            observations.append(torch.cat((markers,observer.imu_velocity,
                 observer.center[:,None],observer.velocity[:,None],observer.target[:,None],
                 observer.reaction,observer.lost[:,None,None].expand(-1,1,3),observer.corners,
                 observer.corner_velocity,axis[:,None],observer.filtered_rate),1))
@@ -346,7 +352,7 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     data,raw,est = map(host_trace,(history,samples,estimates))
     if observations:
         np.savez_compressed(folder/'measurements.npz',from_tick=376,packets=host_trace(observations),
-                            net_mass=float(observer.net_mass))
+                            net_mass=float(observer.net_mass),sensor_mode=getattr(args,'sensor_mode','16pt'))
     if synchronization:
         np.savez_compressed(folder/'phase.npz',from_tick=376,nominal_onset_shift_protection=host_trace(synchronization))
     if probe:

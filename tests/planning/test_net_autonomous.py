@@ -211,6 +211,18 @@ class ClearanceTest(unittest.TestCase):
         self.assertGreater(ages[0],0.)
         np.testing.assert_allclose(request['target'],stream[0])
 
+    def test_perimeter_preflight_matches_empty_net_reset(self):
+        from omni_drones.planning.net_attachment import PROFILES
+        from omni_drones.planning.net_dynamics import CORNERS,REST,equilibrium
+        case = scene(9511000,0)
+        shape = equilibrium(REST[CORNERS],80.,connector=PROFILES['D'])
+        offset = np.array([0.,0.,shape[:,2].mean()-shape[CORNERS,2].mean()])
+        positions = shape+[1.,-2.,3.]
+        dense,_,_ = observe(case,positions,ARMS,6000)
+        perimeter,_,_ = observe(case,positions[CORNERS],ARMS,6000,offset)
+        for key in dense:
+            np.testing.assert_allclose(dense[key],perimeter[key],atol=1.e-6,rtol=0.)
+
     @unittest.skipUnless(BINARY.exists(),'MARTS binary absent')
     def test_local_handoff(self):
         reference = np.zeros((501,3,3))

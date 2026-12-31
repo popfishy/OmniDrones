@@ -36,7 +36,8 @@ class TransportCamera:
         self.initial_payload = env.cube.get_world_poses(clone=True)[0] if env.loaded else None
         self.overview = getattr(args,'overview',False)
         self.follow_3d = getattr(args,'follow_3d',False)
-        self.close_follow = getattr(args,'terrain',None)=='dense' and self.follow_3d
+        self.close_follow = self.follow_3d and (getattr(args,'terrain',None)=='dense'
+                                                or getattr(args,'sensor_mode','16pt')=='12pt')
         self.trail = []
         self.cross_field = bool(getattr(args,'through',None) or getattr(args,'terrain',None))
         if self.overview or self.follow_3d:
@@ -163,6 +164,8 @@ class TransportCamera:
         draw = ImageDraw.Draw(image)
         label = f'{self.mass*1000:.0f} g {self.shape}' if env.loaded else 'Empty net'
         method = self.args.method if self.observer == 'none' else f'{self.args.method} {self.observer}'
+        if getattr(self.args,'sensor_mode','16pt')=='12pt':
+            method += ' | 12pt observer'
         title = f'{self.scene} | {label} | {self.args.route} | {self.args.planner} | {method} | {self.args.ms} ms'
         telemetry = f'{tick*.008:.3f} s | Net {float(env.net_velocity[0].norm()):.2f} m/s | Tip {float(env.attachment_error[0])*1000:.1f} mm'
         if self.close_follow:
@@ -212,6 +215,7 @@ class TransportCamera:
         write(self.path.with_suffix('.json'),dict(source='Isaac Sim 4.1 live RTX / PhysX',scene=self.scene,
             route=self.args.route,physics_ms=self.args.ms,controller=self.args.method,planner=self.args.planner,
             backend=getattr(self.args,'backend',None),compliance=getattr(self.args,'compliance',None),
+            sensor_mode=getattr(self.args,'sensor_mode','16pt'),
             overview=self.overview,follow_3d=self.follow_3d,view_width_m=getattr(self,'width',None),
             net=self.args.net,preload=self.args.preload,mode=self.args.mode,level=self.args.level,
             attachment_profile=self.args.attachment_profile,payload_mass=self.mass,payload_scenario=self.case,
