@@ -54,11 +54,12 @@ def shape_path(points,field,step,refine=False,rapid=False):
     basis = CubicSpline(np.linspace(0.,1.,len(knots)),np.eye(len(knots)))(samples)
     bend = np.diff(np.eye(len(knots)),2,axis=0)
     gradients = np.stack(np.gradient(field,step))
+    origin = (np.array(field.shape)//2)*step
     initial = knots.copy()
     bend_cost,offset_cost = (12.,.008) if rapid else (5.,.04)
     def objective(vector):
         knots[1:-1] = vector.reshape(-1,2)
-        query = ((basis@knots+BOUNDS)/step).T
+        query = ((basis@knots+origin)/step).T
         gap = map_coordinates(field,query,order=1,cval=-1.)
         grad = np.stack([map_coordinates(axis,query,order=1) for axis in gradients],1)
         violation = np.minimum(gap-.15,0.)

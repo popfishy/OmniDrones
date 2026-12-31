@@ -141,7 +141,7 @@ class ForestProblem:
             values.append((clock**(powers-order).clamp_min(0)*factors)@coeff)
             factors = factors*(powers-order)
         position,velocity,acceleration,jerk = [value[:,:,:3] for value in values]
-        query = position[:,:,:2]*8+position.new_tensor([160.,80.])
+        query = position[:,:,:2]*8+position.new_tensor([size//2 for size in self.field.shape])
         cell = query.floor().long()
         east = cell[:,:,0].clamp(0,self.field.shape[0]-2)
         north = cell[:,:,1].clamp(0,self.field.shape[1]-2)

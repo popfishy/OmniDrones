@@ -155,9 +155,12 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     controller.allocator.limit_unload_rate = True
     observer = ContinuousPickup('S4',[case['id'] for case in cases],controller.flight,env.group,env.max_episode_length,env.substeps)
     observer.configure(cases,axes,args.method)
+    observer.compliance = getattr(args,'compliance','legacy')
     if mission:
         observer.impact_gain = args.impact_gain
+        observer.recoil_gain = getattr(args,'recoil_gain',0.)
         observer.catch_relief = getattr(args,'catch_relief',False)
+        observer.anticipatory = getattr(args,'anticipatory',False)
     observer.drop_limit = None
     observer.settle_gain = None
     observer.relief = tensor([plan['axial_gain'] for plan in plans]) if args.axial_gain or args.control.get('axial_gain') else None
@@ -170,6 +173,12 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     print('RESET',env.net_center[0],env.attachment_error.max(),env.virtual_error.max(),flush=True)
     if mission:
         plans = mission.prepare(env,cases,folder)
+        if (not args.video and getattr(args,'map_mode',None)=='known' and getattr(args,'terrain',None)
+                and all(plan['turns'].get('rejected') for plan in plans)):
+            if mission.updates:
+                mission.updates.close()
+            print('NO LAUNCH',folder,len(plans),flush=True)
+            return
         axes = tensor(np.stack([plan['frame'] for plan in plans]))
         observer.axes,observer.forward = axes,axes[:,0]
         observer.speed = tensor([plan['speed'] for plan in plans])
@@ -200,6 +209,7 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     feed = stack('feed') if args.response_model and args.route!='line' else None
     response_gain = tensor([plan['response_gain'] for plan in plans])
     slots = torch.arange(len(cases),device=env.device)
+    joint = tensor([plan.get('joint',False) for plan in plans]).bool()
     shift = torch.zeros_like(observer.target)
     camera = None
     if args.video:
@@ -222,8 +232,15 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         learning = Rollout(args,cases,plans,env.device)
         observer.policy = learning.act
     samples,history,estimates = [],[],[]
+    observations = []
+    forces = []
+    synchronization = []
     previous = controller.corner_force.clone()
     unsafe = torch.zeros_like(env.released)
+    probe = getattr(args,'probe_seconds',None)
+    if probe:
+        env.segment_samples = []
+        horizon = round(probe/DT)
     for tick in range(1,horizon+1):
         if mission and mission.updates:
             mission.updates.step(tick,observer,command,path,force)
@@ -241,10 +258,20 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         observer.preview = path[[tick,tick+10,tick+20,tick+40]].transpose(0,1)
         target = command[tick]
         planned,axis = force[tick],normal[tick]
+        if tick>375 and observer.compliance in ('phase','predictive'):
+            advance = observer.synchronize(phase)
+            offset = advance/DT
+            lower = offset.floor().long()
+            delayed = command[tick+lower,slots,:,:,2].lerp(command[tick+lower+1,slots,:,:,2],
+                                                          (offset-lower)[:,None,None])
+            target = target.clone()
+            target[...,2] = delayed
+            synchronization.append(torch.stack((phase,observer.onset,advance,observer.protection),1))
         if tick>375 and args.route!='line':
             advance = ((.043+.18*(observer.estimate-.2))/DT).round().long().clamp(3,8)
             blend = ((tick-entry)/100.).clamp(0.,1.)
             blend = blend*observer.gate.lerp(observer.handover,hold)
+            blend = blend.masked_fill(joint,0.)
             target = target.lerp(command[tick+advance,slots],blend[:,None,None,None])
             planned = planned.lerp(force[tick+advance,slots],blend[:,None,None])
             axis = axis.lerp(normal[tick+advance,slots],blend[:,None])
@@ -291,7 +318,16 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         unsafe |= slew>18.001
         failures = torch.cat((env.fail,controller.unsafe_attitude[:,None],unsafe[:,None]),1)
         samples.extend(env.contact_samples)
+        if getattr(observer,'anticipatory',False):
+            chord = observer.chord if observer.chord is not None else observer.chord_rate
+            forces.append(torch.stack((env.group.coupling_force.norm(dim=-1),chord,
+                                       observer.chord_rate,observer.unload_bound),-1))
         estimates.append(observer.metrics.clone())
+        if tick>375 and getattr(args,'backend',None)=='joint':
+            observations.append(torch.cat((observer.packets[-1][0],observer.imu_velocity,
+                observer.center[:,None],observer.velocity[:,None],observer.target[:,None],
+                observer.reaction,observer.lost[:,None,None].expand(-1,1,3),observer.corners,
+                observer.corner_velocity,axis[:,None],observer.filtered_rate),1))
         history.append(torch.cat((env.net_center,env.net_velocity,env.payload,env.velocity,env.normal,
             env.peaks[:,:9],env.spacing[:,None],slew[:,None],failures,controller.corner_force,
             env.drone.pos[:,:,2],observer.gate[:,None],controller.residual[:,None],observer.correction[:,None],
@@ -308,11 +344,24 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         if env.hard_stop.all():
             break
     data,raw,est = map(host_trace,(history,samples,estimates))
+    if observations:
+        np.savez_compressed(folder/'measurements.npz',from_tick=376,packets=host_trace(observations),
+                            net_mass=float(observer.net_mass))
+    if synchronization:
+        np.savez_compressed(folder/'phase.npz',from_tick=376,nominal_onset_shift_protection=host_trace(synchronization))
+    if probe:
+        np.savez_compressed(folder/'probe.npz',data=data,samples=raw,observer=est,
+                            loads=host_trace(forces) if forces else [],edges=env.net_edges.cpu().numpy(),
+                            segments=host_trace(env.segment_samples))
+        print('UNSCORED PROBE',folder,flush=True)
+        return
     history.clear()
     samples.clear()
     estimates.clear()
     if not args.train:
         np.savez_compressed(folder/'trace.npz',data=data,samples=raw,observer=est)
+        if forces:
+            np.savez_compressed(folder/'loads.npz',connection_chord_rate_limit=host_trace(forces))
         scoring_data = {}
         for slot,plan in enumerate(plans):
             scoring_data.update({f'{slot}-{key}':plan[key] for key in ('reference','frame','mid','horizon')})

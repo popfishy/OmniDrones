@@ -96,6 +96,8 @@ def fly(cfg,folder,cases,refs,loaded,forests=None,video=False,online=None):
         route[:,:2] += env.start[0,:2]
         args.overview = cases[0].get('overview',False)
         args.follow_3d = cases[0].get('follow_3d',False)
+        if 'policy' in cases[0]:
+            args.level,args.planner = 10,cases[0]['policy']
         camera = TransportCamera(env,args,folder,route)
     initial = env.command_position.clone()
     last = controller.corner_force.clone()
@@ -129,7 +131,8 @@ def fly(cfg,folder,cases,refs,loaded,forests=None,video=False,online=None):
         if autonomous:
             initial[:,:,2] -= heights
         if forests:
-            env.clearance_monitor = SweptBounds(env,forests,[20.,10.] if autonomous else None)
+            bounds = [20.,29.] if 'terrain' in cases[0] else [20.,10.]
+            env.clearance_monitor = SweptBounds(env,forests,bounds if autonomous else None)
             env.clearance_monitor.horizons = tensor([(len(ref[0])-1)*env.substeps for ref in refs])
     total = max(len(item[0]) for item in refs)
     clock = np.arange(total)*DT

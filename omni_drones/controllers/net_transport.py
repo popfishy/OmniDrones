@@ -244,16 +244,23 @@ class TransportControl:
                 from omni_drones.controllers.net_indi import separation_feedback
                 acceleration += separation_feedback(position,velocity)
             if (self.predictive or self.method in ('allocated','coordinated','inverse','balanced')) and ready:
-                acceleration += self.distribute(position, rotation, corners, acceleration)
-                desired_position = desired_position + self.corner_trim
+                coupled = getattr(self.observer,'compliance','legacy')!='legacy'
+                if not coupled:
+                    acceleration += self.distribute(position, rotation, corners, acceleration)
+                    desired_position = desired_position + self.corner_trim
                 if self.observer is not None and not env.conditioning:
                     payload = env.payload if self.observer.mode == 'S3' else None
                     height = self.observer.trim(self.previous_normal, env.transport_reference, payload)
+                    if coupled:
+                        desired_position = desired_position.clone()
                     desired_position[..., 2] += height
                     if getattr(env,'pickup',False) and self.observer.variant>=2:
                         desired_velocity = desired_velocity.clone()
                         desired_velocity[...,2] += self.observer.vertical_rate
                         acceleration[...,2] += self.observer.vertical_acc
+                if coupled:
+                    acceleration += self.distribute(position, rotation, corners, acceleration)
+                    desired_position = desired_position + self.corner_trim
             env.motor_commands = self.flight.command(matrix, desired_position - position,
                                                      desired_velocity - velocity, acceleration, env.yaw)
             return
@@ -390,6 +397,8 @@ class TransportControl:
         self.available_force.copy_(available)
         if hasattr(self.observer,'anticipate_slack') and not env.conditioning:
             available = self.observer.anticipate_slack(available,self.allocator.previous,self.allocator.step,env.formation)
+            if getattr(self.observer,'anticipatory',False):
+                available = self.observer.predict_release(extension,direction,self.span,self.allocator,available)
         if self.profile:
             device = torch.device(env.device)
             if device.type == 'cuda':
@@ -459,7 +468,15 @@ class TransportControl:
             if self.method=='damped':
                 from omni_drones.controllers.net_indi import stretch_damping
                 adjust += stretch_damping(relative,velocity,direction)
-            if self.method in ('sharing','wrench'):
+            if getattr(self.observer,'compliance','legacy')=='predictive' and not env.conditioning:
+                from omni_drones.controllers.net_indi import compliant_transfer
+                transfer,predicted = compliant_transfer(relative,velocity,taut,target,self.allocator.step,env.control_dt,
+                    self.observer.stiffness,self.observer.damping,env.group.attachment_max_force)
+                adjust += transfer
+                unload = 55.*(predicted-.095).clamp(0.,.035)[...,None]*direction
+                demand = (self.observer.vertical_load-(self.net_mass+self.observed_mass)*gravity[2]).clamp(-2.,2.)
+                unload[...,2] -= (unload[...,2].mean(1)-(.35*demand).clamp_min(0.)).clamp_min(0.)[:,None]
+            elif self.method in ('sharing','wrench'):
                 from omni_drones.controllers.net_indi import share_extension
                 adjust += share_extension(relative,velocity,direction,taut)
             return (adjust-unload)*gain[:,None,None]

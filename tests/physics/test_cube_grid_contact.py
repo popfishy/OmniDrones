@@ -10,6 +10,37 @@ from cube_grid_contact import closest_segment_box, cube_grid_contact
 
 
 class CubeGridContactTest(unittest.TestCase):
+    def test_parallel_face_patch_does_not_swap_ends(self):
+        heights = torch.linspace(-.0005,.0005,101,dtype=torch.float64)
+        nodes = heights.new_tensor([[[-.12,0.,-.206],[.12,0.,-.206]]]).repeat(len(heights),1,1)
+        nodes[:,1,2] += heights
+        zero = torch.zeros_like(nodes[:,0])
+        velocity = torch.zeros_like(nodes)
+        velocity[:,1,2] = .5
+        logs = []
+        force,torque,reaction,depth,_ = cube_grid_contact(zero,torch.eye(3,dtype=nodes.dtype)[None],zero,zero,
+            nodes,velocity,torch.tensor([[0,1]]),.2,.012,110.,2.2,.55,6.,contact_model='smooth',diagnostics=logs)
+        self.assertLess(logs[0][:,0,15].diff().abs().max(),.01)
+        self.assertLess(force[:,2].diff().abs().max(),.02)
+        torch.testing.assert_close(depth,.006+heights.clamp_min(0.))
+        torch.testing.assert_close(force,-reaction.sum(1))
+        torch.testing.assert_close(torque,-torch.linalg.cross(nodes,reaction).sum(1))
+
+    def test_tangential_impulse_does_not_reverse_slip(self):
+        nodes = torch.tensor([[[-.12,0.,-.206],[.12,0.,-.206]]],dtype=torch.float64)
+        zero = torch.zeros_like(nodes[:,0])
+        velocity = nodes.new_tensor([.10,0.,1.]).expand_as(nodes)
+        for period in (.001,.002):
+            impulse = (period,nodes.new_full((1,2),100.),nodes.new_tensor([10.]),nodes.new_full((1,3),300.))
+            force,torque,reaction,_,_ = cube_grid_contact(zero,torch.eye(3,dtype=nodes.dtype)[None],zero,zero,
+                nodes,velocity,torch.tensor([[0,1]]),.2,.012,110.,2.2,.55,6.,contact_model='smooth',impulse=impulse)
+            after = .10-period*force[0,0]*(50.+10.+300.*.206**2)
+            self.assertGreaterEqual(after,-1.e-12)
+            self.assertLess(after,.10)
+            self.assertLess((reaction*velocity).sum(),0.)
+            torch.testing.assert_close(force,-reaction.sum(1))
+            torch.testing.assert_close(torque,-torch.linalg.cross(nodes,reaction).sum(1))
+
     def test_randomized_contact_is_local_and_passive(self):
         nodes = torch.tensor([[[-.3,.03,-.18],[.3,.03,-.18]]],dtype=torch.float64).repeat(4,1,1)
         velocity = nodes.new_tensor([.25,0.,.1]).expand_as(nodes)
@@ -79,6 +110,8 @@ class CubeGridContactTest(unittest.TestCase):
 
             lib.contact_payload.argtypes = [array_t] * 12
             lib.contact_payload.restype = None
+            lib.contact_step.argtypes = [array_t]*12+[ctypes.c_double,ctypes.c_double]
+            lib.contact_step.restype = None
             edges[30:] = torch.stack((torch.arange(30), torch.arange(30)+6), dim=1)
             for shape in ([.225, .175, .21, 0.], [.175, .175, .175, 1.]):
                 geometry = np.array(shape)
@@ -98,6 +131,19 @@ class CubeGridContactTest(unittest.TestCase):
                     np.testing.assert_allclose(history.numpy().ravel(), memory, atol=1e-9)
                     if gap>.012 or shape[-1]:
                         self.assertFalse(history.any())
+                inverse = center.new_full((36,),100.)
+                inverse[[0,5,30,35]] = 50.
+                inertia = .2/3.*(half.square().sum()-half[0].square())
+                if shape[-1]:
+                    inertia.fill_(.08*shape[0]**2)
+                for period in (.001,.002):
+                    impulse = (period,inverse[edges],center.new_tensor([5.]),1./inertia)
+                    result = cube_grid_contact(center,rot,velocity,omega,nodes,speeds,edges,half,.012,
+                        110.,2.2,.55,6.,history,sphere,contact_model='smooth',impulse=impulse)
+                    lib.contact_step(*(value.numpy().ravel() for value in (center,rot,velocity,omega,nodes,speeds)),
+                                     cf,ct,cr,cd,geometry,memory,period,.2)
+                    for actual,expected in zip(result,(cf,ct,cr,cd)):
+                        np.testing.assert_allclose(actual.numpy().ravel(),expected,atol=1e-8,rtol=1e-8)
 
     def test_replay_orders_normals_and_requires_all_substeps(self):
         import tempfile

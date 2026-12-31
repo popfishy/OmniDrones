@@ -14,6 +14,7 @@ from research.capture.stage8.scenarios import frame
 from research.common.runtime import read,write
 from .planner import plan,impact_motion
 from .screen import model,screen
+from .morph import DIAMETERS
 
 
 def choices(count):
@@ -50,20 +51,22 @@ def search(root,request,method,control,profiles):
     phase = np.arange(length)*DT-reference['mid']-3.
     axes = reference['frame']@rotation
     forward = np.sign(ARMS@axes[0])
+    diameters = control.get('sphere_diameters')
+    hypotheses = [('sphere',[size]*3,[0.,0.,0.]) for size in diameters] if diameters else None
     best = None
     for index,profile in enumerate(profiles):
         drive = base+impact_motion(phase,profile,forward,axes[0])
         if abs(drive[:,2,:,2]).max()>9. or np.linalg.norm(drive[:,1],axis=2).max()>7.8:
             continue
         if best is not None:
-            heavy = [(.3,[.45]*3,True,[0.,0.,0.]),(.3,[.35,.4,.45],False,[-15.,12.,55.]),
-                     (.3,[.4]*3,False,[0.,0.,0.])]
+            heavy = ([(.3,[size]*3,True,[0.,0.,0.]) for size in diameters] if diameters else
+                     [(.3,[.45]*3,True,[0.,0.,0.]),(.3,[.35,.4,.45],False,[-15.,12.,55.]),(.3,[.4]*3,False,[0.,0.,0.])])
             if not all(metrics(prediction(function,start,drive,target,shape,trial),reference['speed'])['valid'] for trial in heavy):
                 continue
         result = dict(reference,command=drive@rotation.T)
-        forecast = screen(root,request,result)
+        forecast = screen(root,request,result,hypotheses) if hypotheses else screen(root,request,result)
         cost = (9-forecast['feasible'])*1000.+forecast['maximum_mm']+forecast['depth_mm']*.35
-        if control.get('rebound') and forecast['feasible']==9:
+        if control.get('rebound') and not diameters and forecast['feasible']==9:
             compact = []
             for mass,size in ((.3,.35),(.3,.385),(.1,.35)):
                 trial = mass,[size]*3,True,[0.,0.,0.]
@@ -81,7 +84,7 @@ def search(root,request,method,control,profiles):
         return None,None
     _,profile,forecast = best
     selected = plan(**request,method=method,control=dict(control,yield_profile=profile))
-    final = screen(root,request,selected)
+    final = screen(root,request,selected,hypotheses) if hypotheses else screen(root,request,selected)
     if 'compact' in forecast:
         final['compact'] = forecast['compact']
     final.update(profile=profile,attempts=index+1)
@@ -94,11 +97,34 @@ def portfolio(root,request,method,control,profiles):
     if control.get('align'):
         settings = dict(control,intercept_speed=21.6/(544*DT))
         result,forecast = search(root,request,method,settings,profiles)
+        if control.get('approach_mode')=='balanced' and (result is None or forecast['feasible']<9):
+            for mode in ('early','standard'):
+                fallback = dict(settings,approach_mode=mode)
+                alternative,stress = search(root,request,method,fallback,profiles)
+                if alternative is not None and (result is None or stress['feasible']>forecast['feasible']):
+                    result,forecast,settings = alternative,stress,fallback
+                    forecast['fallback'] = mode
+                    if stress['feasible']==9:
+                        break
         if not control.get('rebound') or result is None:
+            return result,forecast
+        if control.get('sphere_diameters'):
+            if forecast['feasible']==9 or control['sphere_diameters'][0]==DIAMETERS[0]:
+                return result,forecast
+            raised = [[*item[:6],item[6]+.035,*item[7:]] for item in profiles[:21]]
+            for speed in (4.83,4.89,4.96):
+                alternative,stress = search(root,request,method,dict(settings,intercept_speed=speed),raised)
+                if alternative is None:
+                    continue
+                if stress['feasible']>forecast['feasible']:
+                    result,forecast = alternative,stress
+                if stress['feasible']==9:
+                    break
+            result['elapsed_ms'] = (perf_counter()-begin)*1000.
             return result,forecast
         def risk(row):
             compact = row.get('compact',[])
-            failures = 3-sum(trial['valid'] for trial in compact)
+            failures = len(compact)-sum(trial['valid'] for trial in compact)
             return (9-row['feasible'],failures,max((item['tip'] for item in compact),default=1.))
         forecast['heading_shift'] = 0.
         for degrees in (5.,-5.,10.,-10.):

@@ -21,8 +21,8 @@ def response():
 
 
 @lru_cache(12)
-def field_for(columns,angle,span):
-    return gap_grid(columns,BOUNDS,.125,angle,np.full(2,.93-.30*(1.25-span)))
+def field_for(columns,angle,span,bounds):
+    return gap_grid(columns,bounds,.125,angle,np.full(2,.93-.30*(1.25-span)))
 
 
 def valid_goal(check,goal):
@@ -35,10 +35,11 @@ def rotated(heading,spans):
     return (spans[:,None,:]/2*ARMS[None,:,:2])@rotation
 
 
-def clearance(check,positions,heading,spans):
+def clearance(check,positions,heading,spans,envelope=None):
     margin = np.inf
-    half = .93-.30*(1.25-spans)
-    stroke = norm(np.diff(positions,axis=0))+1.32*abs(np.diff(heading))+norm(np.diff(half,axis=0))
+    half = .93-.30*(1.25-spans) if envelope is None else envelope(spans)
+    radius = 1.32 if envelope is None else norm(half).max()
+    stroke = norm(np.diff(positions,axis=0))+radius*abs(np.diff(heading))+norm(np.diff(half,axis=0))
     distance = np.r_[0.,stroke.cumsum()]
     index = 0
     while index<len(positions):
@@ -67,15 +68,15 @@ def brake(old,speed):
     return position,at(heading[:,None])[:,0],at(spans)
 
 
-def leg(columns,anchor,goal,yaw,speed,span,local,refine=False,repeated=False):
+def leg(columns,anchor,goal,yaw,speed,span,local,refine=False,repeated=False,bounds=BOUNDS):
     distance = norm(goal[:2]-anchor[:2])
     if distance<.15:
         ticks = np.arange(376)
         return smooth(ticks[:,None]/375)*(goal-anchor),np.zeros((376,4,3))
-    field = field_for(columns,yaw,span)
+    field = field_for(columns,yaw,span,tuple(bounds))
     if local:
         route = np.linspace(anchor[:2],goal[:2],int(distance/.05)+3)
-        gap = map_coordinates(field,((route+BOUNDS)/.125).T,order=1,cval=-1.)
+        gap = map_coordinates(field,((route+bounds)/.125).T,order=1,cval=-1.)
         if gap.min()<.08:
             raise ValueError('blocked')
     else:
@@ -84,7 +85,7 @@ def leg(columns,anchor,goal,yaw,speed,span,local,refine=False,repeated=False):
             raise ValueError('no_path')
         route[[0,-1]] = anchor[:2],goal[:2]
     points = shape_path(route,field,.125,refine)
-    gap = map_coordinates(field,((points+BOUNDS)/.125).T,order=1,cval=-1.)
+    gap = map_coordinates(field,((points+bounds)/.125).T,order=1,cval=-1.)
     pace = (.65,.85,1.3) if repeated else None
     path,bias = timed_reference(points,np.clip(1.45+2.5*gap,1.,speed),speed,shaping=.18,pace=pace)
     duration = max(len(path),round(3.5*abs(goal[2]-anchor[2])/DT),125)
@@ -158,9 +159,9 @@ def combine(old,braking,leg_result,origin,yaw,span,overlap,offset,mass,side=0.):
     return path,command,norm(path[:,1])>.01,angles,force,widths
 
 
-def replan(columns,origin,old,goal,mass,offset,hold=False,repeated=False):
+def replan(columns,origin,old,goal,mass,offset,hold=False,repeated=False,bounds=BOUNDS):
     started = perf_counter()
-    check = ConfigurationSearch(columns,[[1.52,1.52]],MARGIN,BOUNDS)
+    check = ConfigurationSearch(columns,[[1.52,1.52]],MARGIN,bounds)
     speed = float(norm(old[0][0,1]))
     braking = brake(old,speed)
     anchor = braking[0][-1]+origin[:3]
@@ -180,7 +181,7 @@ def replan(columns,origin,old,goal,mass,offset,hold=False,repeated=False):
         if hold:
             span = braking[2][-1]
         try:
-            leg_result = leg(columns,anchor,goal,angle,cap,span,local,not hold and span==.95,repeated)
+            leg_result = leg(columns,anchor,goal,angle,cap,span,local,not hold and span==.95,repeated,bounds)
         except ValueError as error:
             reason = str(error)
             continue

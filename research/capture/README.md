@@ -1,8 +1,29 @@
 # 捕捉研究对照
 
+## 同场双模式：已知地图主线与未知地图对照
+
+在仓库根目录加载 Isaac Sim 4.1 的 sim 环境。场景、测量、捕捉、力分配、双环 INDI、逐子步扫掠和评分共用；不需要 PPO。下面的对照固定物理 2 ms、控制 8 ms、同一批三连错位窄口。若历史 Stage 5–6 已移走，`NET_TRANSPORT_PLANNER` 指向归档里实际含 `minco` 和参考的目录，不是 `slew18` 下可能失效的绝对软链。
+
+~~~bash
+conda activate sim
+export ISAACSIM_PATH=$HOME/.local/share/ov/pkg/isaac-sim-4.1.0
+source "$ISAACSIM_PATH/setup_conda_env.sh"
+export PYTHONPATH=$PWD:$PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export NET_TRANSPORT_PLANNER=$PWD/../OmniDrones-Archive/2026-12-30/quality_reports/26-12-27-net_transport_stage56/planner
+out=$(mktemp -d quality_reports/net-modes-XXXXXX)
+common=(--planner P2 --phase-gain .065 --align --rebound --catch-relief --approach-mode balanced --anticipatory --ms 2 --terrain slalom --base 14020000)
+python -m research.capture.autonomous.run "$out/A" "${common[@]}" --map-mode known --forest-pace 3 --count 16 --seconds 80
+python -m research.capture.autonomous.run "$out/B" "${common[@]}" --map-mode unknown --policy B2 --flying-join --detour --agile 3 --count 16 --seconds 80
+python -m research.capture.autonomous.lidar_review "$out/A" "$out/B" --csv "$out/paired.csv"
+~~~
+
+- **A**：`known.py` 从障碍物几何、预测接管点和终点搜索 XY × 展开/紧凑构型，后端联合优化时间、位置、四角内力、偏航和双轴边长，再核验限速、扫掠和接管。可加 `--events goals.json`，内容如 `[{"time":23,"goal":[-8,26,3.2]}]`，时间单位为秒，目标为世界坐标米。异步改点先试直达，再用全图搜索；拒绝或超时保留旧计划，查 `events.json`。改点后的拼接不是每次重跑起飞前全量联合优化。
+- **B**：`blind.py` 只给导航器延迟模拟测距回波，`lidar.py` 维护局部地图，`agile.py` 在已观测空间内滚动规划并留制动距离。旧命令省略 `--map-mode` 时，B0/B3 是全图可见的局部对照，不属于 A 或未知感知结果。
+- `woodland.py` 生成两组仿真输入并复用记录逻辑；门位置标注仅供 `lidar_review.py` 事后评估。可将任一命令改为 `--count 1 --video` 单独原生跟拍。旧 `--through` 仍读 Stage 9 预建地图，与新随机场地坐标系不同，不可混用。
+
 ## Stage 8–9 自主穿林与完整任务
 
-当前主线是 [四机协同规划与控制](../../docs/四机柔性绳网Stage8-9自主规划与完整捕捉运输方案.md)，不需要 PPO 权重。下方的 stage8.train 是旧的残差学习对照，不是新任务入口。使用 Isaac Sim 4.1，在仓库根目录加载 sim 环境和 setup_conda_env.sh，指定新的输出目录。以下示例复用本机 12 月 29 日生成的已知地图和预承托参考：
+当前主线文档已统一归位至 [四机柔性绳网文档总览](../../docs/net_transport/00_总览与技术路线.md) 与 [当前方案与验收标准](../../docs/net_transport/02_当前方案与验收标准.md)（原 Stage 8–9 方案已归档至 [archive](../../docs/net_transport/archive/四机柔性绳网Stage8-9自主规划与完整捕捉运输方案.md)），不需要 PPO 权重。下方的 stage8.train 是旧的残差学习对照，不是新任务入口。使用 Isaac Sim 4.1，在仓库根目录加载 sim 环境和 setup_conda_env.sh，指定新的输出目录。以下示例复用本机 12 月 29 日生成的已知地图和预承托参考：
 
 ~~~bash
 export PYTHONPATH=$PWD:$PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1

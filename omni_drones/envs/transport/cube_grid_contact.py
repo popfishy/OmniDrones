@@ -73,6 +73,24 @@ CONTACT_MERGE_SIGMA = .006
 CONTACT_ACTIVATION_DEPTH = .0015
 
 
+def face_patch(first, span, half, fraction, normal, depth):
+    axis = normal.abs().argmax(-1, keepdim=True)
+    lateral = torch.ones_like(first, dtype=torch.bool).scatter_(-1, axis, False)
+    parallel = span.abs() < 1.e-12
+    safe = torch.where(parallel, 1., span)
+    lower, upper = (-half-first)/safe, (half-first)/safe
+    begin = torch.where(lateral & ~parallel, torch.minimum(lower, upper), 0.).amax(-1).clamp_min(0.)
+    end = torch.where(lateral & ~parallel, torch.maximum(lower, upper), 1.).amin(-1).clamp_max(1.)
+    width = (end-begin).clamp_min(0.)
+    spread = width * span.gather(-1, axis).squeeze(-1).abs()
+    scale = depth.clamp(1.e-9, CONTACT_ACTIVATION_DEPTH)
+    flat = (1.-spread/scale).clamp(0.,1.)
+    flat *= flat*(3.-2.*flat)
+    aligned = ((normal.abs().amax(-1)-.99)/.01).clamp(0.,1.)
+    valid = (width>0.) & (depth>0.) & ~(parallel & lateral & (first.abs()>half)).any(-1)
+    return torch.where(valid, fraction.lerp(.5*(begin+end), flat*aligned), fraction)
+
+
 def closest_box_exact(first, second, half):
     half = torch.as_tensor(half, dtype=first.dtype, device=first.device).expand_as(first)
     span = second - first
@@ -127,10 +145,13 @@ def sphere_distance(first, second, radius):
 
 def cube_grid_contact(center, rotation, velocity, omega, nodes, node_velocity, edges,
                       half, rope_radius, stiffness, damping, friction, max_force, entry_normal=None, spheres=None,
-                      shared_nodes=False, contact_model='legacy'):
+                      shared_nodes=False, contact_model='legacy', diagnostics=None, impulse=None):
     first, second = (nodes[:, edges] - center[:, None, None]).unbind(2)
     if contact_model == 'smooth':
-        fraction, local_normal, distance = closest_box_exact(first @ rotation, second @ rotation, half)
+        local_first, local_second = first @ rotation, second @ rotation
+        fraction, local_normal, distance = closest_box_exact(local_first, local_second, half)
+        fraction = torch.where(distance>=0.,face_patch(local_first,local_second-local_first,half,fraction,
+                                                      local_normal,rope_radius-distance),fraction)
     else:
         fraction, local_normal, distance = closest_segment_box(first @ rotation, second @ rotation, half)
     if entry_normal is not None:
@@ -155,6 +176,7 @@ def cube_grid_contact(center, rotation, velocity, omega, nodes, node_velocity, e
     tangent = slip - approach[..., None] * normal
     direction = normal + friction * tangent / tangent.norm(dim=-1, keepdim=True).clamp_min(.12)
     activation = (depth > 0.).to(depth.dtype)
+    weight = activation
     if contact_model == 'smooth':
         phase = (depth / CONTACT_ACTIVATION_DEPTH).clamp(0., 1.)
         activation = phase * phase * (3. - 2. * phase)
@@ -163,12 +185,26 @@ def cube_grid_contact(center, rotation, velocity, omega, nodes, node_velocity, e
         kernel = torch.exp(-pairwise / (2. * CONTACT_MERGE_SIGMA**2))
         weight = activation / (kernel * activation[:, None, :]).sum(-1).clamp_min(1.)
         magnitude = magnitude * weight
+        if impulse is not None:
+            dt, inverse_nodes, inverse_mass, inverse_inertia = impulse
+            speed = tangent.norm(dim=-1)
+            unit = tangent/speed[...,None].clamp_min(1.e-9)
+            lever = torch.linalg.cross(arm,unit) @ rotation
+            mobility = (1.-fraction).square()*inverse_nodes[:,0]+fraction.square()*inverse_nodes[:,1]
+            mobility += inverse_mass[:,None]+(lever.square()*inverse_inertia[:,None]).sum(-1)
+            drag = friction*magnitude[...,None]/speed[...,None].clamp_min(.12)
+            bounded = torch.minimum(drag,(dt*mobility[...,None]).reciprocal())
+            direction = normal+tangent*bounded/magnitude[...,None].clamp_min(1.e-12)
     elif shared_nodes:
         endpoint = ((fraction <= 1e-6) | (fraction >= 1.-1e-6)) & (depth > 0.)
         index = torch.where(fraction < .5, edges[:,0], edges[:,1])
         counts = torch.zeros_like(nodes[...,0]).scatter_add_(1,index,endpoint.to(depth.dtype))
         magnitude = magnitude / torch.where(endpoint,counts.gather(1,index),1.)
     force = magnitude[..., None] * direction
+    if diagnostics is not None:
+        normal_force = magnitude[..., None] * normal
+        diagnostics.append(torch.cat((normal, normal_force, force-normal_force, center[:,None]+arm,
+                                      slip, torch.stack((fraction, depth, activation, weight), -1)), -1))
     reaction = torch.zeros_like(nodes)
     reaction.index_add_(1, edges[:, 0], -force * (1 - fraction[..., None]))
     reaction.index_add_(1, edges[:, 1], -force * fraction[..., None])

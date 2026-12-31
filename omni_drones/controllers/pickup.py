@@ -6,6 +6,7 @@ from .payload_observer import PayloadObserver
 
 
 class PickupObserver(PayloadObserver):
+    compliance = 'legacy'
     columns = ['estimate_kg','raw_kg','unbounded_kg','weight','offset_x','offset_y','rate_x','rate_y',
                'bank_x','bank_y','age_ticks','handover','empty_bias_kg','compensation_kg','net_vz','body_vz',
                'net_vx','vertical_load_n']
@@ -17,6 +18,7 @@ class PickupObserver(PayloadObserver):
         self.candidate = torch.zeros_like(self.mass)
         self.estimate = torch.full_like(self.mass,.2)
         self.vertical = torch.zeros_like(self.throttle[:,:,0])
+        self.vertical_load = torch.zeros_like(self.mass)
         self.vertical_rate = torch.zeros_like(self.vertical)
         self.history = self.mass.new_zeros((18,len(self.mass),4))
         self.net_impulse = torch.zeros_like(self.mass)
@@ -63,6 +65,7 @@ class PickupObserver(PayloadObserver):
         increment = (self.raw-.16*self.filtered_speed)*gravity*self.period
         reaction = -self.stiffness*self.extension-self.damping*self.extension_rate
         reaction *= (3./reaction.norm(dim=-1,keepdim=True).clamp_min(3.))
+        self.reaction = reaction
         self.vertical_load = reaction[:,:,2].sum(1)
         net_increment = (self.vertical_load-self.net_mass*gravity)*self.period
         base = self.history[:,:,2].sum(0)+self.net_mass*self.history[index,:,3]
@@ -95,7 +98,7 @@ class PickupObserver(PayloadObserver):
         self.sag.lerp_(sag,.04)
 
     def trim(self,normal,reference,payload_position=None):
-        force = -self.stiffness*self.extension-self.damping*self.extension_rate
+        force = self.reaction if self.compliance!='legacy' else -self.stiffness*self.extension-self.damping*self.extension_rate
         self.estimate_offset(normal,reference,force,None,self.estimate)
         self.bank.lerp_((.30*(self.offset+.18*self.rate.clamp(-.3,.3))).clamp(-.034,.034),.09)
         arms = self.corners[:,:,:2]-self.corners[:,:,:2].mean(1,keepdim=True)
@@ -106,7 +109,16 @@ class PickupObserver(PayloadObserver):
             gate = (1.-self.age_ticks.float()/135.).clamp(0.,1.)*(self.age_ticks>0)
             disturbance = (force[:,:,2].sum(1)-(self.net_mass+self.mass)*self.gravity[2]).clamp(-4.,8.)
             drive = -.55*disturbance[:,None]
-            if self.variant>=3:
+            if self.compliance=='predictive':
+                gate = self.protection*(self.age_ticks>0)
+                drive = -.55*disturbance[:,None]
+                forecast = (self.extension+.06*self.extension_rate).norm(dim=-1)
+                risk = (forecast-.079).clamp(0.,.045)
+                drive = drive-80.*risk
+                margin = (self.estimate*9.81-.10).clamp_min(0.)
+                bound = -margin/(self.net_mass+self.estimate)
+                drive += (bound[:,None]-drive.mean(1,keepdim=True)).clamp_min(0.)
+            elif self.variant>=3:
                 forecast = (self.extension+.06*self.extension_rate).norm(dim=-1)
                 drive = drive-80.*(forecast-.079).clamp(0.,.045)
                 pulse = ((self.age_ticks-25.)/12.).square().mul(-.5).exp()

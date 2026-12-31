@@ -4,6 +4,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
+from time import perf_counter
 import traceback
 
 import numpy as np
@@ -27,7 +28,8 @@ def hold_start(result):
     for key in ('command','empty','reference'):
         result[key][375:,1:] = 0.
     result['feed'].fill(0.)
-    result['target'][1:] = result['target'][0]
+    if 'target' in result:
+        result['target'][1:] = result['target'][0]
     result.update(mid=0.,entry=625,horizon=625)
     result['turns']['join'] = 625
     result['turns']['rejected'] = True
@@ -46,13 +48,20 @@ class Mission:
             return transport(cfg)
         through = getattr(self.args,'through',None)
         offset = [0.,12.,0.,0.,0.] if through else [6.,0.,0.,0.,0.]
+        terrain = getattr(self.args,'terrain',None)
+        if terrain:
+            offset = np.zeros(5)
         trees = [(columns+offset).tolist() for columns in self.columns]
         class ForestPickup(transport):
             def _post_clone(self):
                 super()._post_clone()
-                plant(self,trees)
+                plant(self,trees,terrain=='dense')
         env = ForestPickup(cfg)
-        self.monitor = SweptBounds(env,trees,[20.,29.] if through else None)
+        self.monitor = SweptBounds(env,trees,[20.,29.] if through or terrain else None)
+        if terrain and self.args.backend=='joint':
+            self.monitor.body_samples = []
+        if terrain in ('morph-probe','dense'):
+            self.monitor.net_samples = []
         return env
 
     def prepare(self,env,cases,folder):
@@ -60,6 +69,13 @@ class Mission:
         bodies = env.drone.get_state()[...,:3].cpu().numpy()
         plans,requests,forecasts = [],[],[]
         observations = [observe(case,nodes[slot],bodies[slot],env.max_episode_length) for slot,case in enumerate(cases)]
+        terrain = getattr(self.args,'terrain',None)
+        if terrain:
+            for request,_,_ in observations:
+                target = request['target']
+                direction = target[:2]-request['start'][:2]
+                east = target[0]+10.8*direction[0]/np.linalg.norm(direction)
+                request['goal'] = np.array([east,-.6,3.2])
         if getattr(self.args,'through',None):
             from .through import entrance,join
             for (request,_,_),scene_map in zip(observations,self.layouts):
@@ -114,6 +130,32 @@ class Mission:
                     from .through import extend_mission
                     result['arrival_tick'] = result['horizon']
                     extend_mission(result,env.max_episode_length)
+            if terrain:
+                yaw = request['yaw']
+                result['forest_yaw'] = yaw+(result['angle']-yaw+np.pi/4)%(np.pi/2)-np.pi/4
+                result['forest_entry'] = result['entry']-40 if self.args.flying_join else result['horizon']-125
+                indices = np.arange(env.max_episode_length+1).clip(max=result['horizon'])
+                for key in ('reference','command','force','normal','empty','feed','braking'):
+                    result[key] = result[key][indices]
+                result['horizon'] = env.max_episode_length
+                goals = np.array([case['goal']])
+                result['turns']['corridor'] = goals if self.args.flying_join else np.vstack((result['turns']['corridor'],goals))
+                if terrain=='morph-probe':
+                    from .morph import probe_morph
+                    probe_morph(result)
+                    case['goal'] = result['reference'][-1,0].tolist()
+                    result['turns']['corridor'] = np.asarray([case['goal']])
+                elif self.args.map_mode=='known' and (forecast['feasible']==9 or
+                        terrain=='dense' and self.args.phase=='diagnostic'):
+                    from .known import join as global_join
+                    started = perf_counter()
+                    try:
+                        stats = global_join(result,columns,goals[0],self.args.forest_pace,self.args.backend,terrain=='dense')
+                        result['forest_stats'] = forecast['forest_stats'] = stats
+                        result['elapsed_ms'] += stats['elapsed_ms']
+                    except ValueError as error:
+                        forecast['ingress_error'] = str(error)
+                        result['elapsed_ms'] += 1000.*(perf_counter()-started)
             forecasts.append(forecast)
             if result['horizon']>env.max_episode_length:
                 raise ValueError('Mission exceeds preallocated sensor buffer')
@@ -127,12 +169,15 @@ class Mission:
         write(folder/'requests.json',requests)
         write(folder/'prediction.json',forecasts)
         write(folder/'scenes.json',cases)
-        withheld = [row['feasible']!=9 or 'ingress_error' in row for row in forecasts]
+        withheld = [(terrain not in ('morph-probe','dense') or self.args.phase!='diagnostic') and row['feasible']!=9
+                    or 'ingress_error' in row for row in forecasts]
         if (self.args.phase=='review' or self.args.align or getattr(self.args,'through',None)) and any(withheld):
             rejected = []
             for slot,forecast in enumerate(forecasts):
                 if withheld[slot]:
                     hold_start(plans[slot])
+                    if terrain:
+                        plans[slot]['horizon'] = env.max_episode_length
                     rejected.append(dict(slot=slot,scene=cases[slot]['id'],planned=0,passed=0,
                                          reason=forecast.get('ingress_error','prediction')))
             save_csv(folder/'rejected.csv',rejected)
@@ -146,7 +191,19 @@ class Mission:
             if getattr(self.args,'through',None):
                 self.monitor.entry_ticks = env.start.new_tensor([result.get('forest_entry',env.max_episode_length+1)*env.substeps for result in plans])
         self.dispatcher = None
-        if getattr(self.args,'events',None) or getattr(self.args,'redirect_review',False):
+        if terrain:
+            if self.args.map_mode=='known':
+                from .known import Flight,BOUNDS
+                queue = None
+                if self.args.events or self.args.replan_loaded:
+                    from .through import retarget
+                    layouts = [dict(columns=trees,start=request['goal'][:2]) for trees,request in zip(self.columns,requests)]
+                    queue = retarget(self.args,env,plans,layouts,requests,np.zeros(3),BOUNDS)
+                self.dispatcher = Flight(self.args,cases,plans,queue)
+            else:
+                from .blind import Flight
+                self.dispatcher = Flight(self.args,cases,self.columns,plans=plans)
+        elif getattr(self.args,'events',None) or getattr(self.args,'redirect_review',False):
             from .through import retarget
             self.dispatcher = retarget(self.args,env,plans,self.layouts,requests)
         if self.args.planner=='P2':
@@ -155,6 +212,20 @@ class Mission:
         return plans
 
     def finish(self,rows,plans,data,raw,missed,folder):
+        if self.columns and self.monitor.net_samples is not None:
+            from research.capture.stage8.run import host_trace
+            np.savez_compressed(folder/'net-substeps.npz',points=host_trace(self.monitor.net_samples),
+                                dt=self.args.ms/1000.)
+            self.monitor.net_samples.clear()
+        if self.columns and self.monitor.body_samples:
+            from research.capture.stage8.run import host_trace
+            from .lidar_review import body_gap
+            positions = host_trace(self.monitor.body_samples)
+            self.monitor.body_samples.clear()
+            for slot,row in enumerate(rows):
+                other = float(self.monitor.non_body[slot])
+                body = body_gap(positions[:,slot],self.columns[slot])-.002
+                row.update(nonbody_gap=other,body_substep_gap=body,refined_gap=min(other,body))
         if self.updates:
             self.updates.close()
             write(folder/'updates.json',self.updates.events)
@@ -166,6 +237,10 @@ class Mission:
                 slot = row['slot']
                 row.update(min_gap=float(self.monitor.closest[slot]),gate_span=float(self.monitor.envelope[slot]),
                            first_unsafe=float(self.monitor.first[slot]),map_seed=self.args.map_seed+slot)
+                if getattr(self.args,'terrain',None):
+                    row.update(map_seed=row['scene'],entry_tick=result['forest_entry'],
+                               final_goal=self.dispatcher.pilots[slot].goal.tolist())
+                    self.dispatcher.score(slot,row,data[:,slot])
                 if getattr(self.args,'through',None):
                     entry = result.get('forest_entry')
                     row.update(map_seed=self.layouts[slot]['seed'],entry_tick=entry,
@@ -204,7 +279,7 @@ class Mission:
                         row.update(target_updates=count,redirect_mode=mode,redirect_pass=int(row['passed'] and valid))
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path)
     parser.add_argument('--base',type=int,default=9511000)
@@ -223,13 +298,28 @@ def main():
     parser.add_argument('--unload',type=float,default=0.)
     parser.add_argument('--forest',choices=['F1','F2','F3'])
     parser.add_argument('--through',type=Path)
+    parser.add_argument('--map-mode',choices=['known','unknown'],help='Global MINCO with a prior map or rolling lidar-only navigation')
+    parser.add_argument('--terrain',choices=['natural','narrow','blocked','slalom','oblique','regression','morph-probe','dense'])
+    parser.add_argument('--dense-scenes',type=Path)
+    parser.add_argument('--sphere-min',type=float,choices=(.28,.30,.32),default=.28)
+    parser.add_argument('--backend',choices=['legacy','fixed','joint'],default='legacy')
+    parser.add_argument('--replan-loaded',action='store_true',help='Re-solve the joint suffix after the weighing window')
+    parser.add_argument('--agile',type=float,help='Load-aware cruise ceiling (m/s)')
+    parser.add_argument('--flying-join',action='store_true',help='Start local planning during pickup braking')
+    parser.add_argument('--detour',action='store_true',help='Start with shorter legs and extend search if the local window is disconnected')
+    parser.add_argument('--recoil-gain',type=float,default=0.)
+    parser.add_argument('--anticipatory',action='store_true')
+    parser.add_argument('--policy',choices=['B0','B1','B2','B3'])
     parser.add_argument('--events',type=Path)
     parser.add_argument('--redirect-review',action='store_true')
     parser.add_argument('--seconds',type=float)
+    parser.add_argument('--probe-seconds',type=float,help='Unscored capture-only diagnostic, with segment forces')
+    parser.add_argument('--compliance',choices=('legacy','coupled','phase','predictive'),default='legacy')
     parser.add_argument('--density',type=int,choices=(1,2,3),default=1)
     parser.add_argument('--payload-index',type=int,help='Replay the payload slot of a screened map in a single flight')
     parser.add_argument('--expanded',action='store_true')
     parser.add_argument('--align',action='store_true',help='Shape the empty-net transfer before high-speed interception')
+    parser.add_argument('--approach-mode',choices=['standard','early','direct','balanced'],default='standard')
     parser.add_argument('--rebound',action='store_true',help='Include post-impact trim and compact sphere stress cases')
     parser.add_argument('--catch-relief',action='store_true',help='Anticipate front rebound from measured rear loading')
     parser.add_argument('--forest-pace',type=float,help='Use compensated forest transport at this speed cap in m/s')
@@ -239,24 +329,64 @@ def main():
     view = parser.add_mutually_exclusive_group()
     view.add_argument('--overview',action=argparse.BooleanOptionalAction)
     view.add_argument('--follow-3d',action='store_true',help='Wide oblique tracking camera (default for --through --video)')
-    args = parser.parse_args()
-    if args.follow_3d and not (args.video and args.through):
-        parser.error('Use --follow-3d with --through and --video')
+    args = parser.parse_args(argv)
+    if bool(args.dense_scenes)!=(args.terrain=='dense'):
+        parser.error('Dense terrain requires a screened scene list')
+    if args.terrain in ('morph-probe','dense') and not (args.map_mode=='known' and args.backend in ('fixed','joint')):
+        parser.error('Compact sphere trials require the known-map joint or fixed backend')
+    if args.replan_loaded and args.backend!='joint':
+        parser.error('Load-aware suffix requires joint planning')
+    if (args.backend!='legacy' or args.terrain=='oblique') and not (args.terrain and args.map_mode=='known'):
+        parser.error('Joint and fixed comparisons require known terrain')
+    if args.probe_seconds and (args.video or not args.terrain or not 0 < args.probe_seconds < (args.seconds or 80.)):
+        parser.error('Capture probe requires a non-video terrain run shorter than the mission')
+    if args.map_mode=='known':
+        if not (args.terrain or args.through) or args.policy or args.agile or args.detour:
+            parser.error('Known map requires --terrain or --through without a local policy')
+        args.policy = 'global'
+        if args.terrain:
+            args.flying_join = True
+            if args.forest_pace is None:
+                args.forest_pace = 3.
+    elif args.map_mode=='unknown' and (not args.terrain or args.policy in ('B0','B3')):
+        parser.error('Unknown map requires --terrain with sensor policy B1 or B2')
+    if not args.policy:
+        args.policy = 'B2'
+    if not args.map_mode:
+        if args.through:
+            args.map_mode = 'known'
+            args.policy = 'global'
+        elif args.terrain:
+            args.map_mode = 'local_oracle' if args.policy in ('B0','B3') else 'unknown'
+    if args.approach_mode!='standard' and not args.align:
+        parser.error('Use --align for overlapping approaches')
+    if args.terrain and (not args.align or args.through or args.forest or args.redirect_review):
+        parser.error('Random terrain requires --align without a preselected forest or route')
+    if args.terrain and not args.seconds:
+        args.seconds = 80.
+    if args.terrain=='regression' and (args.count!=24 or args.index or args.base!=11600000):
+        parser.error('Stage 11 regression uses the original 24 scenes at base 11600000')
+    if args.agile is not None and (not args.terrain or not 1.3<=args.agile<=3.5 or args.policy not in ('B2','B3')):
+        parser.error('Use adaptive lidar missions at 1.3 to 3.5 m/s')
+    if args.flying_join and not args.terrain:
+        parser.error('Flying join requires --terrain')
+    if args.follow_3d and not (args.video and (args.through or args.terrain)):
+        parser.error('Use --follow-3d with a forest mission and --video')
     if args.overview is None:
-        args.follow_3d = bool(args.video and args.through)
+        args.follow_3d = bool(args.video and (args.through or args.terrain))
         args.overview = not args.follow_3d
     if args.rebound and not args.align:
         parser.error('Post-impact shaping requires --align')
     if args.payload_index is not None and (not args.through or args.count!=1 or args.payload_index<0):
         parser.error('Use one through mission for a payload slot replay')
-    if args.forest_pace is not None and (not args.through or not 1.1<=args.forest_pace<=3.5):
-        parser.error('Compensated transport requires --through and a speed cap between 1.1 and 3.5 m/s')
-    if args.events and not args.through:
-        parser.error('Capture events require --through')
+    if args.forest_pace is not None and (args.map_mode!='known' or not 1.1<=args.forest_pace<=3.5):
+        parser.error('Compensated transport requires known map and a speed cap between 1.1 and 3.5 m/s')
+    if args.events and args.map_mode!='known':
+        parser.error('Capture events require known map')
     if args.redirect_review and (not args.through or args.count!=18 or args.events):
         parser.error('Use 18 new full missions per density for redirect review')
-    if args.seconds and (not args.events or args.seconds<12.):
-        parser.error('A fixed capture replay duration requires events and at least 12 seconds')
+    if args.seconds and (not (args.events or args.terrain) or args.seconds<(30. if args.terrain else 12.)):
+        parser.error('Fixed duration requires events (12 s minimum) or sensor flight (30 s minimum)')
     if args.count<1 or (args.video and args.count!=1):
         parser.error('Use one scene per recording')
     if args.phase=='review' and args.base<9570000:
@@ -284,6 +414,11 @@ def main():
         seed = [row['profile'] for row in read(args.portfolio) if row['feasible']==9]
         profiles = choices(6)
         args.portfolio = [profiles[0],*seed,*profiles[1:]]
+    return args
+
+
+def main():
+    args = parse_args()
     folder = args.output
     folder.mkdir(parents=True)
     if shutil.disk_usage(folder).free<30*1024**3:
@@ -292,16 +427,20 @@ def main():
     args.control = {key:baseline[key] for key in ('response_gain','response_weights')}
     args.control['phase_gain'] = args.phase_gain
     args.control['align'] = args.align
+    args.control['approach_mode'] = args.approach_mode
     args.control['rebound'] = args.rebound
     args.control['settle_gain'] = args.damping
     args.control['drop_limit'] = args.unload
+    if args.terrain in ('morph-probe','dense'):
+        args.control['sphere_diameters'] = np.linspace(args.sphere_min,.32,3).tolist()
     if args.impact:
         args.control['impact'] = read(args.impact)[0]['impact']
         args.impact = str(args.impact)
     if args.yield_profile:
         args.control['yield_profile'] = read(args.yield_profile)[0]['impact']
         args.yield_profile = str(args.yield_profile)
-    write(folder/'config.json',dict(vars(args),output=str(folder),events=str(args.events or ''),through=str(args.through or ''),route='autonomous'))
+    write(folder/'config.json',dict(vars(args),output=str(folder),events=str(args.events or ''),through=str(args.through or ''),
+                                  dense_scenes=str(args.dense_scenes or ''),route='autonomous'))
     args.method,args.route,args.mode,args.net,args.attachment_profile = 'M3','autonomous','loaded','msd','D'
     args.preload,args.variant,args.shared_nodes,args.level = True,4,False,7
     args.contact_model = 'smooth'
@@ -313,7 +452,11 @@ def main():
     generator = woodland if args.forest else scene
     cases = []
     mission = Mission(args)
-    if args.through:
+    if args.terrain:
+        from .woodland import worlds
+        cases,mission.columns = worlds(args,True)
+        args.forest,args.level = args.terrain,9 if args.map_mode=='known' else 14 if args.agile else 12 if args.anticipatory else 11
+    elif args.through:
         from .through import layout
         cases,mission.layouts,screening = [],[],[]
         for source in sorted(args.through.glob(f'{args.density}-*.json')):

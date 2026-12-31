@@ -14,6 +14,20 @@ from research.capture.stage8.plans import BINARY
 WINDOW = 63
 
 
+def inside_corridor(plan,switch,delta):
+    if 'forest_margin' not in plan:
+        return True
+    start = max(0,plan['forest_bridge']-switch)
+    if np.linalg.norm(delta[start:,0,:2],axis=1).max(initial=0.)<plan['forest_margin']:
+        return True
+    if 'forest_check' not in plan:
+        return False
+    from .splice import clearance
+    section = slice(switch,switch+len(delta))
+    centers = plan['reference'][section,0,:2]+delta[:,0,:2]
+    return clearance(plan['forest_check'],centers,plan['forest_heading'][section],plan['forest_spans'][section])>0.
+
+
 def local_update(requested,path,mass,offset,error,velocity,arms):
     duration = 500
     knots = np.zeros((5,3,15))
@@ -49,6 +63,9 @@ class Replanner:
         self.events = [dict(status='no_handover') for _ in plans]
         self.schedule = {}
         for slot,plan in enumerate(plans):
+            if plan.get('joint'):
+                self.events[slot] = dict(status='joint_reference')
+                continue
             tick = round((plan['mid']+4.35)/DT)
             if plan.get('turns',{}).get('rejected',False) or tick+WINDOW+501>plan.get('horizon',np.inf)+1:
                 continue
@@ -85,7 +102,7 @@ class Replanner:
                 event.update(status='timeout')
             elif not safe:
                 event.update(status='unsafe')
-            elif 'forest_margin' in self.plans[slot] and np.linalg.norm(delta[max(0,self.plans[slot]['forest_bridge']-switch):,0,:2],axis=1).max(initial=0.)>=self.plans[slot]['forest_margin']:
+            elif not inside_corridor(self.plans[slot],switch,delta):
                 event.update(status='corridor_guard')
             else:
                 section = slice(switch,switch+len(delta))

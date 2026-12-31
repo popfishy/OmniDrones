@@ -125,6 +125,15 @@ class ClearanceTest(unittest.TestCase):
                 save_csv(Path(folder)/'episodes.csv',rows)
                 self.assertEqual(gate(Path(folder)),not unsafe)
 
+    def test_handoff_rechecks_only_changed_sweep(self):
+        from research.capture.autonomous.update import inside_corridor
+        plan = dict(forest_margin=.005,forest_bridge=1,forest_heading=np.zeros(51),forest_spans=np.full((51,2),1.25),
+                    reference=np.zeros((51,3,3)),forest_check=ConfigurationSearch([[1.2,0.,.2,0.,0.]],[[1.52,1.52]]))
+        delta = np.zeros((49,3,3))
+        delta[:,0,0] = -.14*np.sin(np.linspace(0.,np.pi,len(delta)))
+        self.assertTrue(inside_corridor(plan,1,delta))
+        self.assertFalse(inside_corridor(plan,1,-delta))
+
     def test_timeout_and_lost_measurement_preserve_plan(self):
         replanner = Replanner([dict(mid=2.)])
         self.addCleanup(replanner.close)

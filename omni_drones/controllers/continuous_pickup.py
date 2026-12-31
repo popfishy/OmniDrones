@@ -37,6 +37,30 @@ def front_ceiling(available, previous, step, front, unload):
     return torch.where(front & unload[:,None],torch.minimum(available,limit),available)
 
 
+def tension_ceiling(remaining, closing, previous, step, period, deadline):
+    time = remaining.clamp_min(0.)/closing.clamp_min(.001)
+    time = torch.where(closing>.02,time,torch.full_like(time,1.))
+    horizon = torch.minimum(time,deadline)
+    capacity = ((horizon-.016)/period).floor().clamp_min(0.)*step
+    return torch.maximum(previous-step,capacity).clamp_min(0.)
+
+
+def impact_phase(phase, onset, confirmed, suspect, previous, period):
+    elapsed = (phase-onset).clamp_min(0.)
+    blend = (elapsed/.30).clamp(0.,1.)
+    blend = blend.square()*(3.-2.*blend)
+    goal = (-onset).clamp(-.12,.16)*blend*confirmed
+    goal *= ((1.45-elapsed)/.55).clamp(0.,1.)
+    return previous+(goal-previous).clamp(-.35*period,.35*period)*torch.maximum(suspect,confirmed.float())
+
+
+def braking_bank(preview, forward, estimate, handover, speed):
+    braking = -(preview[:,1:,2]*forward[:,None]).sum(-1).mean(1)
+    light = ((.16-estimate)/.045).clamp(0.,1.)
+    moving = ((speed-2.)/1.5).clamp(0.,1.)
+    return .85*light*handover*moving*(braking/2.5).clamp(0.,1.)
+
+
 class ContinuousPickup(PickupObserver):
     def configure(self, cases, axes, method):
         self.axes = axes
@@ -69,6 +93,28 @@ class ContinuousPickup(PickupObserver):
         self.drift_rate = torch.zeros_like(self.offset)
         self.impact_drop = torch.zeros_like(self.mass)
         self.rear_peak = torch.zeros_like(self.mass)
+        self.chord = None
+        self.chord_rate = torch.zeros_like(self.vertical)
+        self.unload_bound = torch.zeros_like(self.vertical)
+        self.onset = torch.zeros_like(self.mass)
+        self.phase_shift = torch.zeros_like(self.mass)
+        self.protection = torch.zeros_like(self.mass)
+        self.settled = torch.zeros_like(self.age_ticks)
+        self.settled_out = torch.zeros_like(self.ready)
+
+    def predict_release(self, length, direction, span, allocator, available):
+        if self.chord is not None:
+            self.chord_rate.lerp_(((length-self.chord)/self.period).clamp(-1.,1.),.22)
+        self.chord = length
+        age = self.age_ticks*self.period
+        front = ((self.position-self.position.mean(1,keepdim=True))*self.forward[:,None]).sum(-1)>0.
+        recoil = (self.rear_peak>.093)&(self.impact_drop>1.85)&(age>.14)&(age<.45)
+        deadline = torch.where(front & recoil[:,None],.32-age[:,None],1.)
+        slack = length-(span-.075)
+        reserve = torch.minimum(slack,(direction[...,2]-.42)*span)
+        ceiling = tension_ceiling(reserve-.009,-self.chord_rate,allocator.previous,allocator.step,self.period,deadline)
+        self.unload_bound = torch.where((self.age_ticks>0)[:,None],ceiling,available)
+        return torch.minimum(available,self.unload_bound)
 
     def anticipate_slack(self, available, previous, step, formation):
         if self.drop_limit is None:
@@ -139,6 +185,21 @@ class ContinuousPickup(PickupObserver):
         confirmed = (distance<.40) & ((self.closing_loss>.79) | ((self.closing_loss>.68) & stretch & impulse))
         return torch.where(self.speed>=4.5,confirmed,vertical) & ~self.lost
 
+    def synchronize(self, phase):
+        detected = self.age_ticks>0
+        lag = (self.sensors[:,3]+7.)*self.period
+        self.onset = torch.where(self.age_ticks==1,phase-lag,self.onset)
+        self.phase_shift = impact_phase(phase,self.onset,detected,self.response,self.phase_shift,self.period)
+        quiet = (self.handover>=1.) & (self.extension.norm(dim=-1).amax(1)<.095)
+        quiet &= (self.rate.norm(dim=1)<.4) & (self.filtered_speed.abs()<.36) & ~self.lost
+        reserve = self.vertical_load-(self.net_mass+self.estimate)*9.81
+        quiet &= (self.estimate>=.18) | (reserve.abs()<2.5)
+        self.settled = torch.where(quiet,self.settled+1,0)
+        self.settled_out |= self.settled>=22
+        demand = torch.where(detected,(~self.settled_out).float(),.25*self.response)
+        self.protection += (demand-self.protection).clamp(-.025,.09)
+        return self.phase_shift
+
     def correct(self, controller, rotation, omega, position, velocity):
         extension = self.extension.norm(dim=-1)
         forecasts = [(self.extension+horizon*self.filtered_rate).norm(dim=-1) for horizon in (.04,.08,.16)]
@@ -152,7 +213,20 @@ class ContinuousPickup(PickupObserver):
         eta = (relative*self.forward).sum(1)/self.speed
         prepare = ((.32-eta.abs())/.20).clamp(0.,1.)*(self.age_ticks==0)
         result = torch.zeros_like(position)
-        if getattr(self,'catch_relief',False):
+        predictive = self.compliance=='predictive'
+        if getattr(self,'anticipatory',False) and not predictive:
+            early = (self.age_ticks>0)&(self.age_ticks<23)&~self.lost
+            self.impact_drop = torch.maximum(self.impact_drop,self.closing_loss*early)
+            age = self.age_ticks*self.period
+            heavy = ((self.rear_peak-.085)/.017).clamp(0.,1.)
+            front = ((self.position-self.position.mean(1,keepdim=True))*self.forward[:,None]).sum(-1)>0.
+            pulse = torch.exp(-.5*((age-.285)/.088).square())
+            speed_error = (self.filtered_speed-reference[:,1,2]).clamp(-.45,.45)
+            damping = ((age-.4)/.2).clamp(0.,1.)*((2.6-age)/.5).clamp(0.,1.)
+            result[...,2] -= (heavy*pulse*1.65)[:,None]*front
+            light = ((.185-self.estimate)/.045).clamp(0.,1.)
+            result[...,2] -= ((1.8+2.2*light)*damping*speed_error*(~self.lost))[:,None]
+        if getattr(self,'catch_relief',False) and not predictive:
             front = ((position-position.mean(1,keepdim=True))*self.forward[:,None]).sum(-1)>0.
             rear = (extension*(~front)).sum(1)*.5
             early = (self.age_ticks>0)&(self.age_ticks<=25)&~self.lost
@@ -169,6 +243,33 @@ class ContinuousPickup(PickupObserver):
             self.drift_rate.lerp_(self.velocity[:,:2]-reference[:,1,:2],.16)
             remaining = (self.horizons-self.tick)*self.period
             result[...,:2] += terminal_damping(self.drift_rate,remaining,self.settle_gain)[:,None]
+        if predictive:
+            early = (self.age_ticks>0)&(self.age_ticks<=25)&~self.lost
+            self.impact_drop = torch.maximum(self.impact_drop,self.closing_loss*early)
+            arms = self.position-self.position.mean(1,keepdim=True)
+            longitudinal = (arms*self.forward[:,None]).sum(-1)
+            self.rear_peak = torch.maximum(self.rear_peak,.5*(extension*(longitudinal<0)).sum(1)*early)
+            risk = ((self.rear_peak-.085)/.020).clamp(0.,1.)
+            age = self.age_ticks*self.period
+            release = torch.exp(-.5*((age-.26)/.105).square())
+            recovery = torch.exp(-.5*((age-.62)/.15).square())
+            result[...,2] += (risk*(-5.*release+1.2*recovery))[:,None]*(longitudinal>0)
+            light = ((.2-self.estimate)/.08).clamp(0.,1.)
+            recovery = (self.filtered_speed-reference[:,1,2]).clamp(-.45,.45)
+            active = self.protection*self.weight*(~self.lost)
+            result[...,2] -= ((1.8+2.2*light)*recovery*active)[:,None]
+            slip = (self.offset+.16*self.rate).clamp(-.30,.30)
+            tilt = (controller.previous_normal*self.forward).sum(-1).clamp_min(0.)
+            pitch = (longitudinal/longitudinal.abs().amax(1,keepdim=True).clamp_min(.3)).clamp(-1.,1.)
+            incline = (tilt-.68).clamp_min(0.)
+            pitch_reserve = ((1.85-self.impact_drop)/.15).clamp(0.,1.)
+            leveling = 1.5*light*active*tilt+(6.*incline+16.*(tilt-.84).clamp_min(0.)*pitch_reserve)*self.protection
+            leveling += braking_bank(self.preview,self.forward,self.estimate,self.handover,
+                                     (self.velocity*self.forward).sum(1))
+            result[...,2] += leveling[:,None]*pitch
+            relative_speed = self.velocity-self.imu_velocity.mean(1)
+            impact = active*(1.-self.handover)*(1.-light)
+            result[...,:2] += (impact[:,None]*(2.8*relative_speed[:,:2]+2.5*light[:,None]*slip))[:,None]
         result[...,2] -= .40*self.response[:,None]*(self.age_ticks[:,None]<5)
         result[...,2] -= .15*prepare[:,None]*(self.filtered>.088)
         if self.method!='M1':
@@ -178,16 +279,23 @@ class ContinuousPickup(PickupObserver):
             confidence = self.handover*stable*safety
             self.gate += (confidence-self.gate).clamp(-.025,.016)
             excess = (self.filtered-.100).clamp(0.,.025)
-            result[...,2] -= 24.*excess+20.*(self.filtered-.11).clamp(0.,.02)
+            if not predictive:
+                result[...,2] -= 24.*excess+20.*(self.filtered-.11).clamp(0.,.02)
             if self.relief is not None:
                 result += axial_relief(self.extension,self.filtered,self.relief*self.handover)
             if getattr(self,'impact_gain',0.):
                 active = ((eta<.35)&(eta>-.95)&(self.age_ticks<115)&~self.lost).float()
                 prediction = (self.extension+.075*self.filtered_rate).norm(dim=-1)
                 result += axial_relief(self.extension,prediction,self.impact_gain*active)
+            if getattr(self,'recoil_gain',0.):
+                age = self.age_ticks*self.period
+                active = ((age-.21)/.10).clamp(0.,1.)*((.82-age)/.12).clamp(0.,1.)*(~self.lost)
+                prediction = (self.extension+.105*self.filtered_rate).norm(dim=-1)
+                result += axial_relief(self.extension,prediction,self.recoil_gain*active)
             support = (self.vertical_load-(self.net_mass+self.mass)*9.81)
             risk = (-support-1.).clamp(0.,2.)*(self.age_ticks>55)
-            result[...,2] += .10*risk[:,None]
+            if not predictive:
+                result[...,2] += .10*risk[:,None]
             if self.method!='M2':
                 preview = self.preview[:,1:,2].mean(1)-reference[:,2]
                 tracking = (self.preview[:,1,1]-reference[:,1])/.08

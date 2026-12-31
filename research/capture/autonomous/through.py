@@ -146,10 +146,13 @@ class ForestDispatch(Dispatcher):
         result = self.plans[slot]
         ref = self.refs[slot]
         result['reference'][tick:] = ref[0][tick:]
-        result['reference'][tick:,0] += OFFSET
+        result['reference'][tick:,0] += self.offset
         result['command'][tick:] = ref[1][tick:]
         result['command'][tick:,0] += self.bias[slot]
         result['force'][tick:] = ref[4][tick:]
+        if result.get('joint'):
+            result['forest_heading'][tick:] = ref[3][tick:]
+            result['forest_spans'][tick:] = ref[5][tick:]
         result['turns']['corridor'] = result['reference'][result['forest_entry']::25,0].copy()
         for tensor,key in ((path,'reference'),(drive,'command'),(prior,'force')):
             indices = np.arange(tick,len(tensor)).clip(max=result['horizon'])
@@ -179,12 +182,12 @@ def review_events(plans,layouts):
         yield dict(slot=slot,mode=mode,goal=point.tolist(),time=tick*DT)
 
 
-def retarget(args,env,plans,layouts,requests):
+def retarget(args,env,plans,layouts,requests,offset=OFFSET,bounds=BOUNDS):
     from types import SimpleNamespace
     cases,refs,bias = [],[],[]
     for result,request in zip(plans,requests):
         path = result['reference'].copy()
-        path[:,0] -= OFFSET
+        path[:,0] -= offset
         heading = result.get('forest_heading',np.zeros(len(path)))
         spans = result.get('forest_spans',np.full((len(path),2),1.25))
         yaw = request['yaw']
@@ -197,7 +200,8 @@ def retarget(args,env,plans,layouts,requests):
         refs.append((path,drive,norm(path[:,1])>.01,heading,result['force'].copy(),spans))
         cases.append(dict(start=[0.,0.,0.],yaw=yaw,goal=path[-1,0].tolist()))
     settings = SimpleNamespace(output=args.output,interactive=False,events=None,workers=3)
-    queue = ForestDispatch(settings,cases,refs,[scene['columns'] for scene in layouts])
+    queue = ForestDispatch(settings,cases,refs,[scene['columns'] for scene in layouts],bounds)
+    queue.offset = offset
     queue.capture,queue.bias,queue.plans = True,bias,plans
     queue.home = [[*scene['start'],3.2] for scene in layouts]
     if args.redirect_review:
@@ -205,10 +209,10 @@ def retarget(args,env,plans,layouts,requests):
         events = list(review_events(plans,layouts))
         write(args.output/'assigned.json',events)
     else:
-        events = read(args.events)
+        events = read(args.events) if args.events else []
     for event in events:
         slot = event.get('slot',0)
-        if 'forest_entry' not in plans[slot]:
+        if 'forest_entry' not in plans[slot] or plans[slot]['turns'].get('rejected'):
             queue.events.append(dict(slot=slot,id=len(queue.events),status='withheld',target=event['goal'],mode=event.get('mode','script')))
             continue
         tick = max(round(event['time']/DT),plans[slot]['forest_entry']+1)
@@ -216,6 +220,6 @@ def retarget(args,env,plans,layouts,requests):
             raise ValueError('Event outside mission horizon')
         goal = event['goal']
         if not isinstance(goal,str):
-            goal = (np.array(goal)-OFFSET).tolist()
+            goal = (np.array(goal)-offset).tolist()
         queue.schedule.setdefault(tick,[]).append(dict(event,goal=goal))
     return queue

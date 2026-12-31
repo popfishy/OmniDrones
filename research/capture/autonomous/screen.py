@@ -18,7 +18,7 @@ def model(root):
     return library(root,True,'smooth'),equilibrium(REST[CORNERS],80.,connector=PROFILES['D'])
 
 
-def screen(root,request,result):
+def screen(root,request,result,hypotheses=None):
     function,shape = model(root)
     begin = perf_counter()
     local = frame(request['yaw']).T
@@ -26,8 +26,8 @@ def screen(root,request,result):
     target = request['target']@local
     drive = result['command'][:result['entry']]@local
     trials = []
-    for name,dimensions,rotation in [('cube',[.4]*3,[0.,0.,0.]),('box',[.35,.4,.45],[-15.,12.,55.]),
-                                     ('sphere',[.45]*3,[0.,0.,0.])]:
+    for name,dimensions,rotation in (hypotheses or [('cube',[.4]*3,[0.,0.,0.]),('box',[.35,.4,.45],[-15.,12.,55.]),
+                                     ('sphere',[.45]*3,[0.,0.,0.])]):
         for mass in (.1,.2,.3):
             output = prediction(function,start,drive,target,shape,(mass,dimensions,name=='sphere',rotation))
             trials.append(dict(shape=name,mass=mass,**metrics(output,result['speed'])))

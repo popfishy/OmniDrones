@@ -29,6 +29,24 @@ def share_extension(relative, velocity, direction, taut):
     return (transfer*share)[...,None]*axis
 
 
+def compliant_transfer(relative, velocity, taut, previous, step, period, stiffness, damping, limit):
+    axis = normalize(relative,dim=-1)
+    length = relative.norm(dim=-1)
+    closing = (axis*velocity).sum(-1).clamp(0.,.55)
+    release_time = period*previous/step
+    horizon = (.045+.5*release_time).clamp(max=.14)
+    predicted = length+closing*(horizon+damping/stiffness)
+    margin = limit/stiffness-predicted
+    demand = (-margin*55.).clamp(0.,1.8)*taut
+    capacity = (margin*32.).clamp(0.,.8)*taut
+    total = demand.sum(1,keepdim=True)
+    reserve = capacity.sum(1,keepdim=True)
+    transfer = torch.minimum(total,reserve)
+    relief = axis*(demand*transfer/total.clamp_min(1.e-6))[...,None]
+    receivers = capacity/reserve.clamp_min(1.e-6)
+    return relief-receivers[...,None]*relief.sum(1,keepdim=True), predicted
+
+
 def stretch_damping(relative, velocity, direction):
     rate = (normalize(relative,dim=-1)*velocity).sum(-1,keepdim=True)
     return (-4.*rate).clamp(-1.2,1.2)*direction

@@ -45,6 +45,15 @@ class OnlineTransportTest(unittest.TestCase):
         self.assertGreater(event['margin'],0.)
         self.assertLessEqual(np.abs(np.diff(result[5],axis=0)).max(),.2*DT)
 
+    def test_world_frame_retarget_beyond_legacy_bounds(self):
+        old = tuple(array[800:] for array in self.ref)
+        goal = np.array([3.,26.,3.2])
+        origin = self.origin.copy()
+        origin[1] = 21.
+        result,event = replan(self.trees,origin,old,goal,.18,np.zeros(2),bounds=(20.,29.))
+        self.assertEqual(event['status'],'ready')
+        np.testing.assert_allclose(result[0][-1,0]+origin[:3],goal,atol=1e-6)
+
     def test_hold(self):
         old = tuple(array[800:] for array in self.ref)
         result,event = replan(self.trees,self.origin,old,None,.24,np.zeros(2),True)
@@ -85,7 +94,7 @@ class OnlineTransportTest(unittest.TestCase):
         queue.schedule,queue.waiting = {},{}
         queue.pool = Mock()
         queue.cases = [dict(start=self.origin[:3],yaw=0.)]
-        queue.refs,queue.columns = [self.ref],[self.trees]
+        queue.refs,queue.columns,queue.checks = [self.ref],[self.trees],[self.check]
         event = dict(slot=0,tick=700,switch=775,target=[4.,1.,3.2],hold=False,status='pending')
         future = Mock()
         future.result.return_value = (self.ref,dict(wall_s=.04,status='ready'))
@@ -126,6 +135,21 @@ class OnlineTransportTest(unittest.TestCase):
         for sign in (-1.,1.):
             request = dict(start=np.array([0.,-25.,2.6]),target=np.array([2.*sign,-13.,3.2]))
             self.assertEqual(entrance(scene,request)[0],4.*sign)
+
+    def test_joint_ready_but_over_wall_budget(self):
+        queue = Dispatcher.__new__(Dispatcher)
+        queue.args = SimpleNamespace(interactive=False)
+        queue.schedule,queue.waiting = {},{}
+        future = Mock()
+        future.done.return_value = True
+        future.result.return_value = (self.ref,dict(kind='joint',wall_s=1.201,status='ready'))
+        event = dict(switch=1001)
+        queue.events,queue.pending = [event],{0:(event,future)}
+        queue.publish = Mock()
+        queue.step(1001,None,None,None,None,None,None,None)
+        self.assertEqual(event['status'],'expired')
+        queue.publish.assert_not_called()
+        self.assertFalse(queue.pending)
 
     def test_expired_worker_never_installs(self):
         queue = Dispatcher.__new__(Dispatcher)

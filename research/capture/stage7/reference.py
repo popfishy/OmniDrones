@@ -1,5 +1,6 @@
 """Continuous minimum-snap pickup references in local field coordinates."""
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +12,7 @@ from research.transport.payload_cases import draw_payload
 
 DT = .008
 SOURCE = Path('quality_reports/26-12-27-net_transport_stage56/slew18')
+PLANNER = Path(os.environ.get('NET_TRANSPORT_PLANNER',SOURCE/'planner'))
 
 
 def scenario(identifier,stage):
@@ -87,7 +89,7 @@ def empty_brake(relative):
 
 
 def tables(args,starts,targets,clock):
-    solver = Solver(SOURCE/'planner/minco')
+    solver = Solver(PLANNER/'minco')
     packets = []
     try:
         for slot,(start,target) in enumerate(zip(starts,targets)):

@@ -153,6 +153,9 @@ class NetTransport(_NetBase):
                 self.payload_offset[:, :2] = tensor([list(case['offset']) for case in cases])
                 self.rotation = euler_to_quaternion(tensor([list(case['rpy']) for case in cases]))
                 diagonal = tensor([payload_inertia(case) for case in cases])
+                inverse = self.start.new_full((self.group.n_nodes,),1./self.group.node_mass)
+                inverse[self.group.corner_indices] = 1./self.group.corner_mass
+                self.contact_impulse = (self.dt,inverse[self.net_edges],self.payload_mass.reciprocal(),diagonal.reciprocal())
                 torch.testing.assert_close(self.cube.get_inertias().reshape(-1, 3, 3), diagonal.diag_embed(), atol=1e-7, rtol=0.)
                 mass = .2
             torch.testing.assert_close(self.cube.get_masses().flatten(), self.payload_mass, atol=1e-6, rtol=0.)
@@ -263,7 +266,8 @@ class NetTransport(_NetBase):
                 center, rotation, velocity, omega, nodes, speeds, self.net_edges,
                 self.half_payload, cfg.net_line_radius_m, cfg.contact_stiffness_n_m * stiffness, cfg.contact_damping_n_s_m * damping,
                 cfg.friction * friction, cfg.contact_max_force_n, self.normal_memory, self.spheres, shared_nodes=self.shared_nodes,
-                contact_model=self.contact_model)
+                contact_model=self.contact_model, diagnostics=getattr(self,'segment_samples',None),
+                impulse=getattr(self,'contact_impulse',None))
             if self.pickup:
                 depth = torch.where(self.hard_stop,0.,depth)
             self.depth = torch.maximum(self.depth, depth)

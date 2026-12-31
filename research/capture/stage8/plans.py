@@ -6,7 +6,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.interpolate import CubicSpline
 from scipy.signal import find_peaks
 
-from research.capture.stage7.reference import ARMS, DT, SOURCE, tables, smooth, derivatives
+from research.capture.stage7.reference import ARMS, DT, PLANNER, tables, smooth, derivatives
 from research.transport.dynamic import balanced_reference, bend_windows, solve_knots
 from research.transport.flight import tracking
 from research.transport.load_response import basis
@@ -15,14 +15,14 @@ from .response import regressors
 from .scenarios import frame, target_stream
 
 
-BINARY = SOURCE/'planner/minco'
+BINARY = PLANNER/'minco'
 ORIGIN = np.array([10.8,0.,3.65])
 
 
 @lru_cache(None)
 def route_data(route):
     variant = {'paper-circle':'marginarc','spatial':'hspatial','figure-eight':'height2','s-curve':'hspatial'}[route]
-    path, = (SOURCE/'planner'/variant).glob('*/plan.npz')
+    path, = (PLANNER/variant).glob('*/plan.npz')
     with np.load(path) as contents:
         plan = dict(contents)
     if route=='s-curve':

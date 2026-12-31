@@ -134,13 +134,20 @@ def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False):
     origin = target*[1.,1.,0.]
     local,center,destination = [(value-origin)@axes.T for value in (start,target,goal)]
     align = control.get('align',False)
+    approach = control.get('approach_mode','standard')
     lead = 0.
+    transfer_start = 3.
     if align:
         staging = center-[10.8,0.,.64]
         delta = staging-local
         transfer_time = max(2.8,1.45*np.sqrt(np.linalg.norm(delta)))
         half_period = 1.57
-        lead = np.ceil((transfer_time+2.*half_period)/DT)*DT
+        if approach!='standard':
+            transfer_start = .48
+        overlap = 2.15 if approach=='direct' else 0.
+        if approach=='balanced':
+            overlap = np.clip(1.67-.24*np.linalg.norm(delta),.55,1.6)
+        lead = np.ceil((transfer_time+2.*half_period+transfer_start-3.-overlap)/DT)*DT
         local = staging
     args = intercept(dict(speed=speed,legacy=False),local,center)
     args.approach *= control.get('approach_ratio',1.)
@@ -166,7 +173,7 @@ def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False):
     if align:
         mid += lead
         weights = np.convolve([.60,.40],[.60,.40])
-        fraction = sum(weight*smooth((clock-3.-half_period*index)/transfer_time) for index,weight in enumerate(weights))
+        fraction = sum(weight*smooth((clock-transfer_start-half_period*index)/transfer_time) for index,weight in enumerate(weights))
         transfer = derivatives(fraction[:,None]*delta)
         path += transfer
         path[:,0] -= delta
@@ -197,7 +204,7 @@ def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False):
     path = path@axes
     path[:,0] += origin
     force = np.repeat((path[:,2]+[0.,0.,9.81])[:,None,:],4,axis=1)*.15
-    spin,order = rotation(yaw,angle,clock-3.,lead if align else mid)
+    spin,order = rotation(yaw,angle,clock-transfer_start,lead+3.-transfer_start if align else mid)
     command = command[:,:,order]@axes
     command[...,:2] += spin
     if columns is not None:

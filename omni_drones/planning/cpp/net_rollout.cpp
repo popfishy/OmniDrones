@@ -20,6 +20,8 @@ struct Box {
     double depth;
     std::array<Vec, 60> entry;
     Vec half = Vec::Constant(.2);
+    Vec inverseInertia = Vec::Zero();
+    double period = 0., inverseMass = 0.;
     bool sphere = false, upward = false;
 
     void contact(int first, int second, const Field &nodes, const Field &speeds, Field &forces,
@@ -98,8 +100,33 @@ constexpr double mergeSigma = .006, activationDepth = .0015;
 struct ContactItem {
     bool active = false;
     double fraction = 0., activation = 0., depth = 0.;
-    Vec arm = Vec::Zero(), load = Vec::Zero();
+    Vec arm = Vec::Zero();
+    Vec tangent = Vec::Zero(), normal = Vec::Zero();
+    double magnitude = 0.;
 };
+
+static double facePatch(const Vec &origin, const Vec &span, const Vec &half, double fraction,
+                        const Vec &normal, double depth) {
+    int axis;
+    double alignment = normal.cwiseAbs().maxCoeff(&axis);
+    if (alignment <= .99 || depth <= 0.) return fraction;
+    double begin = 0., end = 1.;
+    for (int dim = 0; dim < 3; ++dim) {
+        if (dim == axis) continue;
+        if (std::abs(span[dim]) < 1.e-12) {
+            if (std::abs(origin[dim]) > half[dim]) return fraction;
+            continue;
+        }
+        double lower = (-half[dim]-origin[dim])/span[dim], upper = (half[dim]-origin[dim])/span[dim];
+        begin = std::max(begin, std::min(lower,upper));
+        end = std::min(end, std::max(lower,upper));
+    }
+    if (end <= begin) return fraction;
+    double spread = (end-begin)*std::abs(span[axis]);
+    double flat = std::max(0., 1.-spread/std::clamp(depth,1.e-9,activationDepth));
+    double blend = flat*flat*(3.-2.*flat)*std::min(1.,(alignment-.99)/.01);
+    return fraction + blend*(.5*(begin+end)-fraction);
+}
 
 static double closestBox(const Vec &origin, const Vec &span, const Vec &half, double &fraction) {
     std::array<double, 8> knots{0., 1.};
@@ -187,6 +214,8 @@ static ContactItem measureSmooth(Box &box, int edge, int first, int second, cons
             }
         }
         normal = -box.rotation * entry;
+        if (bestSd >= 0.) fraction = facePatch(origin,span,box.half,fraction,entry,item.depth);
+        point = origin+span*fraction;
     }
     Vec arm = box.rotation * point;
     Vec slip = (1. - fraction) * speeds.col(first) + fraction * speeds.col(second) - box.velocity - box.spin.cross(arm);
@@ -200,12 +229,23 @@ static ContactItem measureSmooth(Box &box, int edge, int first, int second, cons
     item.fraction = fraction;
     item.activation = activation;
     item.arm = arm;
-    item.load = magnitude * (normal + .55 * tangent / std::max(.12, tangent.norm()));
+    item.normal = normal;
+    item.tangent = tangent;
+    item.magnitude = magnitude;
     return item;
 }
 
 static void accumulateItem(Box &box, const ContactItem &item, double weight, Field &forces, int first, int second) {
-    Vec load = weight * item.load;
+    double magnitude = weight*item.magnitude;
+    double drag = magnitude*.55/std::max(.12,item.tangent.norm());
+    if (box.period > 0.) {
+        auto inverse = [](int node) { return node == 0 || node == 5 || node == 30 || node == 35 ? 50. : 100.; };
+        Vec lever = box.rotation.transpose()*item.arm.cross(item.tangent/std::max(1.e-9,item.tangent.norm()));
+        double mobility = box.inverseMass+box.inverseInertia.dot(lever.cwiseAbs2())
+            + (1.-item.fraction)*(1.-item.fraction)*inverse(first)+item.fraction*item.fraction*inverse(second);
+        drag = std::min(drag,1./(box.period*mobility));
+    }
+    Vec load = magnitude*item.normal+drag*item.tangent;
     box.force += load;
     box.moment += item.arm.cross(load);
     forces.col(first) -= (1. - item.fraction) * load;
@@ -235,9 +275,10 @@ static void contactBoxSmooth(Box &box, const Field &nodes, const Field &speeds, 
     }
 }
 
-extern "C" void contact_payload(const double *center, const double *rotation, const double *velocity, const double *spin,
+extern "C" void contact_step(const double *center, const double *rotation, const double *velocity, const double *spin,
                                 const double *nodes, const double *speeds, double *force, double *moment,
-                                double *reaction, double *depthOut, const double *geometry, double *memory) {
+                                double *reaction, double *depthOut, const double *geometry, double *memory,
+                                double period, double mass) {
     Box box;
     box.center = Map<const Vec>(center);
     box.velocity = Map<const Vec>(velocity);
@@ -245,6 +286,13 @@ extern "C" void contact_payload(const double *center, const double *rotation, co
     box.force.setZero(); box.moment.setZero(); box.depth = 0.;
     box.half = Map<const Vec>(geometry);
     box.sphere = geometry[3] != 0.;
+    if (period>0.) {
+        box.period = period;
+        box.inverseMass = 1./mass;
+        Vec inertia = mass/3.*(Vec::Constant(box.half.squaredNorm())-box.half.cwiseAbs2());
+        if (box.sphere) inertia.setConstant(.4*mass*box.half[0]*box.half[0]);
+        box.inverseInertia = inertia.cwiseInverse();
+    }
     for (int edge = 0; edge < 60; ++edge) box.entry[edge] = Map<const Vec>(memory + 3 * edge);
     for (int r = 0; r < 3; ++r)
         for (int c = 0; c < 3; ++c) box.rotation(r, c) = rotation[3 * r + c];
@@ -257,6 +305,12 @@ extern "C" void contact_payload(const double *center, const double *rotation, co
     for (int i = 0; i < 36; ++i)
         for (int c = 0; c < 3; ++c) reaction[3 * i + c] = forces(c, i);
     *depthOut = box.depth;
+}
+
+extern "C" void contact_payload(const double *center, const double *rotation, const double *velocity, const double *spin,
+                                const double *nodes, const double *speeds, double *force, double *moment,
+                                double *reaction, double *depthOut, const double *geometry, double *memory) {
+    contact_step(center,rotation,velocity,spin,nodes,speeds,force,moment,reaction,depthOut,geometry,memory,0.,0.);
 }
 
 extern "C" void contact_box(const double *center, const double *rotation, const double *velocity, const double *spin,
@@ -301,6 +355,11 @@ extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, 
     }
     Vec inertia = payloadMass / 3. * (Vec::Constant(box.half.squaredNorm()) - box.half.cwiseAbs2());
     if (box.sphere) inertia.setConstant(.4 * payloadMass * box.half[0] * box.half[0]);
+    if (detailed && payloadMass>0.) {
+        box.period = period;
+        box.inverseMass = 1./payloadMass;
+        box.inverseInertia = inertia.cwiseInverse();
+    }
     Map<const MatrixXd> basis(modes, 108, rank), project(projection, rank, 108);
     if (rank) {
         Field momentum = .01 * speeds;

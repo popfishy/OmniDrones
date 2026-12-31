@@ -8,6 +8,25 @@ from omni_drones.controllers.payload_observer import PayloadObserver
 
 
 class PayloadObserverTest(unittest.TestCase):
+    def test_capture_protection_resets_and_waits_for_light_load(self):
+        from omni_drones.controllers.continuous_pickup import ContinuousPickup
+        observer = ContinuousPickup('S4',[120,121],self.flight,self.group,1125,4)
+        observer.sensors = torch.zeros(2,8)
+        observer.lost = torch.zeros(2,dtype=torch.bool)
+        phase = torch.zeros(2)
+        self.assertFalse(observer.synchronize(phase).any())
+        observer.age_ticks.fill_(100)
+        observer.handover.fill_(1.)
+        observer.estimate.fill_(.12)
+        observer.vertical_load[0] = .52*9.81
+        for tick in range(70):
+            observer.synchronize(phase+tick*.008)
+        torch.testing.assert_close(observer.protection,torch.tensor([0.,1.]))
+        observer.reset()
+        self.assertFalse(observer.vertical_load.any())
+        self.assertFalse(observer.settled_out.any())
+        self.assertFalse(observer.protection.any())
+
     def setUp(self):
         self.body = torch.zeros(2, 4, 3)
         self.markers = torch.zeros(2, 16, 3)

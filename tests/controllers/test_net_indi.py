@@ -8,6 +8,50 @@ from omni_drones.planning.net_routes import LEVELS, OPEN_CEILING_M, OPEN_CLEARAN
 
 
 class NetIndiTest(unittest.TestCase):
+    def test_braking_bank_is_directional_and_only_after_pickup(self):
+        from omni_drones.controllers.continuous_pickup import braking_bank
+        preview = torch.zeros(6,4,3,3)
+        preview[:,1:,2,1] = -2.5
+        forward = torch.tensor([0.,1.,0.]).repeat(6,1)
+        forward[1] *= -1.
+        forward[2] = torch.tensor([1.,0.,0.])
+        mass = torch.tensor([.11,.11,.11,.25,.11,.11])
+        joined = torch.ones(6)
+        joined[4] = 0.
+        speed = torch.full((6,),4.)
+        speed[5] = 1.
+        torch.testing.assert_close(braking_bank(preview,forward,mass,joined,speed),
+                                   torch.tensor([.85,0.,0.,0.,0.,0.]))
+
+    def test_phase_tracks_only_confirmed_events_and_recovers(self):
+        from omni_drones.controllers.continuous_pickup import impact_phase
+        onset = torch.tensor([-.14,-.056,.04,-.12])
+        confirmed = torch.tensor([True,True,True,False])
+        shift = torch.zeros_like(onset)
+        for tick in range(220):
+            next_shift = impact_phase(onset+tick*.008,onset,confirmed,torch.ones_like(shift),shift,.008)
+            self.assertLessEqual(float((next_shift-shift).abs().max()),.002801)
+            self.assertEqual(float(next_shift[-1]),0.)
+            shift = next_shift
+            if tick==90:
+                torch.testing.assert_close(shift[:3],-onset[:3])
+        torch.testing.assert_close(shift,torch.zeros_like(onset))
+
+    def test_cooperative_transfer_preserves_support_and_respects_slack(self):
+        from omni_drones.controllers.net_indi import compliant_transfer
+        axis = torch.tensor([.6,0.,-.8]).expand(2,4,3)
+        relative = axis*torch.tensor([.076,.060,.050,.040])[None,:,None]
+        velocity = axis*torch.tensor([.21,0.,0.,0.])[None,:,None]
+        taut = torch.tensor([[True,True,False,True]]).expand(2,-1)
+        previous = torch.tensor([.2,2.4])[:,None].expand(2,4)
+        change,forecast = compliant_transfer(relative,velocity,taut,previous,.144,.008,30.,.61,3.)
+        self.assertLess(forecast[0,0],.1)
+        self.assertGreater(forecast[1,0],.1)
+        self.assertFalse(change[:,2].any())
+        self.assertLess(change[1,0,2],0.)
+        self.assertGreater(change[1,1,2],0.)
+        torch.testing.assert_close(change.sum(1),torch.zeros(2,3))
+
     def test_predictive_limits_apply_to_unloading_but_not_lost_tension(self):
         from omni_drones.controllers.net_indi import WrenchAllocator
         arms = torch.tensor([[[-.4,.4,0.],[.4,.4,0.],[-.4,-.4,0.],[.4,-.4,0.]]])

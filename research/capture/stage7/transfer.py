@@ -7,7 +7,7 @@ import torch
 from research.transport.dynamic import balanced_reference
 from research.transport.flight import tracking
 from research.transport.mission import corridor,norm
-from .reference import SOURCE,DT,derivatives,smooth
+from .reference import PLANNER,DT,derivatives,smooth
 
 
 JOIN = 200
@@ -15,7 +15,7 @@ ORIGIN = np.array([10.8,0.,3.65])
 
 
 def circle():
-    folder = SOURCE/'planner/marginarc'/('loaded-'+'paper-circle-2')
+    folder = PLANNER/'marginarc'/('loaded-'+'paper-circle-2')
     plan = dict(np.load(folder/'plan.npz'))
     duration = plan['durations'].sum()
     dense = np.linspace(0.,duration,int(np.ceil(duration*2000))+1)
@@ -33,12 +33,12 @@ def circle():
     for left,right in ((2,4),(5,9),(10,12)):
         begin,end = np.round(boundaries[[left,right]]/DT).astype(int)
         windows.append(begin+int(np.convolve(bend[begin:end],np.ones(51),'valid').argmax()))
-    with np.load(SOURCE/'planner/load-response/paper-circle-marginarc-sharing.npz') as learned:
+    with np.load(PLANNER/'load-response/paper-circle-marginarc-sharing.npz') as learned:
         for key in ('coeff','durations'):
             np.testing.assert_array_equal(learned[key],plan[key])
         drive = learned['drive']
     return dict(reference=reference,command=commands,force=samples['force'],normal=samples['normal'],
-                windows=np.array(windows),corridor=corridor(SOURCE/'planner/minco','paper-circle',2)+ORIGIN,drive=drive)
+                windows=np.array(windows),corridor=corridor(PLANNER/'minco','paper-circle',2)+ORIGIN,drive=drive)
 
 
 def schedule(speed,overlap=2.3):

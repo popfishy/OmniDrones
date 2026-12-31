@@ -23,10 +23,10 @@ def solve(requested,*args):
 
 
 class Dispatcher:
-    def __init__(self,args,cases,refs,forests):
+    def __init__(self,args,cases,refs,forests,bounds=BOUNDS):
         self.args,self.cases,self.refs = args,cases,refs
         self.columns = [tuple(map(tuple,trees)) for trees in forests]
-        self.checks = [ConfigurationSearch(trees,[[1.52,1.52]],MARGIN,BOUNDS) for trees in forests]
+        self.checks = [ConfigurationSearch(trees,[[1.52,1.52]],MARGIN,bounds) for trees in forests]
         self.pool = ProcessPoolExecutor(min(args.workers,len(cases)),mp_context=multiprocessing.get_context('spawn'))
         for future in [self.pool.submit(warmup) for _ in range(min(args.workers,len(cases)))]:
             future.result()
@@ -74,7 +74,8 @@ class Dispatcher:
     def submit(self,tick,event,observer):
         slot = event['slot']
         case,ref = self.cases[slot],self.refs[slot]
-        switch = tick+75
+        joint = self.capture and getattr(self,'plans',None) and self.plans[slot].get('joint') and not event['hold']
+        switch = tick+(150 if joint else 75)
         if switch+314>=len(ref[0]):
             event.update(status='horizon')
             return
@@ -92,7 +93,13 @@ class Dispatcher:
         offset = observer.offset[slot].cpu().numpy().copy()
         repeated = any(item['slot']==slot and item['status']=='switched' and tick-item['switch']<625 for item in reversed(self.events))
         event.update(status='pending',switch=switch,mass=mass,offset=offset.tolist(),repeated=repeated)
-        self.pending[slot] = event,self.pool.submit(solve,perf_counter(),self.columns[slot],origin,old,goal,mass,offset,hold,repeated)
+        if joint:
+            from .joint import redirect
+            self.pending[slot] = event,self.pool.submit(redirect,perf_counter(),self.columns[slot],origin,old,goal,mass,offset,
+                                                        self.plans[slot].get('morph',False))
+        else:
+            self.pending[slot] = event,self.pool.submit(solve,perf_counter(),self.columns[slot],origin,old,goal,mass,offset,
+                                                        hold,repeated,self.checks[slot].bounds)
 
     def step(self,tick,env,observer,path,drive,heading,prior,camera):
         if camera and tick==1 and not self.capture:
@@ -125,7 +132,7 @@ class Dispatcher:
             event.update(stats)
             if result is None:
                 continue
-            if stats['wall_s']>2.:
+            if stats['wall_s']>(1.2 if stats.get('kind')=='joint' else 2.):
                 event.update(status='expired')
                 continue
             ref,case = self.refs[slot],self.cases[slot]

@@ -7,7 +7,7 @@ from omni_drones.planning.net_clearance import Forest
 from omni_drones.utils.torch import quaternion_to_rotation_matrix
 
 
-def plant(env,forests):
+def plant(env,forests,natural=False):
     import omni.usd
     from pxr import Gf,UsdGeom,UsdPhysics,UsdLux,Sdf
     stage = omni.usd.get_context().get_stage()
@@ -37,8 +37,11 @@ def plant(env,forests):
         if display:
             UsdGeom.Xform.Define(stage,f'{path}/Canopy')
         for index,(east,north,width,depth,yaw) in enumerate(columns):
-            for height in ((14.,6.) if display else (14.,)):
-                name = f'{root}/Column{index}' if height==14. else f'{path}/Canopy/Column{index}'
+            heights = [(14.,True)]
+            if display:
+                heights.append((6. if not natural else 5.3+.7*np.sin(east*3.1+north*1.9),False))
+            for height,physical in heights:
+                name = f'{root}/Column{index}' if physical else f'{path}/Canopy/Column{index}'
                 if depth:
                     tree = UsdGeom.Cube.Define(stage,name)
                     tree.CreateSizeAttr(2.)
@@ -50,8 +53,9 @@ def plant(env,forests):
                     tree.CreateHeightAttr(height)
                     tree.CreateRadiusAttr(width)
                     tree.AddTranslateOp().Set((east,north,height/2))
-                tree.CreateDisplayColorAttr([(.018,.095,.049) if index%2 else (.028,.13,.076)])
-                if height==14.:
+                color = (.22,.13,.065) if natural else (.018,.095,.049) if index%2 else (.028,.13,.076)
+                tree.CreateDisplayColorAttr([color])
+                if physical:
                     UsdPhysics.CollisionAPI.Apply(tree.GetPrim())
                     if display:
                         tree.MakeInvisible()
@@ -83,6 +87,9 @@ class SweptBounds:
         self.broad = env.start.new_zeros(len(forests))
         self.previous = None
         self.closest = env.start.new_full((len(forests),),float('inf'))
+        self.non_body = self.closest.clone()
+        self.body_samples = None
+        self.net_samples = None
         self.envelope = env.start.new_zeros((len(forests),))
         self.first = env.start.new_zeros((len(forests),))
         self.count = 0
@@ -109,6 +116,8 @@ class SweptBounds:
             excess = torch.maximum(swept_low[:,:,None]-self.centers[:,None],self.centers[:,None]-swept_high[:,:,None])-self.extent[:,None]
             gap = excess.clamp_min(0.).norm(dim=3)+excess.amax(3).clamp_max(0.)-self.radius[:,None]
             closest = (gap.amin((1,2))-.002).masked_fill(~active,float('inf'))
+            if self.body_samples is not None:
+                self.non_body = torch.minimum(self.non_body,(gap[:,4:].amin((1,2))-.002).masked_fill(~active,float('inf')))
             if self.bounds is not None:
                 outside = (torch.maximum(-swept_low,swept_high)>self.bounds).any((1,2))
                 if self.entry_ticks is not None:
@@ -137,5 +146,9 @@ class SweptBounds:
             self.envelope = torch.maximum(self.envelope,(high[:,:,1].amax(1)-low[:,:,1].amin(1))*within)
             self.first = torch.where((self.first==0)&(closest<=0),self.count*env.dt,self.first)
             env.fail[:,5] |= closest<=0
+        if self.body_samples is not None:
+            self.body_samples.append(env.drone.pos[...,:2].clone())
+        if self.net_samples is not None:
+            self.net_samples.append(torch.cat((center[:,None],nodes),1))
         self.previous = low,high
         self.count += 1

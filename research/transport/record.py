@@ -36,8 +36,9 @@ class TransportCamera:
         self.initial_payload = env.cube.get_world_poses(clone=True)[0] if env.loaded else None
         self.overview = getattr(args,'overview',False)
         self.follow_3d = getattr(args,'follow_3d',False)
+        self.close_follow = getattr(args,'terrain',None)=='dense' and self.follow_3d
         self.trail = []
-        self.cross_field = bool(getattr(args,'through',None))
+        self.cross_field = bool(getattr(args,'through',None) or getattr(args,'terrain',None))
         if self.overview or self.follow_3d:
             import omni.usd
             from pxr import UsdGeom,UsdLux
@@ -50,7 +51,7 @@ class TransportCamera:
             camera.CreateFocalLengthAttr(21.)
             self.focus = None
             self.lookahead = np.zeros(3)
-            self.distance = 1.14
+            self.distance = .58 if self.close_follow else 1.14
             canopy = UsdGeom.Xformable(stage.GetPrimAtPath(env.envs_prim_paths[0]+'/Canopy'))
             canopy.AddScaleOp().Set((1.,1.,.75))
         if self.overview:
@@ -112,11 +113,16 @@ class TransportCamera:
             if self.cross_field:
                 separation = np.linalg.norm(net-self.initial_payload[0].cpu().numpy())
                 scale = .72+.42*np.clip((separation-1.)/10.,0.,1.)
+            if self.close_follow:
+                scale = .52+.06*np.clip((separation-1.)/10.,0.,1.)
             self.distance += (1.-np.exp(-elapsed/.58))*(scale-self.distance)
             focus = self.focus
-            eye = focus+self.distance*np.array([6.6,-5.2,7.3])
+            eye = focus+self.distance*np.array([3.5,-4.5,8.3] if self.close_follow else [6.6,-5.2,7.3])
         set_camera_view(eye=eye.tolist(),target=focus.tolist(),camera_prim_path='/OmniverseKit_Persp')
         env.debug_draw.clear()
+        if hasattr(self,'echoes') and len(self.echoes):
+            env.debug_draw.segments(self.echoes,self.echoes+self.echoes.new_tensor([0.,0.,.065]),
+                                    color=(.12,.96,.94,1.),size=3.)
         if self.route is not None:
             env.debug_draw.segments(self.route[:-1],self.route[1:],color=(.12,.32,.88,1.),size=3.)
         if (self.overview or self.follow_3d) and self.route is not None:
@@ -125,7 +131,7 @@ class TransportCamera:
             if len(self.trail)>1:
                 trail = self.trail[-70:] if self.follow_3d else self.trail
                 env.debug_draw.plot(torch.as_tensor(np.asarray(trail)),size=3.,color=(.96,.37,.03,1.))
-            goal = self.route[-1]
+            goal = getattr(self,'destination',self.route[-1])
             cross = goal.new_tensor([[.50,0.,0.],[0.,.50,0.]])
             env.debug_draw.segments(goal-cross,goal+cross,color=(.94,.06,.08,1.),size=5.)
             if self.cross_field or self.follow_3d and tick>=self.prep:
@@ -159,6 +165,13 @@ class TransportCamera:
         method = self.args.method if self.observer == 'none' else f'{self.args.method} {self.observer}'
         title = f'{self.scene} | {label} | {self.args.route} | {self.args.planner} | {method} | {self.args.ms} ms'
         telemetry = f'{tick*.008:.3f} s | Net {float(env.net_velocity[0].norm()):.2f} m/s | Tip {float(env.attachment_error[0])*1000:.1f} mm'
+        if self.close_follow:
+            from research.capture.autonomous.morph import drone_spans
+            span_x,span_y = drone_spans(drones.cpu().numpy())
+            telemetry += f' | Drone span {span_x:.2f} x {span_y:.2f} m'
+        if hasattr(self,'echoes'):
+            edges = drones[[0,0,1,2]]-drones[[1,2,3,3]]
+            telemetry += f' | Measured side {float(edges.norm(dim=1).mean()):.2f} m'
         status = 'Empty-net conditioning' if tick < self.prep else 'Live PhysX | 70 x 60 m open field'
         if tick>=self.prep and (self.args.route=='forest-preloaded' or getattr(self.args,'forest',None)):
             status = 'Live PhysX | Forest | Blue: planned path'
@@ -176,7 +189,10 @@ class TransportCamera:
             draw.rectangle((0,1005,1920,1080),fill=(15,22,31))
             draw.text((24,1010),title,font=self.font)
             draw.text((24,1042),telemetry,font=self.font)
-            draw.text((940,1010),'Blue: current plan    Orange: actual    Red: destination',font=self.font)
+            legend = 'Blue: current plan    Orange: actual    Red: destination'
+            if hasattr(self,'echoes'):
+                legend += '    Cyan: LiDAR'
+            draw.text((940,1010),legend,font=self.font)
             draw.text((940,1042),status,font=self.font)
         else:
             draw.rounded_rectangle((22,933,1100,1060),radius=6,fill=(15,22,31))
@@ -195,6 +211,7 @@ class TransportCamera:
             assert score == self.prep + (result['first_failure'] or self.env.max_episode_length)
         write(self.path.with_suffix('.json'),dict(source='Isaac Sim 4.1 live RTX / PhysX',scene=self.scene,
             route=self.args.route,physics_ms=self.args.ms,controller=self.args.method,planner=self.args.planner,
+            backend=getattr(self.args,'backend',None),compliance=getattr(self.args,'compliance',None),
             overview=self.overview,follow_3d=self.follow_3d,view_width_m=getattr(self,'width',None),
             net=self.args.net,preload=self.args.preload,mode=self.args.mode,level=self.args.level,
             attachment_profile=self.args.attachment_profile,payload_mass=self.mass,payload_scenario=self.case,
