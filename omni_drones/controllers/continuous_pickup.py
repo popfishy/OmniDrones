@@ -68,7 +68,7 @@ class ContinuousPickup(PickupObserver):
         from .reduced_net_observer import ReducedNetObserver
         if self.mode!='S4':
             raise ValueError('12-point pickup requires the blind S4 observer')
-        self.reduced = ReducedNetObserver(self.gravity,calibration)
+        self.reduced = ReducedNetObserver(self.gravity,calibration,self.net_mass)
 
     def configure(self, cases, axes, method):
         self.axes = axes
@@ -87,6 +87,7 @@ class ContinuousPickup(PickupObserver):
 
     def reset(self):
         super().reset()
+        self.target_vel = None
         if self.reduced is not None:
             self.reduced.reset()
         self.packets = deque(maxlen=5)
@@ -185,9 +186,8 @@ class ContinuousPickup(PickupObserver):
             self.reaction = -self.stiffness*self.extension-self.damping*self.extension_rate
             self.reaction *= 3./self.reaction.norm(dim=-1,keepdim=True).clamp_min(3.)
             self.center,self.velocity,self.contact_evidence = self.reduced.step(
-                self.packets[-1][0][:,:4],self.corners,self.corner_velocity,self.reaction,self.extension_rate,
-                self.raw if hasattr(self,'raw') else self.mass,self.target,self.forward,self.speed,self.lost,
-                self.age_ticks*self.period)
+                self.corners,self.corner_velocity,self.reaction,self.extension_rate,self.target,self.forward,
+                self.speed,self.lost,self.mass,target_vel=self.target_vel)
             return True
         inner,inner_rate = points[:,8:],self.relative_rate[:,8:]
         self.center = (.48*self.corners+.52*inner).mean(1)
@@ -195,12 +195,13 @@ class ContinuousPickup(PickupObserver):
         return True
 
     def detect(self, near, vertical):
-        self.closing_loss = self.speed-(self.velocity*self.forward).sum(1)
         self.filtered_rate.lerp_(self.extension_rate,.20)
         if self.reduced is not None:
+            self.closing_loss = self.reduced.closing_loss
             self.suspect = self.reduced.suspect
             self.response.lerp_(self.suspect.float(),.45)
-            return torch.where(self.speed>=4.5,self.contact_evidence,vertical)&~self.lost
+            return torch.where(self.reduced.reference_closing>=4.5,self.contact_evidence,vertical)&~self.lost
+        self.closing_loss = self.speed-(self.velocity*self.forward).sum(1)
         stretch = self.filtered_rate.norm(dim=-1).amax(1)>.22
         impulse = (self.raw-self.last_bias)>.065
         self.last_bias.lerp_(self.raw,.10)
@@ -236,7 +237,8 @@ class ContinuousPickup(PickupObserver):
         spacing = (separation.norm(dim=-1)+torch.eye(4,device=position.device)*10).amin((1,2))
         reserve = 2.5-controller.corner_force
         relative = self.target-self.center
-        eta = (relative*self.forward).sum(1)/self.speed
+        closing = self.reduced.reference_closing.clamp_min(.1) if self.reduced is not None else self.speed
+        eta = (relative*self.forward).sum(1)/closing
         prepare = ((.32-eta.abs())/.20).clamp(0.,1.)*(self.age_ticks==0)
         result = torch.zeros_like(position)
         predictive = self.compliance=='predictive'

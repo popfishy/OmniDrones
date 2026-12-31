@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import unittest
 from types import SimpleNamespace
 
@@ -6,29 +8,46 @@ import torch
 from omni_drones.controllers.net_transport import TransportControl
 from omni_drones.controllers.payload_observer import PayloadObserver
 from omni_drones.controllers.reduced_net_observer import ReducedNetObserver
+from omni_drones.planning.net_dynamics import perimeter_sag
+
+
+CALIBRATION = json.loads((Path(__file__).resolve().parents[2]/'cfg/net/perimeter_observer.json').read_text())
 
 
 class PayloadObserverTest(unittest.TestCase):
-    def test_rebound_velocity_is_causal_and_holds_during_dropouts(self):
-        calibration = dict(position=torch.zeros(61,3).tolist(),contact=[0.]*53,threshold=2.5,
-                           vertical_rate=[1.]+[0.]*44)
-        observer = ReducedNetObserver(torch.zeros(3),calibration)
-        observer.rate = torch.tensor([[0.,0.,.1],[0.,0.,-.1]])
-        design = torch.zeros(2,61)
-        design[:,1] = .5
-        torch.testing.assert_close(observer.rebound_rate(design,torch.tensor([0.,1.]),torch.tensor([False,False])),
-                                   torch.tensor([.1,.225]))
-        design[:,1] = 1.
-        torch.testing.assert_close(observer.rebound_rate(design,torch.tensor([1.,1.]),torch.tensor([False,True])),
-                                   torch.tensor([.57375,.225]))
-        observer.reset()
-        self.assertIsNone(observer.vertical_rate)
+    def test_static_sag_interpolates_fixed_corner_elastic_equilibrium(self):
+        observer = ReducedNetObserver(torch.zeros(3,dtype=torch.float64),CALIBRATION)
+        samples = [(side,length,mass) for side,length in ((.68,.68),(.68,1.25),(.92,1.18),(1.21,1.25))
+                   for mass in (0.,.10,.17,.30)]
+        query = torch.tensor(samples,dtype=torch.float64)
+        actual = observer.equilibrium(*query.T)
+        expected = actual.new_tensor([perimeter_sag(*sample) for sample in samples])
+        torch.testing.assert_close(actual,expected,atol=.008,rtol=0.)
+        self.assertTrue((actual.reshape(-1,4).diff(dim=1)>0.).all())
+
+    def test_dynamic_target_contact_is_invariant_to_common_velocity(self):
+        corners = torch.tensor([[[-.4,.4,0.],[.4,.4,0.],[-.4,-.4,0.],[.4,-.4,0.]]])
+        forward = torch.tensor([[1.,0.,0.]])
+        relative_velocity = torch.tensor([[4.2,.12,-.15]])
+        target = torch.tensor([[.08,.04,-.4]])
+        force = torch.tensor([[[.1,0.,.98]]]).expand_as(corners)
+        rate = torch.ones_like(corners)*.35
+        zero = torch.zeros(1)
+        observers = [ReducedNetObserver(zero,CALIBRATION) for _ in range(3)]
+        outputs = []
+        for observer,shift in zip(observers,(None,torch.zeros(1,3),torch.tensor([[.125,.5,-.25]])),strict=True):
+            drift = torch.zeros(1,3) if shift is None else shift
+            center,velocity,evidence = observer.step(corners,(relative_velocity+drift)[:,None].expand_as(corners),
+                    force,rate,target,forward,5.125+drift[:,0],zero.bool(),zero,target_vel=shift)
+            outputs.append((center,velocity-drift,evidence,observer.closing_loss))
+        self.assertTrue(outputs[0][2].all())
+        for output in outputs[1:]:
+            for actual,expected in zip(output,outputs[0],strict=True):
+                torch.testing.assert_close(actual,expected)
 
     def test_twelve_point_pickup_is_invariant_to_inner_markers(self):
         from omni_drones.controllers.continuous_pickup import ContinuousPickup
         across = torch.tensor([[-.35,.35,0.],[.35,.35,0.],[-.35,-.35,0.],[.35,-.35,0.]])
-        calibration = dict(position=torch.zeros(61,3).tolist(),contact=[8.]+[0.]*52,threshold=2.5,
-                           vertical_rate=[.2]*45)
         axes = torch.eye(3).expand(2,3,3)
         markers = self.markers.clone()
         markers[:,:4] = across+torch.tensor([0.,0.,1.])
@@ -38,7 +57,7 @@ class PayloadObserverTest(unittest.TestCase):
                  for key in (120,121)]
         def run(inner):
             observer = ContinuousPickup('S4',[120,121],self.flight,self.group,110,4)
-            observer.use_perimeter(calibration)
+            observer.use_perimeter(CALIBRATION)
             observer.configure(cases,axes,'M3')
             observer.noise.zero_()
             observer.target = torch.tensor([[.25,0.,-.25]]).expand(2,3)

@@ -66,6 +66,33 @@ def equilibrium(tips, stiffness, payload=0., connector=PROFILES['A']):
     return nodes
 
 
+def perimeter_sag(across, along, payload, stiffness=80.):
+    corners = REST[CORNERS].copy()
+    corners[:, :2] *= [across / 1.25, along / 1.25]
+    interior = np.setdiff1d(GRID.ravel(), CORNERS)
+    weights = MASS.copy()
+    weights[[14, 15, 20, 21]] += payload / 4
+    nodes = REST.copy()
+    nodes[CORNERS] = corners
+    nodes[interior, 2] = np.linalg.norm(REST[interior], axis=1) - .9
+
+    def objective(vector):
+        nodes[interior] = vector.reshape(-1, 3)
+        extension, direction = strain(nodes)
+        stretch = extension.clip(min=0.)
+        gradient = INCIDENCE.T @ (stiffness * stretch[:, None] * direction)
+        gradient[:, 2] += 9.81 * weights
+        energy = .5 * stiffness * (stretch @ stretch) + 9.81 * weights @ nodes[:, 2]
+        return energy, gradient[interior].ravel()
+
+    result = minimize(objective, nodes[interior].ravel(), jac=True, method='L-BFGS-B',
+                      options={'ftol': 1e-14, 'gtol': 1e-7, 'maxiter': 1500})
+    if not result.success or abs(result.jac).max() > 3e-5:
+        raise RuntimeError(f'Fixed-corner static residual {abs(result.jac).max()}')
+    nodes[interior] = result.x.reshape(-1, 3)
+    return -nodes[:, 2].mean()
+
+
 def interface_modes(nodes, stiffness, count):
     """Mass-normalized fixed-interface modes and twelve corner constraint modes."""
     extension, direction = strain(nodes)

@@ -314,7 +314,7 @@ def parse_args(argv=None):
     parser.add_argument('--sphere-min',type=float,choices=(.28,.30,.32),default=.28)
     parser.add_argument('--backend',choices=['legacy','fixed','joint'],default='legacy')
     parser.add_argument('--sensor-mode',choices=('16pt','12pt'),default='16pt')
-    parser.add_argument('--sensor-calibration',type=Path)
+    parser.add_argument('--sensor-calibration',type=Path,help='Override the 12-point mechanics calibration')
     parser.add_argument('--replan-loaded',action='store_true',help='Re-solve the joint suffix after the weighing window')
     parser.add_argument('--agile',type=float,help='Load-aware cruise ceiling (m/s)')
     parser.add_argument('--flying-join',action='store_true',help='Start local planning during pickup braking')
@@ -342,6 +342,8 @@ def parse_args(argv=None):
     view.add_argument('--overview',action=argparse.BooleanOptionalAction)
     view.add_argument('--follow-3d',action='store_true',help='Wide oblique tracking camera (default for --through --video)')
     args = parser.parse_args(argv)
+    if args.sensor_mode=='12pt' and args.sensor_calibration is None:
+        args.sensor_calibration = Path(__file__).resolve().parents[3]/'cfg/net/perimeter_observer.json'
     if args.sensor_mode=='12pt' and not (args.sensor_calibration and args.map_mode=='known' and args.backend=='joint'
                                          and args.compliance=='predictive' and args.terrain):
         parser.error('12pt requires calibrated known-map joint pickup with predictive compliance')
