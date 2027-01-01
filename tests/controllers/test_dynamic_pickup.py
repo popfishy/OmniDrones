@@ -7,6 +7,53 @@ from research.capture.autonomous.dynamic import Approach, Tracker, Sensor, initi
 
 
 class DynamicPickup(unittest.TestCase):
+    def test_vertical_change_rejoins_without_jump(self):
+        from research.capture.autonomous.dynamic import vertical_retarget
+        clock = np.arange(751)*.008
+        change = vertical_retarget(clock,2.4,-.8,-.3)
+        np.testing.assert_allclose(change[[0,-1]],0.,atol=1.e-10)
+        np.testing.assert_allclose(change[300],[-.8,-.3,0.],atol=1.e-10)
+        self.assertIsNone(vertical_retarget(clock,1.,-.8,-.3))
+
+    def test_deadline_retains_braking_plan(self):
+        from research.capture.autonomous.run import Mission
+        mission = Mission(SimpleNamespace(forest=None))
+        mission.suffix = object()
+        mission.forecasts = [{}]
+        plan = dict(forest_entry=100,turns={},reference=np.ones((200,3,3)))
+        mission.install_suffix(52,[plan],None,None,None,None)
+        self.assertEqual(mission.forecasts[0]['suffix_error'],'deadline')
+        np.testing.assert_array_equal(plan['reference'],1.)
+
+    def test_mapped_hover_rounds_up(self):
+        from concurrent.futures import Future
+        for seconds,steps in ((.8,100),(.801,101)):
+            future = Future()
+            future.set_result([dict(ready_s=seconds)])
+            self.assertEqual(len(list(hover_ticks(future,True))),steps)
+
+    def test_imm_mixing_and_label_isolation(self):
+        from research.capture.autonomous.dynamic import IMM
+        outputs = []
+        for poison in (float('nan'),1.e20):
+            case = dict(id=9876,center=[-10.,-11.7,3.2],motion=[1.,0.,0.],label=poison,
+                        shape=poison,mass_kg=poison,dimensions=poison,released=poison)
+            sensor,tracker = initialize(case)
+            self.assertIsInstance(tracker,IMM)
+            self.assertLess(tracker.mu[1],.01)
+            case.update(center=poison,motion=poison,az=poison,future=poison)
+            request = intercept(dict(start=np.array([0.,-23.,2.56]),yaw=0.),tracker)
+            for tick in range(1,151):
+                stamp = tick*.02
+                sensor.sample(stamp,np.array([stamp-10.,-11.7,3.2-.08*stamp**2]))
+                sensor.deliver(stamp,tracker)
+            self.assertGreater(tracker.mu[1],.95)
+            self.assertAlmostEqual(tracker.mu.sum(),1.)
+            state,cov = tracker.predict(4.)
+            self.assertGreaterEqual(np.linalg.eigvalsh(cov).min(),-1.e-10)
+            outputs.append([value.tobytes() for value in (state,cov,tracker.mu,request['target'],request['drift'])])
+        self.assertEqual(*outputs)
+
     def test_ballistic_causality(self):
         request = dict(start=np.array([0.,-23.,2.56]),yaw=0.)
         case = dict(id=9876,center=[-10.,-11.7,5.7],motion=[1.,0.,.545],az=-.15)

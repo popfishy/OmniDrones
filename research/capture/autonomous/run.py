@@ -40,6 +40,7 @@ class Mission:
         self.args = args
         self.updates = None
         self.columns = []
+        self.suffix = None
         if args.forest and not getattr(args,'through',None):
             self.columns = [generate(args.map_seed+slot,args.forest) for slot in range(args.count)]
 
@@ -84,6 +85,8 @@ class Mission:
             model(folder.parent)
             self.hover_centers = np.stack([request['start'] for request,_,_ in observations])
             self.approach = Approach([initialize(case) for case in cases])
+            from copy import deepcopy
+            self.snapshot = deepcopy(self.approach.channels[0][1])
             env.clearance_monitor = self.monitor
             self.dispatcher = None
             self.executor = ThreadPoolExecutor(1)
@@ -97,10 +100,12 @@ class Mission:
         terrain = getattr(self.args,'terrain',None)
         if self.args.motion:
             from .dynamic import Approach,initialize,intercept
+            from .fast_intercept import solve,stop_margin
+            selected = []
             if not self.args.live_clock:
                 self.approach = Approach([initialize(case) for case in cases])
             for slot,(request,_,_) in enumerate(observations):
-                tracker = self.approach.channels[slot][1]
+                tracker = self.snapshot if self.args.live_clock else self.approach.channels[slot][1]
                 started = perf_counter()
                 try:
                     options = intercept(request,tracker,alternatives=True)
@@ -117,7 +122,29 @@ class Mission:
                     proposal = dict(request,target=np.array([0.,-11.7,3.2]),goal=np.array([0.,-.6,3.2]),reject=str(error))
                 counts = env.max_episode_length+1
                 observations[slot] = proposal,np.tile(proposal['target'],(counts,1)),np.zeros(counts)
-                self.approach.events.append(dict(slot=slot,initial_ms=(perf_counter()-started)*1000))
+                self.approach.events.append(dict(slot=slot,initial_ms=(perf_counter()-started)*1000,ca=float(tracker.mu[1])))
+                if 'reject' in proposal:
+                    clean = {key:value for key,value in proposal.items() if key!='reject'}
+                    result = plan(**clean,method=self.args.planner,control=self.args.control)
+                    forecast = dict(feasible=0,ingress_error=proposal['reject'])
+                else:
+                    result,forecast = solve(folder.parent,proposal,self.args.planner,self.args.control,
+                                            self.args.portfolio,self.args.plan_budget-.03)
+                    if result is None:
+                        result = plan(request['start'],np.array([0.,-11.7,3.2]),request['yaw'],np.array([0.,-.6,3.2]),
+                                      self.args.planner,self.args.control)
+                forecast['screen_ms'] = 1000*(perf_counter()-started)
+                if forecast['feasible']==9:
+                    columns = self.columns[slot] if self.columns else None
+                    forecast['brake_margin'] = float(stop_margin(result,columns))
+                    if forecast['brake_margin']<=0.:
+                        forecast['ingress_error'] = 'braking'
+                forecast['ready_ms'] = 1000*(perf_counter()-started)
+                if forecast['ready_ms']>1000*self.args.plan_budget:
+                    forecast['ingress_error'] = 'release_deadline'
+                selected.append((result,forecast))
+            if self.args.live_clock:
+                self.screened_s = forecast['screen_ms']/1000.
         elif terrain:
             for request,_,_ in observations:
                 target = request['target']
@@ -128,28 +155,17 @@ class Mission:
             from .through import entrance,join
             for (request,_,_),scene_map in zip(observations,self.layouts):
                 request['goal'] = entrance(scene_map,request)
-        if self.args.portfolio:
+        if self.args.portfolio and not self.args.motion:
             from .screen import model
             model(folder.parent)
             def candidates(request):
-                if 'reject' in request:
-                    clean = {key:value for key,value in request.items() if key!='reject'}
-                    return plan(**clean,method=self.args.planner,control=self.args.control),dict(feasible=0,ingress_error=request['reject'])
-                if self.args.motion:
-                    from .fast_intercept import solve
-                    result,forecast = solve(folder.parent,request,self.args.planner,self.args.control,self.args.portfolio,
-                                            self.args.plan_budget-.03)
-                    if result is None:
-                        result = plan(request['start'],np.array([0.,-11.7,3.2]),request['yaw'],np.array([0.,-.6,3.2]),
-                                      self.args.planner,self.args.control)
-                    return result,forecast
                 result,forecast = portfolio(folder.parent,request,self.args.planner,self.args.control,self.args.portfolio)
                 if result is None:
                     result = plan(**request,method=self.args.planner,control=self.args.control)
                     forecast = dict(feasible=0,ingress_error='No safe initial command')
                     hold_start(result)
                 return result,forecast
-            with ThreadPoolExecutor(max_workers=1 if self.args.motion else 5) as pool:
+            with ThreadPoolExecutor(max_workers=5) as pool:
                 selected = list(pool.map(candidates,(packet[0] for packet in observations)))
             if self.args.live_clock:
                 self.screened_s = perf_counter()-self.start_clock
@@ -211,7 +227,13 @@ class Mission:
                     probe_morph(result)
                     case['goal'] = result['reference'][-1,0].tolist()
                     result['turns']['corridor'] = np.asarray([case['goal']])
-                elif self.args.map_mode=='known' and (forecast['feasible']==9 or
+                elif self.args.live_clock and self.args.wall_clock and forecast['feasible']==9 and 'ingress_error' not in forecast:
+                    from .known import join
+                    suffix = dict(result,**{key:result[key].copy() for key in ('command','reference','force')})
+                    result['joint'] = True
+                    self.pending_plan = suffix
+                    self.suffix = self.executor.submit(join,suffix,columns,goals[0],self.args.forest_pace,'joint',terrain=='dense')
+                elif self.args.map_mode=='known' and 'ingress_error' not in forecast and (forecast['feasible']==9 or
                         terrain=='dense' and self.args.phase=='diagnostic'):
                     from .known import join as global_join
                     started = perf_counter()
@@ -221,7 +243,8 @@ class Mission:
                         result['elapsed_ms'] += stats['elapsed_ms']
                     except ValueError as error:
                         forecast['ingress_error'] = str(error)
-                        result['elapsed_ms'] += 1000.*(perf_counter()-started)
+                        forecast['failed_suffix_ms'] = 1000.*(perf_counter()-started)
+                        result['elapsed_ms'] += forecast['failed_suffix_ms']
             forecasts.append(forecast)
             if result['horizon']>env.max_episode_length:
                 raise ValueError('Mission exceeds preallocated sensor buffer')
@@ -229,11 +252,14 @@ class Mission:
             result.update(target=measurements,age=ages)
             if self.args.motion:
                 result['aim'] = request['target'].copy()
+                result['initial_ca'] = self.approach.events[slot]['ca']
+                result['release_tick'] = int(np.ceil(forecast['ready_ms']/8.))
             result['settle_gain'] = self.args.control['settle_gain']
             result['drop_limit'] = self.args.control['drop_limit']
             plans.append(result)
             requests.append(dict(scene=case['id'],**{key:np.asarray(value).tolist() for key,value in request.items()},
                              **{key:result[key] for key in ('angle','speed','elapsed_ms','horizon','entry')}))
+        self.forecasts = forecasts
         write(folder/'requests.json',requests)
         write(folder/'prediction.json',forecasts)
         write(folder/'scenes.json',cases)
@@ -278,11 +304,57 @@ class Mission:
         if self.args.planner=='P2':
             self.updates = Replanner(plans)
         print('PLANNED',len(plans),requests[0],flush=True)
+        if self.args.live_clock:
+            plans[0]['ready_s'] = perf_counter()-self.start_clock
+            plans[0]['release_tick'] = int(np.ceil(plans[0]['ready_s']/.008))
+            forecasts[0]['ready_ms'] = plans[0]['ready_s']*1000
+            if self.args.wall_clock and plans[0]['ready_s']>self.args.plan_budget:
+                hold_start(plans[0])
+                plans[0]['horizon'] = env.max_episode_length
+                forecasts[0]['ingress_error'] = 'release_deadline'
         return plans
+
+    def install_suffix(self,tick,plans,path,command,force,camera):
+        from research.capture.stage7.reference import DT
+        plan = plans[0]
+        begin = plan['forest_entry']+16
+        if tick+64>=begin or plan['turns'].get('rejected') or plan.get('retargeted'):
+            self.forecasts[0]['suffix_error'] = 'deadline'
+            self.suffix = None
+            return
+        if not self.suffix.done():
+            return
+        try:
+            stats = self.suffix.result()
+        except ValueError as error:
+            self.forecasts[0]['suffix_error'] = str(error)
+            self.suffix = None
+            return
+        if tick*DT<plan['ready_s']+stats['elapsed_ms']/1000:
+            return
+        suffix = self.pending_plan
+        for key,buffer in [('reference',path),('command',command),('force',force)]:
+            plan[key][begin:] = suffix[key][begin:]
+            buffer[begin:len(plan[key]),0] = buffer.new_tensor(plan[key][begin:])
+            buffer[len(plan[key]):,0] = buffer[len(plan[key])-1,0]
+        for key in ('forest_heading','forest_spans','forest_check','forest_bridge','forest_margin','arrival_tick','morph'):
+            plan[key] = suffix[key]
+        plan['forest_stats'] = stats
+        plan['elapsed_ms'] += stats['elapsed_ms']
+        self.forecasts[0].update(forest_stats=stats,installed_tick=tick)
+        pilot = self.dispatcher.pilots[0]
+        pilot.status,pilot.arrival,pilot.span,pilot.heading = 'global',plan['arrival_tick'],plan['forest_spans'],plan['forest_heading']
+        pilot.events.append(dict(mode='global',tick=tick,preflight_ms=stats['elapsed_ms']))
+        if camera:
+            camera.route = path[:plan['horizon']+1:8,0,0]+camera.env.envs_positions[0]
+        self.suffix = None
 
     def finish(self,rows,plans,data,raw,missed,folder):
         if self.args.motion:
             write(folder/'intercepts.json',self.approach.events)
+            if self.approach.posterior:
+                save_csv(folder/'posterior.csv',self.approach.posterior)
+            write(folder/'prediction.json',self.forecasts)
         if self.columns and self.monitor.net_samples is not None:
             from research.capture.stage8.run import host_trace
             np.savez_compressed(folder/'net-substeps.npz',points=host_trace(self.monitor.net_samples),
@@ -354,7 +426,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path)
     parser.add_argument('--base',type=int,default=9511000)
-    parser.add_argument('--motion',choices=['cruise','descent','ballistic'])
+    parser.add_argument('--motion',choices=['cruise','descent','ballistic','mixed'])
+    parser.add_argument('--wall-clock',action='store_true')
     parser.add_argument('--live-clock',action='store_true')
     parser.add_argument('--plan-budget',type=float,default=1.45)
     parser.add_argument('--count',type=int,default=9)
@@ -406,6 +479,8 @@ def parse_args(argv=None):
     view.add_argument('--overview',action=argparse.BooleanOptionalAction)
     view.add_argument('--follow-3d',action='store_true',help='Wide oblique tracking camera (default for --through --video)')
     args = parser.parse_args(argv)
+    if args.wall_clock and not args.live_clock:
+        parser.error('Wall-clock mapping requires --live-clock')
     if args.live_clock and (not args.motion or not args.terrain or args.events or args.replan_loaded or args.map_mode!='known' or args.count!=1):
         parser.error('Continuous launch requires one dynamic known-map mission without redirects')
     if args.sensor_mode=='12pt' and args.sensor_calibration is None:
@@ -577,7 +652,14 @@ def main():
             from .woodland import sample
             cases = [sample(args.base+index,index,'natural',True)[0] for index in range(args.index,args.index+args.count)]
         for index,case in enumerate(cases,args.index):
-            scenario(case,index,args.motion!='cruise',args.motion=='ballistic')
+            kind = args.motion
+            if kind=='mixed':
+                kind = np.random.default_rng(args.base).permutation(['cruise','descent','ballistic','switch','switch','cruise'])[index%6]
+            scenario(case,index,kind in ('descent','ballistic'),kind=='ballistic')
+            if kind=='switch':
+                random = np.random.default_rng(case['id']+713)
+                case.update(switch_s=round(random.uniform(7.0,7.5),2),late_az=float(random.uniform(-.15,-.10)))
+        args.motion = True
     cfg = evaluation_config(len(cases),args.video,'NetTransport',['task.mode=loaded',f'task.sim.dt={args.ms/1000}'])
     cfg.task.net,cfg.task.attachment_profile = 'msd','D'
     with open_dict(cfg.task):

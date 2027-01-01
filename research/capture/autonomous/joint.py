@@ -96,7 +96,8 @@ def obstacle_field(columns):
     return gap_grid(np.asarray(columns),BOUNDS,.05,0.,np.zeros(2))
 
 
-def solve_leg(columns,start,goal,initial,pace,fixed=False,iterations=60,refine=False,start_span=None,morph=False):
+def solve_leg(columns,start,goal,initial,pace,fixed=False,iterations=60,refine=False,start_span=None,morph=False,timing=None):
+    started = perf_counter()
     if morph:
         points,times,limits,profile = guide_morph(columns,start,goal,initial,pace,BOUNDS,fixed,refine,start_span)
     else:
@@ -104,7 +105,9 @@ def solve_leg(columns,start,goal,initial,pace,fixed=False,iterations=60,refine=F
     if start_span is not None and not morph:
         profile[:,1:] = np.minimum(profile[:,1:],start_span+times[:,None]*.14)
         profile[0,1:] = start_span
+    guided = perf_counter()
     field = obstacle_field(tuple(map(tuple,columns)))
+    prepared = perf_counter()
     seed = CubicSpline(times,points,bc_type='clamped')
     states = np.zeros((len(times),3,15))
     for order in range(3):
@@ -147,6 +150,9 @@ def solve_leg(columns,start,goal,initial,pace,fixed=False,iterations=60,refine=F
         if extrema.min()<minimum-1.e-8 or extrema.max()>maximum+1.e-8:
             raise ValueError('spline_bounds')
     motion = np.stack([value.numpy()/scale**order for order,value in enumerate(formation_motion(*shape))],1)
+    if timing is not None:
+        timing.update(guide_ms=1000*(guided-started),esdf_ms=1000*(prepared-guided),
+                      minco_ms=1000*(perf_counter()-prepared))
     return path,values[:,0,3:].reshape(-1,4,3),profile,motion,scale
 
 
@@ -222,8 +228,10 @@ def construct(plan,columns,goal,pace,fixed,started,refine,morph=False):
     accelerated = plan.get('accelerated_intercept',False)
     if accelerated:
         pace = min(pace,2.35)
+    timing = {}
     travel,bias,profile,motion,scale = solve_leg(columns,start[:2],goal[:2],initial,pace,fixed,
-                                               iterations=100 if refine else 60,refine=refine,morph=morph)
+                                               iterations=100 if refine else 60,refine=refine,morph=morph,timing=timing)
+    checking = perf_counter()
     lead = 80
     if plan.get('dynamic_intercept'):
         check = ConfigurationSearch(columns,[[1.52,1.52]],MARGIN,BOUNDS)
@@ -241,8 +249,11 @@ def construct(plan,columns,goal,pace,fixed,started,refine,morph=False):
             if margin>0.:
                 score = -abs(delay-80) if morph or accelerated else min(1.,minimum)+min(.02,margin)-.01*lateral
                 scores.append((score,-delay))
+                if delay==80 and (morph or accelerated):
+                    break
         if scores:
             lead = -max(scores)[1]
+    timing['lead_ms'] = 1000*(perf_counter()-checking)
     if begin+lead+len(travel)+375>len(base):
         raise ValueError('horizon')
     ticks = np.arange(len(base)-begin)
@@ -273,7 +284,7 @@ def construct(plan,columns,goal,pace,fixed,started,refine,morph=False):
     plan.update(forest_margin=float(margin),forest_check=check,forest_bridge=begin,morph=morph,arrival_tick=begin+lead+len(travel)-1,
                 forest_heading=np.r_[np.full(begin,initial),heading],joint=True,
                 forest_spans=np.vstack((np.full((begin,2),1.25),spans)))
-    return dict(elapsed_ms=1000.*(perf_counter()-started),margin=float(margin),dilation=float(scale),lead_s=lead*DT,
+    return dict(**timing,elapsed_ms=1000.*(perf_counter()-started),margin=float(margin),dilation=float(scale),lead_s=lead*DT,
                 peak=float(norm(travel[:,1]).max()),duration_s=(lead+len(travel))*DT,span_min=float(spans.min()),
                 span_rate=float(abs(np.diff(spans,axis=0)).max()/DT))
 

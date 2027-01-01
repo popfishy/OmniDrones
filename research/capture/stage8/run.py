@@ -219,7 +219,7 @@ def fly(cfg,args,cases,plans,folder,mission=None):
             env.planned_normal = tensor([0.,0.,1.]).expand(len(cases),3)
             env.planned_force = 1.4715*env.planned_normal[:,None].expand(-1,4,-1)
             from research.capture.autonomous.dynamic import hover_ticks
-            for prefix in hover_ticks(mission.future):
+            for prefix in hover_ticks(mission.future,args.wall_clock):
                 positions.append(env.drone.get_state()[...,:3].clone())
                 env.command_position.copy_(initial)
                 env.command_position[:,:,2] -= offsets*min(1.,prefix/300.)
@@ -228,14 +228,16 @@ def fly(cfg,args,cases,plans,folder,mission=None):
                 state = env._step(state)
                 failures = record_step()
                 mission.approach.sample(prefix,[sample[:,12:15] for sample in env.contact_samples])
+                mission.approach.deliver(prefix*DT)
                 if camera:
                     camera.frame(prefix,bool(failures.any()))
             plans = mission.future.result()
-            mission.executor.shutdown()
+            mission.executor.shutdown(wait=False)
             mission.dispatcher.positions.extend(positions)
             write(folder/'clock.json',dict(ticks=prefix,physics_s=env.sim.current_time-start_time,
                   intercept_wall_s=mission.screened_s,
-                  wall_s=perf_counter()-mission.start_clock,displacement=(history[-1][:,6:9]-history[0][:,6:9]).tolist()))
+                  ready_s=plans[0]['ready_s'],wall_s=perf_counter()-mission.start_clock,
+                  displacement=(history[-1][:,6:9]-samples[0][:,12:15]).tolist()))
         if (not args.video and getattr(args,'map_mode',None)=='known' and getattr(args,'terrain',None)
                 and all(plan['turns'].get('rejected') for plan in plans)):
             if mission.updates:
@@ -278,6 +280,13 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     response_gain = tensor([plan['response_gain'] for plan in plans])
     slots = torch.arange(len(cases),device=env.device)
     joint = tensor([plan.get('joint',False) for plan in plans]).bool()
+    if approach and not prefix:
+        for slot,plan in enumerate(plans):
+            stop = plan['release_tick']+1
+            command[:stop,slot] = 0.
+            path[:stop,slot] = path[0,slot].clone()
+            force[:stop,slot] = 0.
+            force[:stop,slot,:,2] = 1.4715
     shift = torch.zeros_like(observer.target)
     if args.video:
         from research.transport.record import TransportCamera
@@ -310,6 +319,8 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         env.segment_samples = []
         horizon = round(probe/DT)
     for tick in range(prefix+1,horizon+1):
+        if getattr(mission,'suffix',None) is not None:
+            mission.install_suffix(tick,plans,path,command,force,camera)
         if mission and mission.updates:
             mission.updates.step(tick,observer,command,path,force)
         if mission and getattr(mission,'dispatcher',None):

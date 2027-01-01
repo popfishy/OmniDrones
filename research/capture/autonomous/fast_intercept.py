@@ -14,6 +14,19 @@ EXTREMES = ((.3,.32),(.3,.30),(.1,.30))
 REMAINING = tuple((mass,size) for mass in (.1,.2,.3) for size in (.30,.31,.32) if (mass,size) not in EXTREMES)
 
 
+def stop_margin(plan,columns):
+    from omni_drones.planning.net_search import ConfigurationSearch
+    from .splice import clearance
+    path = plan['reference']
+    if (not np.isfinite(path).all() or np.linalg.norm(path[-1,1:])>.001 or
+            np.linalg.norm(plan['command'][-1,1:])>.001):
+        return -1.
+    if columns is None:
+        return 1.
+    check = ConfigurationSearch(columns,[[1.52,1.52]],.17,(33.,29.))
+    return clearance(check,path[:,0,:2],np.full(len(path),plan['angle']),np.full((len(path),2),1.25))
+
+
 def profiles_for(request,profiles):
     lateral = abs(request['drift']@frame(request['bearing'])[1])
     following = request['drift']@frame(request['bearing'])[0]
@@ -116,6 +129,9 @@ def solve(root,request,method,control,profiles,budget):
                         continue
                     offsets = list(pool.map(trial,[(drive,.3,.32,bias) for bias in (-.015,.015)]))
                     if any(row is None or row.get('offset',np.inf)>=.15 for row in offsets):
+                        continue
+                    if (abs(velocity@cross)>1. and max(row['tip'] for row in trials)>.118 and
+                            max(row['tip'] for row in offsets)>.120):
                         continue
                     result = plan(**option,method=method,control=dict(settings,yield_profile=profile))
                     if not np.allclose(result['command'][:length]@rotation,drive,atol=1e-8):

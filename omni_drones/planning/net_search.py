@@ -172,23 +172,31 @@ def grid_path(clearance, start, goal, step, weight=0.):
 
 def gap_grid(columns,bounds,step,yaw,half):
     counts = np.rint(np.asarray(bounds)/step).astype(int)
-    grid = np.moveaxis(np.indices(2*counts+1),0,-1)
-    points = (grid-counts)*step
+    east_axis,north_axis = [np.arange(-count,count+1)*step for count in counts]
     rotation = axes(yaw)
-    result = (bounds-abs(points)-abs(rotation).T@half).min(-1)
+    radius = abs(rotation).T@half
+    result = np.minimum(bounds[0]-abs(east_axis[:,None])-radius[0],bounds[1]-abs(north_axis)-radius[1])
     for east,north,width,depth,angle in columns:
         center = np.array([east,north])
         lower,upper = np.rint((center+np.array([[-3.5],[3.5]]))/step).astype(int)+counts
         region = tuple(slice(max(0,left),right+1) for left,right in zip(lower,upper))
-        delta = points[region]-center
-        excess = abs(delta@rotation.T)-half
+        horizontal = east_axis[region[0],None]-east
+        vertical = north_axis[region[1]]-north
+        if yaw:
+            first = abs(horizontal*rotation[0,0]+vertical*rotation[0,1])-half[0]
+            second = abs(horizontal*rotation[1,0]+vertical*rotation[1,1])-half[1]
+        else:
+            first,second = abs(horizontal)-half[0],abs(vertical)-half[1]
         if depth:
             frame = axes(angle)
             project = abs(frame@rotation.T)
-            across = abs(delta@frame.T)-[width,depth]-project@half
-            along = excess-np.array([width,depth])@project
-            gap = np.maximum(along.max(-1),across.max(-1))
+            extent = project@half
+            along = np.array([width,depth])@project
+            gap = np.maximum(first-along[0],second-along[1])
+            for axis,size in enumerate((width,depth)):
+                across = abs(horizontal*frame[axis,0]+vertical*frame[axis,1])-size-extent[axis]
+                np.maximum(gap,across,out=gap)
         else:
-            gap = np.linalg.norm(excess.clip(min=0.),axis=-1)-width
+            gap = np.sqrt(first.clip(min=0.)**2+second.clip(min=0.)**2)-width
         np.minimum(result[region],gap,out=result[region])
     return result

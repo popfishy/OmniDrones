@@ -73,14 +73,21 @@ def score(case,trace,samples,est,reference,config,mid,turns=None):
         clock = np.arange(first)[:,None]*period
         acceleration = np.array([0.,0.,case.get('az',0.)])
         expected = expected+clock*case['motion']+.5*clock*(clock+period)*acceleration
+        active = np.maximum(clock-case.get('switch_s',0.),0.)
+        extra = np.array([0.,0.,case.get('late_az',0.)])
+        expected += .5*active*(active+period)*extra
     drift = norm(before[:,12:15]-expected).max(initial=0.)
     if len(before):
-        np.testing.assert_allclose(before[:,18],case['mass_kg']*(9.81+case.get('az',0.)),atol=1e-5)
+        expected_force = case['mass_kg']*(9.81+case.get('az',0.))
+        if 'switch_s' in case:
+            expected_force += case['mass_kg']*case['late_az']*(np.arange(first)>=round(case['switch_s']/period))
+        np.testing.assert_allclose(before[:,18],expected_force,atol=1e-5)
         assert not before[:,:3].any()
     assert not samples[first:,18].any()
     if 'motion' in case:
         audit = before[:round((mid+3.86)/period)]
-        np.testing.assert_allclose(audit[:,15:18]-case['motion']-clock[:len(audit)]*acceleration,0.,atol=.001)
+        predicted = clock[:len(audit)]*acceleration+active[:len(audit)]*extra
+        np.testing.assert_allclose(audit[:,15:18]-case['motion']-predicted,0.,atol=.001)
     elif drift>.002:
         raise ValueError(f'Unreleased object displacement {drift:.6f} m')
     velocity = samples[first,6:9] if touched else np.zeros(3)

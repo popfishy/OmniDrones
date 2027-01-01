@@ -166,6 +166,11 @@ class NetTransport(_NetBase):
                 self.hard_stop = self.support.clone()
                 self.compensation = -self.payload_mass[:,None]*tensor(cfg.sim.gravity)
                 self.compensation[:,2] += self.payload_mass*tensor([case.get('az',0.) for case in cases])
+                self.switch_tick = None
+                if any('switch_s' in case for case in cases):
+                    self.switch_tick = tensor([round(case.get('switch_s',1.e4)/self.dt) for case in cases]).long()
+                    self.late_force = self.payload_mass*tensor([case.get('late_az',0.) for case in cases])
+                    self.motion_tick = torch.zeros_like(self.switch_tick)
             else:
                 self.load_acceleration[..., 2] += mass * abs(cfg.sim.gravity[2]) / (4 * self.controller.mass)
 
@@ -196,6 +201,8 @@ class NetTransport(_NetBase):
                 pos[:, 2] = payload_extent(rotation, self.half_payload[ids], self.spheres[ids])[:, 2] + .005
             if self.pickup:
                 self.released[ids] = self.hard_stop[ids] = False
+                if self.switch_tick is not None:
+                    self.motion_tick[ids] = 0
                 pos = self.envs_positions[ids] + self.target_center[ids]
             self.cube.set_world_poses(pos, self.rotation[ids], ids)
             initial_velocity = pos.new_zeros((len(ids), 6))
@@ -299,6 +306,9 @@ class NetTransport(_NetBase):
             applied_force = self.force
             if self.pickup:
                 compensation = self.compensation*(~self.released[:,None])
+                if self.switch_tick is not None:
+                    compensation[:,2] += self.late_force*((self.motion_tick>=self.switch_tick)&~self.released)
+                    self.motion_tick += 1
                 applied_force = self.force + compensation
                 self.contact_samples.append(torch.cat((self.force,depth[:,None],self.support[:,None],first[:,None],
                     speeds.mean(1),nodes.mean(1)-self.envs_positions,center-self.envs_positions,velocity,
