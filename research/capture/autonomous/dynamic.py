@@ -244,7 +244,7 @@ class Approach:
             sensor.deliver(now,tracker)
             state,_ = tracker.predict(now)
             if hasattr(tracker,'mu') and tick%25==1:
-                self.posterior.append(dict(slot=slot,now=now,stamp=tracker.stamp,ca=float(tracker.mu[1]),az=float(state[2,2])))
+                self.posterior.append(dict(slot=slot,now=now,stamp=tracker.stamp,ca=float(tracker.mu[1]),az=float(state[2,2]) if len(state)==3 else 0.))
             observer.target[slot] = observer.target.new_tensor(state[0])
             observer.target_vel[slot] = observer.target.new_tensor(state[1])
             observer.target_age[slot] = now-tracker.stamp
