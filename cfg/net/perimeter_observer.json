@@ -52,6 +52,9 @@
     ]
   ],
   "mode_hz": [2.6,2.3],
+  "momentum_s": 0.048,
+  "momentum_gain": 0.22,
+  "vertical_tau_s": 0.012,
   "damping_ratio": 0.8,
   "tilt_participation": 0.3,
   "force_participation": 0.7,

@@ -82,6 +82,7 @@ class Mission:
             from .dynamic import Approach,initialize
             from .screen import model
             model(folder.parent)
+            self.hover_centers = np.stack([request['start'] for request,_,_ in observations])
             self.approach = Approach([initialize(case) for case in cases])
             env.clearance_monitor = self.monitor
             self.dispatcher = None
@@ -409,12 +410,12 @@ def parse_args(argv=None):
         parser.error('Continuous launch requires one dynamic known-map mission without redirects')
     if args.sensor_mode=='12pt' and args.sensor_calibration is None:
         args.sensor_calibration = Path(__file__).resolve().parents[3]/'cfg/net/perimeter_observer.json'
-    if args.sensor_mode=='12pt' and not (args.sensor_calibration and args.map_mode=='known' and args.backend=='joint'
-                                         and args.compliance=='predictive' and args.terrain):
+    if args.sensor_mode=='12pt' and not (args.sensor_calibration and args.compliance=='predictive' and
+            ((args.motion and not args.terrain) or (args.map_mode=='known' and args.backend=='joint' and args.terrain))):
         parser.error('12pt requires calibrated known-map joint pickup with predictive compliance')
-    if args.motion and (not args.align or args.sensor_mode!='16pt' or args.phase!='review' or args.through or args.forest
+    if args.motion and (not args.align or args.phase!='review' or args.through or args.forest
                         or (args.terrain and (args.map_mode!='known' or args.backend!='joint'))):
-        parser.error('Dynamic review requires aligned 16pt open flight or known joint terrain')
+        parser.error('Dynamic review requires aligned open flight or known joint terrain')
     if bool(args.dense_scenes)!=(args.terrain=='dense'):
         parser.error('Dense terrain requires a screened scene list')
     if args.terrain in ('morph-probe','dense') and not (args.map_mode=='known' and args.backend in ('fixed','joint')):

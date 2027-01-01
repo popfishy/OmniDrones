@@ -211,9 +211,10 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         plans = mission.prepare(env,cases,folder)
         if plans is None:
             start_time = env.sim.current_time
+            observer.target = tensor(mission.hover_centers)
             positions = []
             env.transport_reference.zero_()
-            env.transport_reference[:,0] = env.net_center
+            env.transport_reference[:,0] = observer.target if observer.reduced is not None else env.net_center
             env.reference = env.transport_reference[:,0]
             env.planned_normal = tensor([0.,0.,1.]).expand(len(cases),3)
             env.planned_force = 1.4715*env.planned_normal[:,None].expand(-1,4,-1)
@@ -385,7 +386,7 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         failures = record_step()
         if approach and tick<=max(plan['entry'] for plan in plans):
             approach.sample(tick,[sample[:,12:15] for sample in env.contact_samples])
-        if tick>375 and getattr(args,'backend',None)=='joint':
+        if tick>375 and (approach or getattr(args,'backend',None)=='joint'):
             markers = observer.packets[-1][0]
             if observer.reduced is not None:
                 markers = torch.cat((markers,torch.full_like(markers[:,:4],float('nan'))),1)

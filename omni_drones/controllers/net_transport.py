@@ -388,6 +388,12 @@ class TransportControl:
         moment = (self.attitude_feedback * torch.linalg.cross(normal, desired_normal)
                   - .12 * self.normal_rate).clamp(-.55, .55)
         base = (gravity + acceleration) * self.flight.mass
+        if getattr(self.observer,'reduced',None) is not None:
+            from omni_drones.controllers.net_indi import reserve_unload
+            bounded = reserve_unload(base,direction,self.allocator.previous,self.allocator.step,
+                                     self.rope_mass*gravity[2],.85*self.maximum-.001)
+            acceleration.add_((bounded-base)/self.flight.mass)
+            base = bounded
         along_thrust = (base * direction).sum(-1)
         perpendicular = (base.square().sum(-1) - along_thrust.square()).clamp_min(0.)
         reserve = (.85 * self.maximum).square() - perpendicular

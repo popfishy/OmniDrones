@@ -143,6 +143,13 @@ class DualLoopINDI:
         return 2 * torch.minimum(forces.clamp_min(0.), self.maximum) / self.maximum - 1
 
 
+def reserve_unload(base,direction,previous,step,rope_weight,maximum):
+    required = (previous-step).clamp_min(0.)+rope_weight
+    total = base+required[...,None]*direction
+    scale = (maximum/total.norm(dim=-1,keepdim=True).clamp_min(1.e-6)).clamp_max(1.)
+    return base+total*(scale-1.)
+
+
 class CornerAllocator:
     def __init__(self, template, period, limit, rate=18., regularization=.12, iterations=14):
         self.previous = torch.zeros_like(template[..., 0])

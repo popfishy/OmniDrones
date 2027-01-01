@@ -18,6 +18,11 @@ class ReducedNetObserver:
         self.force_participation = float(calibration['force_participation'])
         self.vertical_compliance = float(calibration['vertical_compliance_m'])
         self.contact = calibration['contact']
+        self.momentum_s = float(calibration.get('momentum_s',0.))
+        self.momentum_gain = float(calibration.get('momentum_gain',0.))
+        self.vertical_tau = float(calibration.get('vertical_tau_s',.035))
+        if not 0.<=self.momentum_gain<=1. or not 0.<self.vertical_tau<=.2 or not 0.<=self.momentum_s<=.5:
+            raise ValueError('Invalid perimeter filter parameters')
         self.net_mass = float(net_mass)
         if (self.sag_table.shape != (len(self.masses),len(self.spans),len(self.spans))
                 or not self.sag_table.isfinite().all() or (self.sag_table <= 0.).any()
@@ -33,6 +38,7 @@ class ReducedNetObserver:
         self.reset()
 
     def reset(self):
+        self.vertical_force = self.momentum_velocity = None
         self.displacement = self.rate = self.reaction = self.settled_force = None
         self.suspect = self.sag = self.sag_rate = self.closing_loss = self.reference_closing = None
 
@@ -62,6 +68,7 @@ class ReducedNetObserver:
         force = reaction.sum(-2)
         moment = torch.linalg.cross(corners-rim[...,None,:],reaction).sum(-2)
         if self.reaction is None:
+            self.vertical_force = force[...,2]
             self.reaction = force
             self.settled_force = force
         valid = (~lost)[...,None].to(force)
@@ -72,7 +79,8 @@ class ReducedNetObserver:
         supported_mass = self.net_mass+mass
         sag = self.equilibrium(across.norm(dim=-1),along.norm(dim=-1),mass)
         pressure = torch.stack((-moment[...,1],moment[...,0]),-1)/self.reaction[...,2:].clamp_min(3.)
-        effective_weight = (self.reaction[...,2]/(9.81*supported_mass)-1.).clamp(-1.,1.)
+        self.vertical_force = torch.lerp(self.vertical_force,force[...,2],(1.-exp(-self.period/self.vertical_tau))*valid[...,0])
+        effective_weight = (self.vertical_force/(9.81*supported_mass)-1.).clamp(-1.,1.)
         force_axis = self.reaction[...,:2]/(9.81*supported_mass[...,None])
         vertical = -sag*(1.-self.tilt*(1.-normal[...,2]))-self.vertical_compliance*effective_weight
         horizontal = -sag[...,None]*(self.tilt*normal[...,:2]+self.force_participation*force_axis)
@@ -86,7 +94,15 @@ class ReducedNetObserver:
         self.rate = (self.rate+self.period*omega.square()*error)/(1.+2.*self.damping*self.period*omega)
         self.displacement = self.displacement+self.period*self.rate
         center,net_velocity = rim+self.displacement,rim_velocity+self.rate
-        self.sag,self.sag_rate = -self.displacement[...,2],-self.rate[...,2]
+        if self.momentum_s:
+            vertical_speed = net_velocity[...,2]
+            if self.momentum_velocity is None:
+                self.momentum_velocity = vertical_speed.clone()
+            inertial = self.momentum_velocity+self.period*9.81*effective_weight
+            self.momentum_velocity = torch.lerp(vertical_speed,inertial,exp(-self.period/self.momentum_s)*valid[...,0])
+            net_velocity[...,2] = torch.lerp(vertical_speed,self.momentum_velocity,self.momentum_gain)
+            self.rate[...,2] = net_velocity[...,2]-rim_velocity[...,2]
+        self.sag,self.sag_rate = -self.displacement[...,2],rim_velocity[...,2]-net_velocity[...,2]
 
         target_vel = torch.zeros_like(target_pos) if target_vel is None else target_vel
         target_speed = (target_vel*forward).sum(-1)

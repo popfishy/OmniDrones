@@ -123,7 +123,8 @@ class ContinuousPickup(PickupObserver):
         deadline = torch.where(front & recoil[:,None],.32-age[:,None],1.)
         slack = length-(span-.075)
         reserve = torch.minimum(slack,(direction[...,2]-.42)*span)
-        ceiling = tension_ceiling(reserve-.009,-self.chord_rate,allocator.previous,allocator.step,self.period,deadline)
+        margin = .009 if self.reduced is None else .016
+        ceiling = tension_ceiling(reserve-margin,-self.chord_rate,allocator.previous,allocator.step,self.period,deadline)
         self.unload_bound = torch.where((self.age_ticks>0)[:,None],ceiling,available)
         return torch.minimum(available,self.unload_bound)
 
@@ -200,7 +201,7 @@ class ContinuousPickup(PickupObserver):
             self.closing_loss = self.reduced.closing_loss
             self.suspect = self.reduced.suspect
             self.response.lerp_(self.suspect.float(),.45)
-            return torch.where(self.reduced.reference_closing>=4.5,self.contact_evidence,vertical)&~self.lost
+            return torch.where(self.speed>=4.5,self.contact_evidence,vertical)&~self.lost
         self.closing_loss = self.speed-(self.velocity*self.forward).sum(1)
         if self.target_vel is not None:
             expected = self.speed[:,None]*self.forward-self.incoming_velocity

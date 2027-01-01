@@ -15,6 +15,69 @@ CALIBRATION = json.loads((Path(__file__).resolve().parents[2]/'cfg/net/perimeter
 
 
 class PayloadObserverTest(unittest.TestCase):
+    def test_reserve_unload_keeps_slew_feasible(self):
+        from omni_drones.controllers.net_indi import reserve_unload, PredictiveAllocator
+        base = torch.tensor([[[4.,0.,6.],[0.,0.,5.],[30.,0.,5.],[0.,0.,28.]]])
+        direction = torch.zeros_like(base)
+        direction[...,2] = 1.
+        allocator = PredictiveAllocator(base,.008,2.5)
+        allocator.previous.fill_(.422)
+        previous = allocator.previous.clone()
+        bounded = reserve_unload(base,direction,previous,allocator.step,.3,20.-.001)
+        torch.testing.assert_close(bounded[:,:2],base[:,:2])
+        available = (400.-bounded[...,:2].square().sum(-1)).sqrt()-bounded[...,2]-.3
+        self.assertTrue((available>=previous-allocator.step).all())
+        force = torch.tensor([[0.,0.,6.]])
+        result,_,_ = allocator.solve(base*0,direction,force,force*0,available,available>0.)
+        self.assertTrue(((previous-result).abs()<=allocator.step+1.e-6).all())
+        self.assertTrue((result<=available).all())
+
+    def test_shortening_chord_starts_unload_before_slack(self):
+        from omni_drones.controllers.continuous_pickup import ContinuousPickup
+        observer = ContinuousPickup('S4',[120,121],self.flight,self.group,110,4)
+        observer.use_perimeter(CALIBRATION)
+        observer.forward = torch.tensor([[1.,0.,0.]]).expand(2,3)
+        observer.position = self.body
+        observer.age_ticks.fill_(30)
+        observer.chord_rate.fill_(-.30)
+        direction = self.body.clone()
+        direction[...,2] = 1.
+        previous = torch.full((2,4),1.88)
+        allocator = SimpleNamespace(previous=previous,step=.144)
+        limit = observer.predict_release(torch.full_like(previous,.892),direction,.915,allocator,previous+1.)
+        self.assertTrue(((limit<previous)&(limit>=previous-allocator.step)).all())
+
+    def test_following_target_does_not_select_static_weight_trigger(self):
+        from omni_drones.controllers.continuous_pickup import ContinuousPickup
+        observer = ContinuousPickup('S4',[120,121],self.flight,self.group,110,4)
+        observer.use_perimeter(CALIBRATION)
+        observer.speed = torch.tensor([4.8,4.8])
+        observer.reduced.reference_closing = torch.tensor([3.8,4.9])
+        observer.extension_rate = torch.zeros_like(observer.filtered_rate)
+        observer.reduced.suspect = observer.lost = torch.zeros(2,dtype=torch.bool)
+        observer.contact_evidence = torch.tensor([False,True])
+        vertical = torch.tensor([True,False])
+        self.assertTrue(torch.equal(observer.detect(~observer.lost,vertical),observer.contact_evidence))
+
+    def test_vertical_momentum_is_causal_and_translation_invariant(self):
+        corners = torch.tensor([[[-.4,.4,0.],[.4,.4,0.],[-.4,-.4,0.],[.4,-.4,0.]]])
+        forward = torch.tensor([[1.,0.,0.]])
+        zero = torch.zeros(1)
+        for drift in (torch.zeros(1,3),torch.tensor([[.7,-.2,-.9]])):
+            observer = ReducedNetObserver(zero,CALIBRATION)
+            for load in (9.81,15.):
+                reaction = torch.zeros_like(corners)
+                reaction[...,2] = load*.1
+                _,velocity,_ = observer.step(corners,drift[:,None].expand_as(corners),reaction,
+                    corners*0,forward,forward,5.+drift[:,0],zero.bool(),zero,drift)
+                vertical = (velocity-drift)[0,2].item()
+                if load==9.81:
+                    self.assertAlmostEqual(vertical,0.,places=5)
+                else:
+                    self.assertGreater(vertical,0.)
+            observer.reset()
+            self.assertIsNone(observer.momentum_velocity)
+
     def test_static_sag_interpolates_fixed_corner_elastic_equilibrium(self):
         observer = ReducedNetObserver(torch.zeros(3,dtype=torch.float64),CALIBRATION)
         samples = [(side,length,mass) for side,length in ((.68,.68),(.68,1.25),(.92,1.18),(1.21,1.25))
@@ -55,12 +118,14 @@ class PayloadObserverTest(unittest.TestCase):
         markers[:,8:12] = across
         cases = [dict(id=key,speed=4.8,sensors=[0.,0.,.002,2,0.,.02,0.,0.],attitude=[[0.]*3]*4)
                  for key in (120,121)]
-        def run(inner):
+        def run(inner,moving=False):
             observer = ContinuousPickup('S4',[120,121],self.flight,self.group,110,4)
             observer.use_perimeter(CALIBRATION)
             observer.configure(cases,axes,'M3')
             observer.noise.zero_()
             observer.target = torch.tensor([[.25,0.,-.25]]).expand(2,3)
+            if moving:
+                observer.target_vel = torch.tensor([[.7,.4,-.55]]).expand(2,3)
             observer.compliance = 'predictive'
             observer.relief = observer.settle_gain = None
             observer.preview = torch.zeros(2,4,3,3)
@@ -86,9 +151,10 @@ class PayloadObserverTest(unittest.TestCase):
             self.assertTrue((observer.age_ticks>0).all())
             self.assertEqual(observer.packets[-1][0].shape[1],12)
             return [value.contiguous().view(torch.uint8) for value in outputs]
-        baseline = run(0.)
-        for inner in (float('nan'),1.e20):
-            self.assertTrue(all(torch.equal(first,second) for first,second in zip(baseline,run(inner),strict=True)))
+        for moving in (False,True):
+            baseline = run(0.,moving)
+            for inner in (float('nan'),1.e20):
+                self.assertTrue(all(torch.equal(first,second) for first,second in zip(baseline,run(inner,moving),strict=True)))
 
     def test_capture_protection_resets_and_waits_for_light_load(self):
         from omni_drones.controllers.continuous_pickup import ContinuousPickup
