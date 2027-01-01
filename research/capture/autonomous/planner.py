@@ -32,14 +32,18 @@ def choose(start,target,goal,method):
     return min(trials,key=lambda result:result.fun).x
 
 
-def departure(goal):
+def departure(goal,dynamic=False):
     delta = goal-ORIGIN
     length = np.linalg.norm(delta)
-    direction = delta/length
+    direction = delta/max(length,1.e-9)
     turn = max(0.,-direction[0])
     speed = min(2.2,np.sqrt(length*.8))
-    ramp = min(2.45,length/speed)
-    times = np.array([0.,ramp,length/speed,length/speed+ramp])
+    ramp = min(2.45,length/max(speed,1.e-9))
+    if dynamic and ramp<1.2:
+        ramp = 1.2
+        speed = length/ramp
+    coast = length/max(speed,1.e-9)
+    times = np.array([0.,ramp,coast,coast+ramp])
     if times[2]-times[1]<.4:
         times = np.array([0.,ramp,2.*ramp])
     knots = np.zeros((len(times),3,15))
@@ -47,7 +51,7 @@ def departure(goal):
     knots[1,0,:3] = direction*ramp*speed/2
     knots[-2,0,:3] = delta-knots[1,0,:3]
     knots[1:-1,1,:3] = speed*direction
-    bend = turn*1.65*(1. if delta[1]>=0 else -1.)
+    bend = turn*(min(1.65,.5*length) if dynamic else 1.65)*(1. if delta[1]>=0 else -1.)
     knots[1,0,1] += bend
     if bend:
         knots[1,1,1] += bend*.26
@@ -125,7 +129,7 @@ def impact_motion(phase,profile,forward,axis):
     return motion
 
 
-def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False,meet=None,bearing=None,drift=None):
+def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False,meet=None,bearing=None,drift=None,accel=0.):
     begin = perf_counter()
     angle,speed = choose(start,target,goal,method) if meet is None else (bearing,21.6/(544*DT))
     angle += control.get('heading_shift',0.)
@@ -168,7 +172,7 @@ def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False,meet=N
     if columns is not None:
         ref,arrival,contract,margin = forest_leg(columns,adaptive,origin,axes,goal)
     else:
-        ref = departure(destination)
+        ref = departure(destination,meet is not None)
     horizon = entry+len(ref)-1+375
     if meet is not None:
         horizon += 625
@@ -193,7 +197,15 @@ def plan(start,target,yaw,goal,method,control,columns=None,adaptive=False,meet=N
         carry[0] = min(carry[0],.27)
         envelope = smooth((phase+5.8)/5.)*smooth((7.6-phase)/7.)
         displacement = (phase*envelope)[:,None]*carry
-        displacement[:,2] *= smooth((3.6-phase)/3.)
+        if abs(moving[1])>1.05 and abs(moving[2])<.3 and np.linalg.norm(destination-ORIGIN)<3.:
+            displacement[:,:2] *= smooth((6.8-phase)/6.2)[:,None]
+        lateral = np.clip((abs(moving[1])-.95)/.35,0.,1.)
+        displacement[:,1] -= .045*lateral*moving[1]*smooth((phase+2.2)/1.5)*smooth((2.6-phase)/1.8)
+        if moving[2]<-.68:
+            descent = smooth((phase+4.6)/3.4)*smooth((5.-phase)/3.4)
+            displacement[:,2] = descent*carry[2]*1.45*(np.tanh((phase-.24)/1.45)+np.tanh(.24/1.45))
+        else:
+            displacement[:,2] *= smooth((3.6-phase)/3.)
         translation = derivatives(displacement)
         path += translation
         translation[:,0,:2] += .12*translation[:,2,:2]

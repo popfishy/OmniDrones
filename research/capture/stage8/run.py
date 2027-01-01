@@ -2,6 +2,7 @@
 
 import argparse
 from datetime import datetime
+from time import perf_counter
 from pathlib import Path
 import shutil
 import traceback
@@ -177,9 +178,63 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     state = env.reset()
     assert not (env.released.any() or observer.age_ticks.any() or env.fail.any() or env.normal_memory.any())
     initial = env.command_position.clone()
+    prefix = 0
+    camera = None
+    samples,history,estimates = [],[],[]
+    forces = []
+    previous = controller.corner_force.clone()
+    unsafe = torch.zeros_like(env.released)
+
+    def record_step():
+        slew = (controller.corner_force-previous).abs().amax(1)/DT
+        previous.copy_(controller.corner_force)
+        unsafe.logical_or_(slew>18.001)
+        failures = torch.cat((env.fail,controller.unsafe_attitude[:,None],unsafe[:,None]),1)
+        samples.extend(env.contact_samples)
+        if getattr(observer,'anticipatory',False):
+            chord = observer.chord if observer.chord is not None else observer.chord_rate
+            forces.append(torch.stack((env.group.coupling_force.norm(dim=-1),chord,
+                                       observer.chord_rate,observer.unload_bound),-1))
+        estimates.append(observer.metrics.clone())
+        history.append(torch.cat((env.net_center,env.net_velocity,env.payload,env.velocity,env.normal,
+            env.peaks[:,:9],env.spacing[:,None],slew[:,None],failures,controller.corner_force,
+            env.drone.pos[:,:,2],observer.gate[:,None],controller.residual[:,None],observer.correction[:,None],
+            controller.fallback[:,None],observer.response[:,None],observer.delta.flatten(1),
+            observer.filtered,observer.extension.norm(dim=-1),observer.offset,observer.rate,
+            controller.taut,controller.available_force),1))
+        return failures
     print('RESET',env.net_center[0],env.attachment_error.max(),env.virtual_error.max(),flush=True)
     if mission:
+        if getattr(args,'live_clock',False) and args.video:
+            from research.transport.record import TransportCamera
+            camera = TransportCamera(env,args,folder,None)
         plans = mission.prepare(env,cases,folder)
+        if plans is None:
+            start_time = env.sim.current_time
+            positions = []
+            env.transport_reference.zero_()
+            env.transport_reference[:,0] = env.net_center
+            env.reference = env.transport_reference[:,0]
+            env.planned_normal = tensor([0.,0.,1.]).expand(len(cases),3)
+            env.planned_force = 1.4715*env.planned_normal[:,None].expand(-1,4,-1)
+            from research.capture.autonomous.dynamic import hover_ticks
+            for prefix in hover_ticks(mission.future):
+                positions.append(env.drone.get_state()[...,:3].clone())
+                env.command_position.copy_(initial)
+                env.command_position[:,:,2] -= offsets*min(1.,prefix/300.)
+                env.command_velocity.zero_()
+                env.feedforward.zero_()
+                state = env._step(state)
+                failures = record_step()
+                mission.approach.sample(prefix,[sample[:,12:15] for sample in env.contact_samples])
+                if camera:
+                    camera.frame(prefix,bool(failures.any()))
+            plans = mission.future.result()
+            mission.executor.shutdown()
+            mission.dispatcher.positions.extend(positions)
+            write(folder/'clock.json',dict(ticks=prefix,physics_s=env.sim.current_time-start_time,
+                  intercept_wall_s=mission.screened_s,
+                  wall_s=perf_counter()-mission.start_clock,displacement=(history[-1][:,6:9]-history[0][:,6:9]).tolist()))
         if (not args.video and getattr(args,'map_mode',None)=='known' and getattr(args,'terrain',None)
                 and all(plan['turns'].get('rejected') for plan in plans)):
             if mission.updates:
@@ -204,7 +259,8 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     approach = getattr(mission,'approach',None)
     if approach:
         observer.target_vel = torch.zeros_like(observer.target)
-        observer.incoming_velocity = tensor(np.stack([channel[1].state[1] for channel in approach.channels]))
+        observer.incoming_velocity = tensor(np.stack([tracker.predict(plan['mid']+3.)[0][1]
+                                                      for (_,tracker),plan in zip(approach.channels,plans)]))
     crossing = tensor([plan['mid']+3. for plan in plans])
     braking = tensor(np.stack([empty_brake(np.arange(horizon+1)*DT-3.-plan['mid']) for plan in plans],1))
     brake_tick = ((crossing+.86)/DT).round().long()
@@ -222,11 +278,15 @@ def fly(cfg,args,cases,plans,folder,mission=None):
     slots = torch.arange(len(cases),device=env.device)
     joint = tensor([plan.get('joint',False) for plan in plans]).bool()
     shift = torch.zeros_like(observer.target)
-    camera = None
     if args.video:
         from research.transport.record import TransportCamera
         scoring = LiveScore(argparse.Namespace(ms=args.ms,speed=cases[0]['speed']))
-        camera = TransportCamera(env,args,folder,path[:horizon+1:8,0,0]+env.envs_positions[0])
+        route = path[:horizon+1:8,0,0]+env.envs_positions[0]
+        if camera:
+            camera.route = route
+            scoring.tick = prefix*env.substeps
+        else:
+            camera = TransportCamera(env,args,folder,route)
     learning = None
     if args.compare:
         from .train import Rollout
@@ -242,17 +302,13 @@ def fly(cfg,args,cases,plans,folder,mission=None):
         from .train import Rollout
         learning = Rollout(args,cases,plans,env.device)
         observer.policy = learning.act
-    samples,history,estimates = [],[],[]
     observations = []
-    forces = []
     synchronization = []
-    previous = controller.corner_force.clone()
-    unsafe = torch.zeros_like(env.released)
     probe = getattr(args,'probe_seconds',None)
     if probe:
         env.segment_samples = []
         horizon = round(probe/DT)
-    for tick in range(1,horizon+1):
+    for tick in range(prefix+1,horizon+1):
         if mission and mission.updates:
             mission.updates.step(tick,observer,command,path,force)
         if mission and getattr(mission,'dispatcher',None):
@@ -326,18 +382,9 @@ def fly(cfg,args,cases,plans,folder,mission=None):
             if camera:
                 camera.writer.close()
             raise
-        slew = (controller.corner_force-previous).abs().amax(1)/DT
-        previous.copy_(controller.corner_force)
-        unsafe |= slew>18.001
-        failures = torch.cat((env.fail,controller.unsafe_attitude[:,None],unsafe[:,None]),1)
-        samples.extend(env.contact_samples)
+        failures = record_step()
         if approach and tick<=max(plan['entry'] for plan in plans):
             approach.sample(tick,[sample[:,12:15] for sample in env.contact_samples])
-        if getattr(observer,'anticipatory',False):
-            chord = observer.chord if observer.chord is not None else observer.chord_rate
-            forces.append(torch.stack((env.group.coupling_force.norm(dim=-1),chord,
-                                       observer.chord_rate,observer.unload_bound),-1))
-        estimates.append(observer.metrics.clone())
         if tick>375 and getattr(args,'backend',None)=='joint':
             markers = observer.packets[-1][0]
             if observer.reduced is not None:
@@ -346,12 +393,6 @@ def fly(cfg,args,cases,plans,folder,mission=None):
                 observer.center[:,None],observer.velocity[:,None],observer.target[:,None],
                 observer.reaction,observer.lost[:,None,None].expand(-1,1,3),observer.corners,
                 observer.corner_velocity,axis[:,None],observer.filtered_rate),1))
-        history.append(torch.cat((env.net_center,env.net_velocity,env.payload,env.velocity,env.normal,
-            env.peaks[:,:9],env.spacing[:,None],slew[:,None],failures,controller.corner_force,
-            env.drone.pos[:,:,2],observer.gate[:,None],controller.residual[:,None],observer.correction[:,None],
-            controller.fallback[:,None],observer.response[:,None],observer.delta.flatten(1),
-            observer.filtered,observer.extension.norm(dim=-1),observer.offset,observer.rate,
-            controller.taut,controller.available_force),1))
         if camera:
             physical = torch.stack(env.contact_samples)[:,0].cpu().numpy()
             if approach:

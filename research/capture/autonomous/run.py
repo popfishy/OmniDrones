@@ -77,17 +77,36 @@ class Mission:
             nodes = env._link_poses()[0]
         nodes = nodes.cpu().numpy()
         bodies = env.drone.get_state()[...,:3].cpu().numpy()
-        plans,requests,forecasts = [],[],[]
         observations = [observe(case,nodes[slot],bodies[slot],env.max_episode_length,empty_offset) for slot,case in enumerate(cases)]
+        if self.args.live_clock:
+            from .dynamic import Approach,initialize
+            from .screen import model
+            model(folder.parent)
+            self.approach = Approach([initialize(case) for case in cases])
+            env.clearance_monitor = self.monitor
+            self.dispatcher = None
+            self.executor = ThreadPoolExecutor(1)
+            self.start_clock = perf_counter()
+            self.future = self.executor.submit(self.build,env,cases,folder,observations)
+            return None
+        return self.build(env,cases,folder,observations)
+
+    def build(self,env,cases,folder,observations):
+        plans,requests,forecasts = [],[],[]
         terrain = getattr(self.args,'terrain',None)
         if self.args.motion:
             from .dynamic import Approach,initialize,intercept
-            self.approach = Approach([initialize(case) for case in cases])
+            if not self.args.live_clock:
+                self.approach = Approach([initialize(case) for case in cases])
             for slot,(request,_,_) in enumerate(observations):
                 tracker = self.approach.channels[slot][1]
                 started = perf_counter()
                 try:
                     options = intercept(request,tracker,alternatives=True)
+                    if terrain=='slalom':
+                        for option in options:
+                            exit_y = option['target'][1]+10.8*np.sin(option['bearing'])
+                            option['goal'][1] = max(option['goal'][1],exit_y+.55)
                     if not terrain:
                         for option in options:
                             option['goal'] = option['target']+16.*np.array([np.cos(option['bearing']),np.sin(option['bearing']),0.])
@@ -115,28 +134,27 @@ class Mission:
                 if 'reject' in request:
                     clean = {key:value for key,value in request.items() if key!='reject'}
                     return plan(**clean,method=self.args.planner,control=self.args.control),dict(feasible=0,ingress_error=request['reject'])
-                started = perf_counter()
-                alternatives = request.pop('alternatives',[])
+                if self.args.motion:
+                    from .fast_intercept import solve
+                    result,forecast = solve(folder.parent,request,self.args.planner,self.args.control,self.args.portfolio,
+                                            self.args.plan_budget-.03)
+                    if result is None:
+                        result = plan(request['start'],np.array([0.,-11.7,3.2]),request['yaw'],np.array([0.,-.6,3.2]),
+                                      self.args.planner,self.args.control)
+                    return result,forecast
                 result,forecast = portfolio(folder.parent,request,self.args.planner,self.args.control,self.args.portfolio)
-                for candidate in alternatives:
-                    if result is not None and forecast['feasible']==9:
-                        break
-                    other,stress = portfolio(folder.parent,candidate,self.args.planner,self.args.control,self.args.portfolio)
-                    if other is not None and (result is None or stress['feasible']>forecast['feasible']):
-                        request.update(candidate)
-                        result,forecast = other,stress
-                if self.args.motion and result is not None:
-                    result['elapsed_ms'] = (perf_counter()-started)*1000.
-                    forecast['intercept_ms'] = result['elapsed_ms']
                 if result is None:
-                    if self.args.motion:
-                        request = dict(start=request['start'],target=np.array([0.,-11.7,3.2]),goal=np.array([0.,-.6,3.2]),yaw=request['yaw'])
                     result = plan(**request,method=self.args.planner,control=self.args.control)
                     forecast = dict(feasible=0,ingress_error='No safe initial command')
                     hold_start(result)
                 return result,forecast
-            with ThreadPoolExecutor(max_workers=5) as pool:
+            with ThreadPoolExecutor(max_workers=1 if self.args.motion else 5) as pool:
                 selected = list(pool.map(candidates,(packet[0] for packet in observations)))
+            if self.args.live_clock:
+                self.screened_s = perf_counter()-self.start_clock
+                if self.screened_s>self.args.plan_budget:
+                    for _,forecast in selected:
+                        forecast['ingress_error'] = 'launch_deadline'
         for slot,case in enumerate(cases):
             request,measurements,ages = observations[slot]
             columns = self.columns[slot] if self.columns else None
@@ -179,6 +197,7 @@ class Mission:
                 yaw = request['yaw']
                 result['forest_yaw'] = yaw+(result['angle']-yaw+np.pi/4)%(np.pi/2)-np.pi/4
                 result['dynamic_intercept'] = bool(self.args.motion)
+                result['accelerated_intercept'] = abs(request.get('accel',0.))>.05
                 result['forest_entry'] = result['entry']-40 if self.args.flying_join else result['horizon']-125
                 indices = np.arange(env.max_episode_length+1).clip(max=result['horizon'])
                 for key in ('reference','command','force','normal','empty','feed','braking'):
@@ -234,8 +253,9 @@ class Mission:
             write(folder/'maps.json',[columns.tolist() for columns in self.columns])
             if getattr(self.args,'through',None):
                 write(folder/'layouts.json',self.layouts)
-            env.clearance_monitor = self.monitor
-            self.monitor.horizons = env.start.new_tensor([result['horizon']*env.substeps for result in plans])
+            if not self.args.live_clock:
+                env.clearance_monitor = self.monitor
+                self.monitor.horizons = env.start.new_tensor([result['horizon']*env.substeps for result in plans])
             if getattr(self.args,'through',None):
                 self.monitor.entry_ticks = env.start.new_tensor([result.get('forest_entry',env.max_episode_length+1)*env.substeps for result in plans])
         self.dispatcher = None
@@ -333,7 +353,9 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path)
     parser.add_argument('--base',type=int,default=9511000)
-    parser.add_argument('--motion',choices=['cruise','descent'])
+    parser.add_argument('--motion',choices=['cruise','descent','ballistic'])
+    parser.add_argument('--live-clock',action='store_true')
+    parser.add_argument('--plan-budget',type=float,default=1.45)
     parser.add_argument('--count',type=int,default=9)
     parser.add_argument('--index',type=int,default=0)
     parser.add_argument('--ms',type=int,choices=(1,2),default=2)
@@ -383,6 +405,8 @@ def parse_args(argv=None):
     view.add_argument('--overview',action=argparse.BooleanOptionalAction)
     view.add_argument('--follow-3d',action='store_true',help='Wide oblique tracking camera (default for --through --video)')
     args = parser.parse_args(argv)
+    if args.live_clock and (not args.motion or not args.terrain or args.events or args.replan_loaded or args.map_mode!='known' or args.count!=1):
+        parser.error('Continuous launch requires one dynamic known-map mission without redirects')
     if args.sensor_mode=='12pt' and args.sensor_calibration is None:
         args.sensor_calibration = Path(__file__).resolve().parents[3]/'cfg/net/perimeter_observer.json'
     if args.sensor_mode=='12pt' and not (args.sensor_calibration and args.map_mode=='known' and args.backend=='joint'
@@ -552,7 +576,7 @@ def main():
             from .woodland import sample
             cases = [sample(args.base+index,index,'natural',True)[0] for index in range(args.index,args.index+args.count)]
         for index,case in enumerate(cases,args.index):
-            scenario(case,index,args.motion=='descent')
+            scenario(case,index,args.motion!='cruise',args.motion=='ballistic')
     cfg = evaluation_config(len(cases),args.video,'NetTransport',['task.mode=loaded',f'task.sim.dt={args.ms/1000}'])
     cfg.task.net,cfg.task.attachment_profile = 'msd','D'
     with open_dict(cfg.task):
@@ -564,6 +588,9 @@ def main():
         cfg.viewer.resolution = [1920,1080]
         cfg.task.origin = cases[0]['start']
         cfg.task.target.position_m = cases[0]['center']
+    if args.motion:
+        from .screen import model
+        model(folder.parent)
     app = init_simulation_app(cfg)
     try:
         fly(cfg,args,cases,None,folder,mission)

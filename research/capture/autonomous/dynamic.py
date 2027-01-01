@@ -52,7 +52,7 @@ class Sensor:
             tracker.observe(stamp,position)
 
 
-def scenario(case,index,descending):
+def scenario(case,index,descending,ballistic=False):
     random = np.random.default_rng(case['id']+77553)
     angle = np.deg2rad([12.,55.,88.,105.,-32.,-83.][index%6]+random.uniform(-5.,5.))
     speed = random.uniform(.5,1.2 if descending else 1.5)
@@ -65,15 +65,21 @@ def scenario(case,index,descending):
         if np.linalg.norm(center[:2]-case['start'][:2])<1.6:
             velocity[:2] = [speed,0.]
             center = np.array(case['center'])-10.45*velocity
+    if ballistic:
+        case['az'] = float(random.uniform(-.18,-.13))
+        center[2] = random.uniform(5.3,6.4)
+        velocity[2] = (case['center'][2]-center[2])/10.45-.5*case['az']*10.45
     case.update(center=center.tolist(),motion=velocity.tolist(),shape='sphere',rpy=[0.]*3,
                 dimensions=[float(random.uniform(.30,.32))]*3,mass_kg=[.1,.2,.3][(index+index//3)%3])
 
 
 def initialize(case):
     sensor = Sensor(case['id'])
-    tracker = Tracker()
-    for stamp in np.arange(-100,1)*.02:
-        sensor.sample(stamp,np.asarray(case['center'])+stamp*np.asarray(case['motion']))
+    tracker = Tracker('az' in case)
+    for stamp in np.arange(-200 if 'az' in case else -100,1)*.02:
+        position = np.asarray(case['center'])+stamp*np.asarray(case['motion'])
+        position[2] += .5*stamp**2*case.get('az',0.)
+        sensor.sample(stamp,position)
     sensor.deliver(0.,tracker)
     return sensor,tracker
 
@@ -88,12 +94,13 @@ def intercept(request, tracker, alternatives=False):
         time = tick*DT
         state,cov = tracker.predict(time)
         target,velocity = state[:2]
-        if not (2.85<target[2]<3.6 and target[1]<-10. and cov[0,0]<.04**2):
+        limit = .11 if len(state)==3 else .04
+        if not (2.85<target[2]<3.6 and target[1]<-10. and cov[0,0]<limit**2):
             continue
         direct = np.arctan2(*(target-start)[1::-1])
         for angle in direct+np.deg2rad(np.arange(-30,31,5)):
             axis = frame(angle)[0]
-            closing = np.linalg.norm(speed*axis-velocity+[0.,0.,.35])
+            closing = np.linalg.norm(speed*axis-velocity+[0.,0.,.35+.75*velocity[2]])
             exit_point = target+10.8*axis
             if not 3.62<closing<5.45 or exit_point[1]>.3 or abs(exit_point[0])>9.:
                 continue
@@ -112,11 +119,21 @@ def intercept(request, tracker, alternatives=False):
             continue
         proposals.append(dict(request,target=target,meet=time,bearing=angle,drift=velocity,
                               goal=np.array([target[0]+10.8*np.cos(angle),-.6,3.2])))
+        if len(tracker.state)==3:
+            proposals[-1]['accel'] = float(tracker.state[2,2])
         if not alternatives:
             return proposals[0]
         if len(proposals)>=6:
             break
     return proposals
+
+
+def hover_ticks(future):
+    for tick in range(1,376):
+        yield tick
+        if future.done():
+            return
+    raise TimeoutError('Planning exceeded the physical hover prefix')
 
 
 class Approach:
@@ -155,8 +172,11 @@ class Approach:
             adjusted = meet+adjustment
             aim = tracker.predict(adjusted)[0][0]
             delta = aim-plan['aim']-adjustment*plan['speed']*plan['frame'][0]
-            if np.linalg.norm(delta)>.15 or cov[0,0]>.035**2:
+            distance = np.linalg.norm(delta)
+            if cov[0,0]>.035**2 or distance>(.45 if len(state)==3 else .15):
                 continue
+            if distance>.15:
+                delta *= .15/distance
             first = tick+16
             end = plan['entry']-45
             clock = np.arange(first,end)*DT

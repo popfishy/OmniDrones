@@ -20,9 +20,10 @@ HYPOTHESES = ((.2,[.4]*3,False,[0.,0.,0.]),(.10,[.45]*3,False,[12.,-8.,35.]),
               (.3,[.45]*3,True,[0.,0.,0.]))
 
 
-def prediction(function,start,commands,target,shape,hypothesis,ms=2,velocity=None):
+def prediction(function,start,commands,target,shape,hypothesis,ms=2,velocity=None,acceleration=0.):
     mass,dimensions,sphere,angles = hypothesis
-    initial = np.zeros(485)
+    initial = np.zeros(486)
+    initial[485] = acceleration
     origin = start-[0.,0.,shape[:,2].mean()]
     initial[:108] = (shape+origin).ravel()
     tips = REST[CORNERS]+origin
@@ -40,7 +41,7 @@ def prediction(function,start,commands,target,shape,hypothesis,ms=2,velocity=Non
     steps = 8//ms
     values = np.repeat(drive.reshape(-1,36),steps,axis=0)
     output = np.zeros((len(commands),25))
-    function(len(output),steps,5,0,0,80.,.2,30.,.61,3.,mass,*projection(np.empty((108,0))),initial,values,output)
+    function(len(output),steps,6 if acceleration else 5,0,0,80.,.2,30.,.61,3.,mass,*projection(np.empty((108,0))),initial,values,output)
     if not np.isfinite(output).all():
         raise ValueError('Non-finite pickup prediction')
     return output

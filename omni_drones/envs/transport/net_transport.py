@@ -165,6 +165,7 @@ class NetTransport(_NetBase):
                 self.released = self.support.clone()
                 self.hard_stop = self.support.clone()
                 self.compensation = -self.payload_mass[:,None]*tensor(cfg.sim.gravity)
+                self.compensation[:,2] += self.payload_mass*tensor([case.get('az',0.) for case in cases])
             else:
                 self.load_acceleration[..., 2] += mass * abs(cfg.sim.gravity[2]) / (4 * self.controller.mass)
 

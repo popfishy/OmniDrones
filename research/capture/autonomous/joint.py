@@ -1,5 +1,6 @@
 """Known-map joint path and formation planning, independent of scenario labels."""
 
+from functools import lru_cache
 from time import perf_counter
 
 import numpy as np
@@ -90,6 +91,11 @@ def guide(columns,start,goal,initial,pace,fixed,refine):
     return points,times,limits,poses
 
 
+@lru_cache(3)
+def obstacle_field(columns):
+    return gap_grid(np.asarray(columns),BOUNDS,.05,0.,np.zeros(2))
+
+
 def solve_leg(columns,start,goal,initial,pace,fixed=False,iterations=60,refine=False,start_span=None,morph=False):
     if morph:
         points,times,limits,profile = guide_morph(columns,start,goal,initial,pace,BOUNDS,fixed,refine,start_span)
@@ -98,7 +104,7 @@ def solve_leg(columns,start,goal,initial,pace,fixed=False,iterations=60,refine=F
     if start_span is not None and not morph:
         profile[:,1:] = np.minimum(profile[:,1:],start_span+times[:,None]*.14)
         profile[0,1:] = start_span
-    field = gap_grid(columns,BOUNDS,.05,0.,np.zeros(2))
+    field = obstacle_field(tuple(map(tuple,columns)))
     seed = CubicSpline(times,points,bc_type='clamped')
     states = np.zeros((len(times),3,15))
     for order in range(3):
@@ -213,19 +219,28 @@ def construct(plan,columns,goal,pace,fixed,started,refine,morph=False):
     start = base[-1,0].copy()
     initial = plan['forest_yaw']
     begin = plan['forest_entry']+16
+    accelerated = plan.get('accelerated_intercept',False)
+    if accelerated:
+        pace = min(pace,2.35)
     travel,bias,profile,motion,scale = solve_leg(columns,start[:2],goal[:2],initial,pace,fixed,
                                                iterations=100 if refine else 60,refine=refine,morph=morph)
     lead = 80
     if plan.get('dynamic_intercept'):
         check = ConfigurationSearch(columns,[[1.52,1.52]],MARGIN,BOUNDS)
         scores = []
-        for delay in (80,130,180,230,280):
+        for delay in (55,80,105,130,155,180,230,280):
             if begin+delay+len(travel)+375>len(base):
                 continue
             lookup = (np.arange(delay+len(travel))-delay).clip(min=0)
             centers = travel[lookup,0,:2]+base[begin:begin+len(lookup),0,:2]-start[:2]
             margin = clearance(check,centers,profile[lookup,0],profile[lookup,1:],envelope if morph else None)
-            scores.append((min(.02,margin),-delay))
+            velocity = travel[lookup,1]+base[begin:begin+len(lookup),1]
+            acceleration = travel[lookup,2]+base[begin:begin+len(lookup),2]
+            minimum = norm(velocity[:600,:2]).min()
+            lateral = norm(acceleration[:480,:2]).max()
+            if margin>0.:
+                score = -abs(delay-80) if morph or accelerated else min(1.,minimum)+min(.02,margin)-.01*lateral
+                scores.append((score,-delay))
         if scores:
             lead = -max(scores)[1]
     if begin+lead+len(travel)+375>len(base):

@@ -70,15 +70,17 @@ def score(case,trace,samples,est,reference,config,mid,turns=None):
     before = samples[:first]
     expected = case['center']
     if 'motion' in case:
-        expected = expected+np.arange(first)[:,None]*period*case['motion']
+        clock = np.arange(first)[:,None]*period
+        acceleration = np.array([0.,0.,case.get('az',0.)])
+        expected = expected+clock*case['motion']+.5*clock*(clock+period)*acceleration
     drift = norm(before[:,12:15]-expected).max(initial=0.)
     if len(before):
-        np.testing.assert_allclose(before[:,18],case['mass_kg']*9.81,atol=1e-5)
+        np.testing.assert_allclose(before[:,18],case['mass_kg']*(9.81+case.get('az',0.)),atol=1e-5)
         assert not before[:,:3].any()
     assert not samples[first:,18].any()
     if 'motion' in case:
         audit = before[:round((mid+3.86)/period)]
-        np.testing.assert_allclose(audit[:,15:18]-case['motion'],0.,atol=.001)
+        np.testing.assert_allclose(audit[:,15:18]-case['motion']-clock[:len(audit)]*acceleration,0.,atol=.001)
     elif drift>.002:
         raise ValueError(f'Unreleased object displacement {drift:.6f} m')
     velocity = samples[first,6:9] if touched else np.zeros(3)

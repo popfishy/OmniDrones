@@ -344,7 +344,7 @@ extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, 
     box.rotation = Eigen::Quaterniond(initial[282], initial[283], initial[284], initial[285]).normalized().toRotationMatrix();
     box.spin = Map<const Vec>(initial + 286);
     for (auto &value : box.entry) value.setZero();
-    const bool pickup = loaded == 5;
+    const bool pickup = loaded == 5 || loaded == 6;
     bool released = !pickup;
     const bool detailed = loaded == 4 || pickup;
     const int width = pickup ? 25 : detailed ? 21 : 20;
@@ -412,7 +412,10 @@ extern "C" void predict(int ticks, int steps, int loaded, int driven, int rank, 
                 output[23] = std::max(output[23], box.force.norm());
                 output[24] = std::max(output[24], (box.velocity-speeds.rowwise().mean()).norm());
             }
-            if (pickup && !released) box.center += period * box.velocity;
+            if (pickup && !released) {
+                if (loaded == 6) box.velocity.z() += period * initial[485];
+                box.center += period * box.velocity;
+            }
             if (loaded && released) {
                 if (detailed) {
                     output[19] = std::min(output[19], box.force.z());
